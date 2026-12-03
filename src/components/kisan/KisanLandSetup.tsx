@@ -6,10 +6,84 @@ import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { diagnoseSoilFromPhoto, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { SpeechHandler } from '@/lib/speechService';
+import { askClimateCopilotWithAudio } from '@/lib/aiCopilotService';
+
+const HINDI_NUMBER_WORDS: Array<[RegExp, number]> = [
+  [/\b(?:आधा|aadha|adha|half)\b/i, 0.5],
+  [/\b(?:डेढ़|डेढ़|dedh)\b/i, 1.5],
+  [/\b(?:ढाई|dhai)\b/i, 2.5],
+  [/\b(?:सवा|sawa)\b/i, 1.25],
+  [/\b(?:एक|ek|one)\b/i, 1],
+  [/\b(?:दो|do|two)\b/i, 2],
+  [/\b(?:तीन|teen|three)\b/i, 3],
+  [/\b(?:चार|chaar|char|four)\b/i, 4],
+  [/\b(?:पांच|पाँच|paanch|panch|five)\b/i, 5],
+  [/\b(?:छह|छः|chhah|chhe|six)\b/i, 6],
+  [/\b(?:सात|saat|sat|seven)\b/i, 7],
+  [/\b(?:आठ|aath|ath|eight)\b/i, 8],
+  [/\b(?:नौ|nau|nine)\b/i, 9],
+  [/\b(?:दस|das|ten)\b/i, 10],
+  [/\b(?:पंद्रह|पन्द्रह|pandrah|fifteen)\b/i, 15],
+  [/\b(?:बीस|bees|twenty)\b/i, 20],
+];
+
+interface ParsedLandVoiceCommand {
+  soil?: typeof STANDARD_SOIL_TYPES[0];
+  waterSource?: 'tubewell' | 'canal' | 'rainfed';
+  landArea?: number;
+  landUnit?: 'acres' | 'bigha';
+}
+
+function parseLandVoiceCommand(transcript: string): ParsedLandVoiceCommand {
+  const normalized = transcript.toLowerCase().trim();
+  const result: ParsedLandVoiceCommand = {};
+
+  if (/काली|कपासिया|रेगुर|black|cotton|vertisol|regur|\bkali\b|\bkapas\b/.test(normalized)) {
+    result.soil = STANDARD_SOIL_TYPES.find(s => s.id === 'black');
+  } else if (/लाल|मुरुम|कंकरीली|\bred\b|laterite|murrum|\blal\b|kankrili/.test(normalized)) {
+    result.soil = STANDARD_SOIL_TYPES.find(s => s.id === 'red');
+  } else if (/रेतीली|कछारी|बलुई|जलोढ़|जलोढ़|sandy|alluvial|\bsilt\b|retili|kachhari|balui/.test(normalized)) {
+    result.soil = STANDARD_SOIL_TYPES.find(s => s.id === 'sandy');
+  } else if (/मध्यम|भूरी|दोमट|medium|loamy|\bloam\b|domat|bhuri/.test(normalized)) {
+    result.soil = STANDARD_SOIL_TYPES.find(s => s.id === 'medium');
+  }
+
+  if (/ट्यूबवेल|बोरवेल|कुआं|कुआँ|पंप|मोटर|tubewell|tube well|borewell|bore well|\bwell\b|\bpump\b|\bmotor\b|kuan/.test(normalized)) {
+    result.waterSource = 'tubewell';
+  } else if (/नहर|वितरिका|canal|nahar/.test(normalized)) {
+    result.waterSource = 'canal';
+  } else if (/बारिश|वर्षा|बरानी|असिंचित|rainfed|rain fed|\brain\b|barani|barish/.test(normalized)) {
+    result.waterSource = 'rainfed';
+  }
+
+  const hasBigha = /बीघा|bigha/.test(normalized);
+  const hasAcre = /एकड़|एकड़|acre|acres|ekad/.test(normalized);
+  if (hasBigha) result.landUnit = 'bigha';
+  else if (hasAcre) result.landUnit = 'acres';
+
+  const digitMatch = normalized.match(/(\d+(?:\.\d+)?)\s*(?:एकड़|एकड़|बीघा|acre|acres|bigha|ekad)?/i);
+  if (digitMatch) {
+    const val = parseFloat(digitMatch[1]);
+    if (!isNaN(val) && val > 0 && val <= 1000) {
+      result.landArea = val;
+    }
+  } else {
+    for (const [pattern, num] of HINDI_NUMBER_WORDS) {
+      if (pattern.test(normalized)) {
+        result.landArea = num;
+        break;
+      }
+    }
+  }
+
+  return result;
+}
 
 export default function KisanLandSetup() {
   const {
     language,
+    location,
+    weather,
     soilConfig,
     setSoilConfig,
     setActiveKisanTab,
@@ -21,9 +95,14 @@ export default function KisanLandSetup() {
 
   const t = translations[language];
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const stopSpeechRef = useRef(stopSpeech);
+  stopSpeechRef.current = stopSpeech;
+
   const [isScanning, setIsScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isVoiceSelecting, setIsVoiceSelecting] = useState(false);
+  const [voiceFeedback, setVoiceFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
 
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -43,14 +122,17 @@ export default function KisanLandSetup() {
     : (language === 'hi' ? 'शीतकालीन बुवाई एवं पाला/नमी सुरक्षा' : 'Winter Crop Sowing & Moisture Care');
 
   useEffect(() => {
-    stopSpeech();
-  }, [language, stopSpeech]);
+    stopSpeechRef.current();
+  }, [language]);
 
   useEffect(() => {
     return () => {
-      stopSpeech();
+      if (SpeechHandler.isCurrentlyListening()) {
+        SpeechHandler.stopListening(false);
+      }
+      stopSpeechRef.current();
     };
-  }, [stopSpeech]);
+  }, []);
 
   const handleSelectSoil = (soil: typeof STANDARD_SOIL_TYPES[0]) => {
     setSoilConfig(prev => ({
@@ -159,6 +241,166 @@ export default function KisanLandSetup() {
 
   const isInstructionsPlaying = isPlayingAudio || SpeechHandler.isCurrentlySpeaking();
 
+  const applySpokenLandSelection = (spokenText: string) => {
+    const parsed = parseLandVoiceCommand(spokenText);
+    const updatedPartsHi: string[] = [];
+    const updatedPartsEn: string[] = [];
+
+    if (!parsed.soil && !parsed.waterSource && parsed.landArea === undefined && !parsed.landUnit) {
+      const retryMsg = language === 'hi'
+        ? `"${spokenText}" सुना गया। कृपया मिट्टी (जैसे काली, लाल, दोमट, रेतीली), पानी (ट्यूबवेल, नहर, बारिश) या रकबा (जैसे 5 एकड़) बोलें।`
+        : `Heard "${spokenText}". Please mention soil type (black, medium, red, sandy), water source (tubewell, canal, rainfed), or area (e.g. 5 acres).`;
+      setVoiceFeedback({ text: retryMsg, isError: true });
+      if (networkMode !== 'degraded') {
+        playSpeech(retryMsg);
+      }
+      return;
+    }
+
+    setSoilConfig(prev => ({
+      ...prev,
+      ...(parsed.soil
+        ? {
+            soilType: parsed.soil.id,
+            soilNameEn: parsed.soil.nameEn,
+            soilNameHi: parsed.soil.nameHi,
+            soilClass: parsed.soil.classType,
+            moistureCapacity: parsed.soil.moistureCapacity,
+            moisturePercentage: parsed.soil.moisturePercentage,
+            organicContent: parsed.soil.organicContent,
+            phValue: parsed.soil.ph,
+            drainageRate: parsed.soil.drainageRate,
+          }
+        : {}),
+      ...(parsed.waterSource ? { waterSource: parsed.waterSource } : {}),
+      ...(parsed.landArea !== undefined ? { landArea: parsed.landArea } : {}),
+      ...(parsed.landUnit ? { landUnit: parsed.landUnit } : {}),
+    }));
+
+    if (parsed.soil) {
+      updatedPartsHi.push(parsed.soil.nameHi);
+      updatedPartsEn.push(parsed.soil.nameEn);
+    }
+    if (parsed.waterSource) {
+      const waterHi = parsed.waterSource === 'tubewell' ? 'ट्यूबवेल' : parsed.waterSource === 'canal' ? 'नहर' : 'केवल बारिश';
+      const waterEn = parsed.waterSource === 'tubewell' ? 'Tubewell' : parsed.waterSource === 'canal' ? 'Canal' : 'Rainfed';
+      updatedPartsHi.push(waterHi);
+      updatedPartsEn.push(waterEn);
+    }
+    if (parsed.landArea !== undefined || parsed.landUnit) {
+      const area = parsed.landArea ?? soilConfig.landArea;
+      const unit = parsed.landUnit ?? soilConfig.landUnit;
+      updatedPartsHi.push(`${area} ${unit === 'bigha' ? 'बीघा' : 'एकड़'}`);
+      updatedPartsEn.push(`${area} ${unit}`);
+    }
+
+    const confirmMsg = language === 'hi'
+      ? `सुना गया: "${spokenText}" — ${updatedPartsHi.join(', ')} चुन लिया गया है।`
+      : `Heard: "${spokenText}" — selected ${updatedPartsEn.join(', ')}.`;
+    setVoiceFeedback({ text: confirmMsg });
+
+    if (networkMode !== 'degraded') {
+      playSpeech(
+        language === 'hi'
+          ? `${updatedPartsHi.join(', ')} चुन लिया गया है।`
+          : `Selected ${updatedPartsEn.join(', ')}.`
+      );
+    }
+  };
+
+  const handleSpeakToSelect = async () => {
+    SpeechHandler.prewarmAudio();
+
+    if (isVoiceSelecting) {
+      setIsVoiceSelecting(false);
+      await SpeechHandler.stopListening(true);
+      return;
+    }
+
+    if (networkMode === 'degraded') {
+      setVoiceFeedback({
+        text: language === 'hi'
+          ? 'धीमे 2G नेटवर्क मोड में वॉयस चयन सीमित है। कृपया नीचे दिए गए विकल्पों पर टैप करें।'
+          : 'Voice selection is paused in 2G mode. Please tap an option below.',
+        isError: true,
+      });
+      return;
+    }
+
+    setIsVoiceSelecting(true);
+    setVoiceFeedback({
+      text: language === 'hi'
+        ? 'सुन रहा हूँ... बोलिए (जैसे "काली मिट्टी, ट्यूबवेल, 5 एकड़")'
+        : 'Listening... say soil type, water source, or land area (e.g. "Black soil, tubewell, 5 acres")',
+    });
+
+    await SpeechHandler.startListening({
+      lang: language === 'hi' ? 'hi-IN' : 'en-IN',
+      pauseTimeoutMs: 2200,
+      maxDurationMs: 15000,
+      onInterim: (interim) => {
+        if (interim && !interim.includes('रिकॉर्ड हो रही है') && !interim.includes('Recording your voice')) {
+          setVoiceFeedback({
+            text: language === 'hi' ? `सुन रहा हूँ: "${interim}"` : `Listening: "${interim}"`,
+          });
+        }
+      },
+      onResult: async (transcript, audioBlob) => {
+        setIsVoiceSelecting(false);
+        const cleanText = transcript ? transcript.trim() : '';
+        const isPlaceholder =
+          !cleanText ||
+          cleanText.includes('रिकॉर्ड हो रही है') ||
+          cleanText.includes('Recording your voice');
+
+        if (!isPlaceholder) {
+          applySpokenLandSelection(cleanText);
+        } else if (audioBlob && audioBlob.size > 100) {
+          setVoiceFeedback({
+            text: language === 'hi' ? 'आवाज़ पहचानी जा रही है...' : 'Transcribing your voice...',
+          });
+          try {
+            const voiceResult = await askClimateCopilotWithAudio(
+              audioBlob,
+              location,
+              weather.current,
+              language
+            );
+            const transcribed = voiceResult.transcription?.trim();
+            if (transcribed) {
+              applySpokenLandSelection(transcribed);
+              return;
+            }
+          } catch (err) {
+            console.warn('[KisanLandSetup] Audio fallback failed:', err);
+          }
+          setVoiceFeedback({
+            text: language === 'hi'
+              ? 'आवाज़ स्पष्ट नहीं थी। कृपया फिर से प्रयास करें या नीचे से चुनें।'
+              : 'Could not catch that clearly. Please try again or tap an option below.',
+            isError: true,
+          });
+        } else {
+          setVoiceFeedback({
+            text: language === 'hi'
+              ? 'कोई आवाज़ नहीं सुनी गई। कृपया माइक दबाकर दोबारा बोलें।'
+              : 'No speech detected. Please tap the mic and speak again.',
+            isError: true,
+          });
+        }
+      },
+      onError: (err) => {
+        setIsVoiceSelecting(false);
+        setVoiceFeedback({
+          text: err?.message || (language === 'hi'
+            ? 'माइक्रोफ़ोन उपलब्ध नहीं है। कृपया अनुमति जांचें।'
+            : 'Microphone unavailable. Please check browser permissions.'),
+          isError: true,
+        });
+      },
+    });
+  };
+
   const playInstructionsAudio = () => {
     const script = language === 'hi'
       ? 'कृपया अपनी ज़मीन की मिट्टी चुनें। यदि मिट्टी का नाम नहीं पता, तो कैमरा बटन दबाकर खेत की मिट्टी का फोटो खींचें। इसके बाद अपनी पानी की व्यवस्था चुनें।'
@@ -218,17 +460,50 @@ export default function KisanLandSetup() {
             </span>
           </button>
           <button
-            className="h-target-touch-kisan px-space-md flex items-center justify-center gap-space-xs rounded-full bg-secondary-container hover:opacity-90 text-on-secondary-container transition-all font-label-md text-sm font-bold shadow-xs active:scale-95 w-full sm:w-auto"
-            onClick={() => {
-              playSpeech(language === 'hi' ? 'काली कपासिया मिट्टी चुन ली गई है' : 'Black cotton soil selected');
-            }}
+            className={`h-target-touch-kisan px-space-md flex items-center justify-center gap-space-xs rounded-full transition-all font-label-md text-sm font-bold shadow-xs active:scale-95 w-full sm:w-auto cursor-pointer ${
+              isVoiceSelecting
+                ? 'bg-red-600 hover:bg-red-700 text-white animate-pulse'
+                : 'bg-secondary-container hover:opacity-90 text-on-secondary-container'
+            }`}
+            onClick={handleSpeakToSelect}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.5rem]">mic</span>
-            <span>{language === 'hi' ? 'बोलकर चुनें' : 'Speak to Select'}</span>
+            <span className="material-symbols-outlined text-[1.5rem]">
+              {isVoiceSelecting ? 'stop_circle' : 'mic'}
+            </span>
+            <span>
+              {isVoiceSelecting
+                ? (language === 'hi' ? 'बोलना बंद करें' : 'Stop Listening')
+                : (language === 'hi' ? 'बोलकर चुनें' : 'Speak to Select')}
+            </span>
           </button>
         </div>
       </section>
+
+      {voiceFeedback && (
+        <div
+          className={`rounded-2xl px-space-md py-space-sm border flex items-center justify-between gap-space-sm animate-fadeIn ${
+            voiceFeedback.isError
+              ? 'bg-error-container/40 border-error/30 text-on-error-container'
+              : 'bg-primary-fixed/40 border-primary/30 text-on-surface'
+          }`}
+        >
+          <div className="flex items-center gap-space-xs text-xs sm:text-sm font-semibold">
+            <span className={`material-symbols-outlined text-[1.25rem] ${isVoiceSelecting ? 'animate-pulse text-red-600' : 'text-primary'}`}>
+              {isVoiceSelecting ? 'graphic_eq' : voiceFeedback.isError ? 'info' : 'check_circle'}
+            </span>
+            <span>{voiceFeedback.text}</span>
+          </div>
+          <button
+            type="button"
+            onClick={() => setVoiceFeedback(null)}
+            className="p-1 rounded-full hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
+            aria-label={language === 'hi' ? 'संदेश बंद करें' : 'Dismiss voice message'}
+          >
+            <span className="material-symbols-outlined text-[1rem]">close</span>
+          </button>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
         <div className="lg:col-span-8 flex flex-col gap-space-lg">
