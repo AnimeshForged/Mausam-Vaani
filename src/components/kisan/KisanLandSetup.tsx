@@ -79,6 +79,26 @@ function parseLandVoiceCommand(transcript: string): ParsedLandVoiceCommand {
   return result;
 }
 
+function buildSoilPresetFields(soil: typeof STANDARD_SOIL_TYPES[0]) {
+  return {
+    soilType: soil.id,
+    soilNameEn: soil.nameEn,
+    soilNameHi: soil.nameHi,
+    soilClass: soil.classType,
+    moistureCapacity: soil.moistureCapacity,
+    moisturePercentage: soil.moisturePercentage,
+    organicContent: soil.organicContent,
+    phValue: soil.ph,
+    drainageRate: soil.drainageRate,
+    nitrogenStatus: soil.nitrogenStatus,
+    phosphorusStatus: soil.phosphorusStatus,
+    potassiumStatus: soil.potassiumStatus,
+    organicCarbonPct: soil.organicCarbonPct,
+    electricalConductivity: soil.electricalConductivity,
+    micronutrientSummary: soil.micronutrientSummary,
+  };
+}
+
 export default function KisanLandSetup() {
   const {
     language,
@@ -101,6 +121,7 @@ export default function KisanLandSetup() {
   const [isSaving, setIsSaving] = useState(false);
   const [isVoiceSelecting, setIsVoiceSelecting] = useState(false);
   const [voiceFeedback, setVoiceFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
+  const [showShcForm, setShowShcForm] = useState(false);
 
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -135,15 +156,7 @@ export default function KisanLandSetup() {
   const handleSelectSoil = (soil: typeof STANDARD_SOIL_TYPES[0]) => {
     setSoilConfig(prev => ({
       ...prev,
-      soilType: soil.id,
-      soilNameEn: soil.nameEn,
-      soilNameHi: soil.nameHi,
-      soilClass: soil.classType,
-      moistureCapacity: soil.moistureCapacity,
-      moisturePercentage: soil.moisturePercentage,
-      organicContent: soil.organicContent,
-      phValue: soil.ph,
-      drainageRate: soil.drainageRate,
+      ...buildSoilPresetFields(soil),
     }));
 
     if (networkMode !== 'degraded') {
@@ -152,6 +165,20 @@ export default function KisanLandSetup() {
         : `Selected ${soil.nameEn}. ${soil.descriptionEn}`;
       playSpeech(msg);
     }
+  };
+
+  const handleResetShcDefaults = () => {
+    const matched = STANDARD_SOIL_TYPES.find(s => s.id === soilConfig.soilType) || STANDARD_SOIL_TYPES[0];
+    setSoilConfig(prev => ({
+      ...prev,
+      phValue: matched.ph,
+      nitrogenStatus: matched.nitrogenStatus,
+      phosphorusStatus: matched.phosphorusStatus,
+      potassiumStatus: matched.potassiumStatus,
+      organicCarbonPct: matched.organicCarbonPct,
+      electricalConductivity: matched.electricalConductivity,
+      micronutrientSummary: matched.micronutrientSummary,
+    }));
   };
 
   const handleSelectWaterSource = (source: 'tubewell' | 'canal' | 'rainfed') => {
@@ -257,19 +284,7 @@ export default function KisanLandSetup() {
 
     setSoilConfig(prev => ({
       ...prev,
-      ...(parsed.soil
-        ? {
-            soilType: parsed.soil.id,
-            soilNameEn: parsed.soil.nameEn,
-            soilNameHi: parsed.soil.nameHi,
-            soilClass: parsed.soil.classType,
-            moistureCapacity: parsed.soil.moistureCapacity,
-            moisturePercentage: parsed.soil.moisturePercentage,
-            organicContent: parsed.soil.organicContent,
-            phValue: parsed.soil.ph,
-            drainageRate: parsed.soil.drainageRate,
-          }
-        : {}),
+      ...(parsed.soil ? buildSoilPresetFields(parsed.soil) : {}),
       ...(parsed.waterSource ? { waterSource: parsed.waterSource } : {}),
       ...(parsed.landArea !== undefined ? { landArea: parsed.landArea } : {}),
       ...(parsed.landUnit ? { landUnit: parsed.landUnit } : {}),
@@ -646,6 +661,198 @@ export default function KisanLandSetup() {
                 <p className="font-body-sm text-xs text-on-surface font-semibold mt-1">
                   {scanMessage}
                 </p>
+              </div>
+            )}
+          </div>
+
+          <div className="bg-surface-container-lowest rounded-2xl p-space-md md:p-space-lg shadow-sm border border-surface-container-high flex flex-col gap-space-md">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
+              <div className="flex items-center gap-space-sm">
+                <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[1.5rem]">science</span>
+                </div>
+                <div>
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <h3 className="font-headline-sm text-base font-bold text-on-surface">
+                      {language === 'hi' ? 'मृदा स्वास्थ्य कार्ड (SHC लैब रिपोर्ट)' : 'Soil Health Card (SHC Lab Values)'}
+                    </h3>
+                    <span className="text-[0.65rem] font-bold px-2 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed">
+                      N-P-K • pH • OC
+                    </span>
+                  </div>
+                  <p className="text-xs text-on-surface-variant">
+                    {language === 'hi'
+                      ? 'यदि आपके पास सरकारी लैब कार्ड है तो मान भरें, वरना चुनी गई मिट्टी के औसत मान लागू रहेंगे।'
+                      : 'Enter your lab test card values for sharper ICAR crop & fertilizer advice, or keep soil defaults.'}
+                  </p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowShcForm(prev => !prev)}
+                className="px-3 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 self-start sm:self-center cursor-pointer shrink-0"
+              >
+                <span>{showShcForm ? (language === 'hi' ? 'छुपाएं' : 'Hide') : (language === 'hi' ? 'मान बदलें' : 'Edit SHC Values')}</span>
+                <span className="material-symbols-outlined text-[1rem]">
+                  {showShcForm ? 'expand_less' : 'expand_more'}
+                </span>
+              </button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+              <div className="bg-surface-container-low rounded-xl p-2.5">
+                <span className="text-[0.65rem] text-outline font-semibold uppercase block">
+                  {language === 'hi' ? 'नाइट्रोजन (N)' : 'Nitrogen (N)'}
+                </span>
+                <span className="font-bold text-on-surface">{soilConfig.nitrogenStatus || 'Medium'}</span>
+              </div>
+              <div className="bg-surface-container-low rounded-xl p-2.5">
+                <span className="text-[0.65rem] text-outline font-semibold uppercase block">
+                  {language === 'hi' ? 'फॉस्फोरस (P)' : 'Phosphorus (P)'}
+                </span>
+                <span className="font-bold text-on-surface">{soilConfig.phosphorusStatus || 'Medium'}</span>
+              </div>
+              <div className="bg-surface-container-low rounded-xl p-2.5">
+                <span className="text-[0.65rem] text-outline font-semibold uppercase block">
+                  {language === 'hi' ? 'पोटाश (K)' : 'Potassium (K)'}
+                </span>
+                <span className="font-bold text-on-surface">{soilConfig.potassiumStatus || 'High'}</span>
+              </div>
+              <div className="bg-surface-container-low rounded-xl p-2.5">
+                <span className="text-[0.65rem] text-outline font-semibold uppercase block">pH</span>
+                <span className="font-bold text-on-surface">{soilConfig.phValue}</span>
+              </div>
+              <div className="bg-surface-container-low rounded-xl p-2.5">
+                <span className="text-[0.65rem] text-outline font-semibold uppercase block">
+                  {language === 'hi' ? 'जैविक कार्बन (OC)' : 'Organic Carbon'}
+                </span>
+                <span className="font-bold text-on-surface">{soilConfig.organicCarbonPct ?? 0.72}%</span>
+              </div>
+              <div className="bg-surface-container-low rounded-xl p-2.5">
+                <span className="text-[0.65rem] text-outline font-semibold uppercase block">EC (dS/m)</span>
+                <span className="font-bold text-on-surface">{soilConfig.electricalConductivity ?? 0.35}</span>
+              </div>
+            </div>
+
+            {showShcForm && (
+              <div className="pt-space-sm border-t border-surface-container flex flex-col gap-space-sm animate-fadeIn">
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-sm">
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-bold text-on-surface">
+                      {language === 'hi' ? 'नाइट्रोजन (Nitrogen)' : 'Nitrogen (N)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={soilConfig.nitrogenStatus ?? ''}
+                      onChange={(e) => setSoilConfig(prev => ({ ...prev, nitrogenStatus: e.target.value }))}
+                      placeholder="e.g. Medium (310 kg/ha N)"
+                      className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-bold text-on-surface">
+                      {language === 'hi' ? 'फॉस्फोरस (Phosphorus)' : 'Phosphorus (P)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={soilConfig.phosphorusStatus ?? ''}
+                      onChange={(e) => setSoilConfig(prev => ({ ...prev, phosphorusStatus: e.target.value }))}
+                      placeholder="e.g. Medium (38 kg/ha P2O5)"
+                      className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-bold text-on-surface">
+                      {language === 'hi' ? 'पोटाश (Potassium)' : 'Potassium (K)'}
+                    </span>
+                    <input
+                      type="text"
+                      value={soilConfig.potassiumStatus ?? ''}
+                      onChange={(e) => setSoilConfig(prev => ({ ...prev, potassiumStatus: e.target.value }))}
+                      placeholder="e.g. High (340 kg/ha K2O)"
+                      className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-sm">
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-bold text-on-surface">
+                      {language === 'hi' ? 'मिट्टी का pH मान' : 'Soil pH (0–14)'}
+                    </span>
+                    <input
+                      type="number"
+                      min="3"
+                      max="11"
+                      step="0.1"
+                      value={soilConfig.phValue}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val)) setSoilConfig(prev => ({ ...prev, phValue: val }));
+                      }}
+                      className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-bold text-on-surface">
+                      {language === 'hi' ? 'जैविक कार्बन (OC %)' : 'Organic Carbon (%)'}
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="5"
+                      step="0.01"
+                      value={soilConfig.organicCarbonPct ?? 0.72}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val)) setSoilConfig(prev => ({ ...prev, organicCarbonPct: val }));
+                      }}
+                      className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                  <label className="flex flex-col gap-1 text-xs">
+                    <span className="font-bold text-on-surface">
+                      {language === 'hi' ? 'विद्युत चालकता (EC dS/m)' : 'Electrical Conductivity (dS/m)'}
+                    </span>
+                    <input
+                      type="number"
+                      min="0"
+                      max="10"
+                      step="0.01"
+                      value={soilConfig.electricalConductivity ?? 0.35}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        if (!isNaN(val)) setSoilConfig(prev => ({ ...prev, electricalConductivity: val }));
+                      }}
+                      className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                    />
+                  </label>
+                </div>
+
+                <label className="flex flex-col gap-1 text-xs">
+                  <span className="font-bold text-on-surface">
+                    {language === 'hi' ? 'सूक्ष्म पोषक तत्व (Zn, B, Fe, S)' : 'Micronutrients (Zn, B, Fe, S)'}
+                  </span>
+                  <input
+                    type="text"
+                    value={soilConfig.micronutrientSummary ?? ''}
+                    onChange={(e) => setSoilConfig(prev => ({ ...prev, micronutrientSummary: e.target.value }))}
+                    placeholder="e.g. Zn: 0.72 ppm (Sufficient), B: 0.58 ppm, Fe: 5.4 ppm"
+                    className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
+                  />
+                </label>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleResetShcDefaults}
+                    className="text-xs font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
+                  >
+                    <span className="material-symbols-outlined text-[1rem]">restart_alt</span>
+                    <span>{language === 'hi' ? 'डिफ़ॉल्ट SHC मान रीसेट करें' : 'Reset to Soil Defaults'}</span>
+                  </button>
+                </div>
               </div>
             )}
           </div>

@@ -90,6 +90,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     organicContent: STANDARD_SOIL_TYPES[0].organicContent,
     phValue: STANDARD_SOIL_TYPES[0].ph,
     drainageRate: STANDARD_SOIL_TYPES[0].drainageRate,
+    nitrogenStatus: STANDARD_SOIL_TYPES[0].nitrogenStatus,
+    phosphorusStatus: STANDARD_SOIL_TYPES[0].phosphorusStatus,
+    potassiumStatus: STANDARD_SOIL_TYPES[0].potassiumStatus,
+    organicCarbonPct: STANDARD_SOIL_TYPES[0].organicCarbonPct,
+    electricalConductivity: STANDARD_SOIL_TYPES[0].electricalConductivity,
+    micronutrientSummary: STANDARD_SOIL_TYPES[0].micronutrientSummary,
     waterSource: 'tubewell',
     landArea: 5,
     landUnit: 'acres',
@@ -127,7 +133,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       if (savedSoil) {
         const parsedSoil = JSON.parse(savedSoil);
         if (parsedSoil && parsedSoil.soilType) {
-          setSoilConfig(parsedSoil);
+          const matchedPreset = STANDARD_SOIL_TYPES.find(s => s.id === parsedSoil.soilType) || STANDARD_SOIL_TYPES[0];
+          setSoilConfig({
+            nitrogenStatus: matchedPreset.nitrogenStatus,
+            phosphorusStatus: matchedPreset.phosphorusStatus,
+            potassiumStatus: matchedPreset.potassiumStatus,
+            organicCarbonPct: matchedPreset.organicCarbonPct,
+            electricalConductivity: matchedPreset.electricalConductivity,
+            micronutrientSummary: matchedPreset.micronutrientSummary,
+            ...parsedSoil,
+          });
         }
       }
 
