@@ -4,7 +4,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, useCallb
 import { AirQualityInfo, AppMode, ConsensusInfo, CropRecommendation, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
 import { DEFAULT_LOCATION, fetchWeatherData, getFallbackWeatherData } from '@/lib/weatherService';
 import { ACTIVE_GOVERNMENT_ALERTS, getAlertsForLocation } from '@/lib/alertService';
-import { getCropRecommendations, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
+import { getCropRecommendations, MOCK_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { SpeechHandler } from '@/lib/speechService';
 
 export type KisanTab = 'home' | 'land' | 'crop-advisory' | 'alerts' | 'voice';
@@ -97,7 +97,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [weather, setWeather] = useState(getFallbackWeatherData());
   const [alerts, setAlerts] = useState<GovernmentAlert[]>(() => getAlertsForLocation(DEFAULT_LOCATION, weather.current));
-  const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>([]);
+  const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>(MOCK_RECOMMENDATIONS.black);
 
   const hasHydrated = useRef(false);
 
@@ -219,11 +219,95 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setAlerts(getAlertsForLocation(location, weather?.current));
   }, [location, weather]);
 
+  const {
+    soilType,
+    soilNameEn,
+    soilNameHi,
+    soilClass,
+    moistureCapacity,
+    moisturePercentage,
+    organicContent,
+    phValue,
+    drainageRate,
+    waterSource,
+    landArea,
+    landUnit,
+    nitrogenStatus,
+    phosphorusStatus,
+    potassiumStatus,
+    organicCarbonPct,
+    electricalConductivity,
+    micronutrientSummary,
+    aiDiagnosis,
+  } = soilConfig;
+
+  const aiIdentifiedType = aiDiagnosis?.identifiedType;
+
   useEffect(() => {
-    getCropRecommendations(soilConfig, location.name).then(recs => {
-      setCropRecommendations(recs);
-    });
-  }, [soilConfig, location.name]);
+    const controller = new AbortController();
+    const requestSoil: SoilConfig = {
+      soilType,
+      soilNameEn,
+      soilNameHi,
+      soilClass,
+      moistureCapacity,
+      moisturePercentage,
+      organicContent,
+      phValue,
+      drainageRate,
+      waterSource,
+      landArea,
+      landUnit,
+      nitrogenStatus,
+      phosphorusStatus,
+      potassiumStatus,
+      organicCarbonPct,
+      electricalConductivity,
+      micronutrientSummary,
+      aiDiagnosis: aiIdentifiedType ? aiDiagnosis : undefined,
+    };
+
+    const timer = setTimeout(() => {
+      getCropRecommendations(requestSoil, location.name, { signal: controller.signal })
+        .then(recs => {
+          if (!controller.signal.aborted) {
+            setCropRecommendations(recs);
+          }
+        })
+        .catch(err => {
+          if (err?.name !== 'AbortError') {
+            console.warn('Crop recommendations fetch error:', err);
+          }
+        });
+    }, 250);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [
+    soilType,
+    soilNameEn,
+    soilNameHi,
+    soilClass,
+    moistureCapacity,
+    moisturePercentage,
+    organicContent,
+    phValue,
+    drainageRate,
+    waterSource,
+    landArea,
+    landUnit,
+    nitrogenStatus,
+    phosphorusStatus,
+    potassiumStatus,
+    organicCarbonPct,
+    electricalConductivity,
+    micronutrientSummary,
+    aiIdentifiedType,
+    aiDiagnosis,
+    location.name,
+  ]);
 
   const stopSpeech = () => {
     SpeechHandler.stopSpeaking();

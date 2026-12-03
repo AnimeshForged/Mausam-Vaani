@@ -1,8 +1,5 @@
 import { ChatMessage, LocationInfo, WeatherCurrent } from '@/types';
-import { GoogleGenerativeAI } from '@google/generative-ai';
 import { getCachedResponse, setCachedResponse } from './cacheService';
-import { generateContentWithFallback, cleanJsonString } from './geminiHelper';
-import { detectQueryLanguage } from './speechService';
 
 export async function askClimateCopilot(
   userQuery: string,
@@ -101,78 +98,7 @@ export async function askClimateCopilot(
         }
       }
     } catch (apiErr) {
-      console.warn('API /api/copilot call failed, trying direct Gemini or fallback:', apiErr);
-    }
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (apiKey) {
-    try {
-      const genAI = new GoogleGenerativeAI(apiKey);
-
-      const historyContext = history.slice(-4).map(m => `${m.sender}: ${m.text}`).join('\n');
-      const isHi = queryLang === 'hi';
-      const systemGrounding = `You are Mausam Vaani Climate Copilot & Senior Agronomist AI, grounded in ICAR (Indian Council of Agricultural Research) Package of Practices, Krishi Vigyan Kendra (KVK) guidelines, and Government Soil Health Card standards.
-Current Location: ${location.name} (${location.lat}°N, ${location.lng}°E, Elevation: ${location.elevation}m MSL).
-Current Telemetry: Temp: ${weather.temperature}°C, RealFeel: ${weather.apparentTemperature}°C, Condition: ${weather.conditionEn}, Humidity: ${weather.relativeHumidity}%, Wind: ${weather.windSpeed} km/h ${weather.windCompass}, Soil Moisture: ${weather.soilMoisture}%.
-Recent Conversation History:
-${historyContext}
-
-User Query: "${userQuery}"
-
-Provide a precise, scientifically grounded agronomic and meteorological response.
-Language: ${isHi ? 'Hindi (Devanagari)' : 'English'}.
-Respond with a JSON object:
-{
-  "text": "Detailed English explanation referencing ICAR agronomy and meteorological telemetry",
-  "textHi": "सरल हिन्दी अनुवाद (Devanagari)",
-  "spokenResponse": "${isHi ? 'हिन्दी में बोलने योग्य उत्तर (Devanagari)' : 'Spoken English response'}",
-  "consensusScore": 96.4,
-  "verdictTitle": "Short warning or status title",
-  "verdictDesc": "One sentence directive",
-  "verdictType": "warning" | "info" | "success"
-}
-Return ONLY valid JSON.`;
-
-      const { result, modelName } = await generateContentWithFallback(genAI, systemGrounding);
-      const text = cleanJsonString(result.response.text());
-      const parsed = JSON.parse(text);
-
-      const hindiText = parsed.textHi || (isHi ? parsed.spokenResponse || parsed.text : '');
-      const englishText = parsed.text;
-
-      const responseMessage: ChatMessage = {
-        id: `ai-${Date.now()}`,
-        sender: 'assistant',
-        timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-        text: isHi ? hindiText : englishText,
-        textHi: hindiText,
-        detectedLanguage: queryLang,
-        spokenResponse: isHi ? (parsed.spokenResponse || hindiText) : (parsed.spokenResponse || englishText),
-        consensusScore: parsed.consensusScore || 96.2,
-        modelBadge: `${modelName} • ICAR & Multi-Model Grounded`,
-        sources: ['ICAR Package of Practices & KVK Agro-Advisory', 'ECMWF IFS (0.25°) & NOAA GFS Multi-Model Ensemble'],
-        verdictCallout: parsed.verdictTitle ? {
-          type: parsed.verdictType || 'info',
-          title: isHi ? (parsed.verdictTitleHi || parsed.verdictTitle) : (parsed.verdictTitleEn || parsed.verdictTitle),
-          titleEn: parsed.verdictTitleEn || parsed.verdictTitle,
-          titleHi: parsed.verdictTitleHi || parsed.verdictTitle,
-          description: isHi ? (parsed.verdictDescHi || parsed.verdictDesc) : (parsed.verdictDescEn || parsed.verdictDesc),
-          descriptionEn: parsed.verdictDescEn || parsed.verdictDesc,
-          descriptionHi: parsed.verdictDescHi || parsed.verdictDesc,
-        } : undefined,
-      };
-
-      setCachedResponse(userQuery, {
-        text: hindiText,
-        textEn: englishText,
-        verdict: responseMessage.verdictCallout,
-      });
-
-      return responseMessage;
-    } catch (err) {
-      console.warn('Gemini copilot query fallback:', err);
+      console.warn('API /api/copilot call failed, using deterministic domain fallback:', apiErr);
     }
   }
 

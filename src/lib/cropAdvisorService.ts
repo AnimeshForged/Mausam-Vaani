@@ -1,6 +1,4 @@
 import { CropRecommendation, SoilConfig } from '@/types';
-import { GoogleGenerativeAI } from '@google/generative-ai';
-import { generateContentWithFallback, cleanJsonString } from './geminiHelper';
 
 export const STANDARD_SOIL_TYPES = [
   {
@@ -352,77 +350,57 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
   ],
 };
 
-export async function getCropRecommendations(soil: SoilConfig, locationName: string = 'Indore'): Promise<CropRecommendation[]> {
-  const apiKey = process.env.GEMINI_API_KEY;
+const cropRecommendationCache = new Map<string, CropRecommendation[]>();
+
+export async function getCropRecommendations(
+  soil: SoilConfig,
+  locationName: string = 'Indore',
+  options?: { signal?: AbortSignal }
+): Promise<CropRecommendation[]> {
   const soilKey = soil.soilType || 'black';
   const baseline = MOCK_RECOMMENDATIONS[soilKey] || MOCK_RECOMMENDATIONS.black;
 
-  if (!apiKey) {
-    return baseline;
+  const cacheKey = JSON.stringify({
+    soilType: soilKey,
+    waterSource: soil.waterSource,
+    phValue: soil.phValue,
+    landArea: soil.landArea,
+    landUnit: soil.landUnit,
+    locationName,
+    aiIdentifiedType: soil.aiDiagnosis?.identifiedType || '',
+  });
+
+  const cached = cropRecommendationCache.get(cacheKey);
+  if (cached) {
+    return cached;
   }
 
-  try {
-    const genAI = new GoogleGenerativeAI(apiKey);
+  if (typeof window !== 'undefined') {
+    try {
+      const { photoUrl: _omitPhoto, ...soilPayload } = soil;
+      const apiRes = await fetch('/api/crop-recommendations', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ soil: soilPayload, locationName }),
+        signal: options?.signal,
+      });
 
-    const prompt = `You are an expert Indian Agronomist AI for the Mausam Vaani platform, grounding all recommendations against ICAR (Indian Council of Agricultural Research) Package of Practices and Government of India Soil Health Card (soilhealth.dac.gov.in) benchmarks.
-Given:
-- Location: ${locationName}
-- Soil: ${soil.soilNameEn} (${soil.soilClass})
-- pH: ${soil.phValue}, Moisture: ${soil.moistureCapacity}
-- Soil Health Card Parameters: Nitrogen (${soil.nitrogenStatus || 'Medium'}), Phosphorus (${soil.phosphorusStatus || 'Medium'}), Potassium (${soil.potassiumStatus || 'High'}), Organic Carbon (${soil.organicCarbonPct || 0.72}%), EC (${soil.electricalConductivity || 0.35} dS/m)
-- Irrigation Source: ${soil.waterSource}
-- Land Area: ${soil.landArea} ${soil.landUnit}
-- Current Season: Kharif / Post-Monsoon window
-
-Generate a JSON array of 3 top recommended crops grounded strictly in ICAR released varieties and SHC fertilizer guidelines with this exact structure:
-[
-  {
-    "id": "crop-unique-slug",
-    "nameEn": "Crop Name",
-    "nameHi": "Crop Name in Hindi",
-    "variety": "Recommended Indian Variety & ICAR Institute (e.g. JS 20-34 - ICAR-IISR)",
-    "category": "primary" | "safe" | "alternative",
-    "sowingWindowEn": "Sowing date window",
-    "sowingWindowHi": "बुवाई की समय सीमा",
-    "waterDemandLevel": 1-5,
-    "waterDemandLabelEn": "Low / Moderate / High",
-    "waterDemandLabelHi": "कम / मध्यम / अधिक पानी",
-    "estimatedYieldEn": "X-Y Quintals/Acre",
-    "estimatedYieldHi": "X-Y क्विंटल/एकड़",
-    "riskBadgeEn": "Low Risk / High Yield",
-    "riskBadgeHi": "कम जोखिम",
-    "riskLevel": "low" | "medium" | "high",
-    "soilMatchScore": 90-99,
-    "rationaleEn": "2-line technical rationale referencing soil parameters",
-    "rationaleHi": "2-line simple Hindi explanation for farmer",
-    "audioSpeechText": "1 concise sentence in spoken Hindi for text-to-speech",
-    "keyRisksEn": "key agronomic risk",
-    "keyRisksHi": "मुख्य जोखिम व बचाव",
-    "marketTrendEn": "market price outlook",
-    "marketTrendHi": "बाजार भाव का अनुमान",
-    "imageUrl": "keep empty or use valid placeholder",
-    "icarNorms": {
-      "npkRatio": "Recommended N:P:K:S ratio (e.g. 20:60:40:20S kg/ha)",
-      "seedTreatment": "Certified seed treatment (Rhizobium/Trichoderma/PSB)",
-      "shcCompliance": "Soil Health Card compliance explanation in English",
-      "shcComplianceHi": "मृदा स्वास्थ्य कार्ड अनुकूलता की हिन्दी व्याख्या"
+      if (apiRes.ok) {
+        const data = await apiRes.json();
+        const recs = Array.isArray(data) ? data : data?.recommendations;
+        if (Array.isArray(recs) && recs.length > 0) {
+          if (data?.source === 'gemini') {
+            cropRecommendationCache.set(cacheKey, recs);
+          }
+          return recs;
+        }
+      }
+    } catch (error: any) {
+      if (error?.name === 'AbortError') {
+        throw error;
+      }
+      console.warn('API /api/crop-recommendations call failed, falling back to ICAR knowledge base:', error);
     }
-  }
-]
-Return ONLY valid raw JSON array, without markdown backticks.`;
-
-    const { result } = await generateContentWithFallback(genAI, prompt);
-    const text = cleanJsonString(result.response.text());
-    const parsed = JSON.parse(text);
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed.map((item, idx) => ({
-        ...item,
-        imageUrl: baseline[idx % baseline.length]?.imageUrl || baseline[0].imageUrl,
-        icarNorms: item.icarNorms || baseline[idx % baseline.length]?.icarNorms || baseline[0]?.icarNorms,
-      }));
-    }
-  } catch (error) {
-    console.warn('Gemini API call failed, falling back to ICAR knowledge base:', error);
   }
 
   return baseline;
@@ -457,51 +435,7 @@ export async function diagnoseSoilFromPhoto(imageBase64: string): Promise<{
         }
       }
     } catch (apiErr) {
-      console.warn('API /api/diagnose-soil call failed, trying direct Gemini or fallback:', apiErr);
-    }
-  }
-
-  const apiKey = process.env.GEMINI_API_KEY;
-
-  if (apiKey) {
-    try {
-      const genAI = new GoogleGenerativeAI(apiKey);
-      const prompt = `Analyze this soil photograph for agricultural assessment aligned with Government Soil Health Card standards in Central / Northern India.
-Identify:
-1. Soil type (Deep Black Cotton, Medium Loamy, Red Murrum, Sandy Loam)
-2. Apparent texture (crumbly clay, friable loam, gravelly murrum, sandy silt)
-3. Surface moisture level
-4. Estimated pH range, organic carbon status, and N-P-K nutrient tendency
-5. Actionable ICAR crop recommendation
-
-Return ONLY a JSON object:
-{
-  "identifiedType": "Deep Black Cotton Soil",
-  "identifiedTypeHi": "काली कपासिया मिट्टी",
-  "textureDescription": "Crumbly clay aggregate with visible organic darkening",
-  "textureDescriptionHi": "भुरभुरी चिकनी मिट्टी जिसमें जैविक कार्बन व पर्याप्त नमी के लक्षण हैं",
-  "moistureEstimate": "65% - 70% (Adequate for sowing)",
-  "organicEstimate": "High Organic Carbon (>0.75%)",
-  "phEstimate": 7.4,
-  "nitrogenEstimate": "Medium (280-320 kg/ha)",
-  "phosphorusEstimate": "Medium (30-40 kg/ha)",
-  "potassiumEstimate": "High (>300 kg/ha)",
-  "recommendationNote": "Ideal for ICAR Soybean (JS 20-34), Maize (African Tall), and Bt Cotton"
-}`;
-      const { result } = await generateContentWithFallback(genAI, [
-        prompt,
-        {
-          inlineData: {
-            data: imageBase64.replace(/^data:image\/\w+;base64,/, ''),
-            mimeType: 'image/jpeg',
-          },
-        },
-      ]);
-      const cleanJson = cleanJsonString(result.response.text());
-      const parsed = JSON.parse(cleanJson);
-      return { ...parsed, isApproximate: true };
-    } catch (e) {
-      console.warn('Gemini vision soil analysis fallback:', e);
+      console.warn('API /api/diagnose-soil call failed, using deterministic soil baseline:', apiErr);
     }
   }
 
