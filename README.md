@@ -213,7 +213,6 @@ Mausam-Vaani/
 │   │   └── weatherService.ts           # Ensemble weather normalization & consensus
 │   └── types/
 │       └── index.ts            # Shared TypeScript type definitions and interfaces
-├── .env.example                # Sample environment variables
 ├── next.config.mjs             # Next.js build configuration and path aliases
 ├── package.json                # Project dependencies and operational scripts
 ├── tailwind.config.js          # Material Design 3 theme extensions and tokens
