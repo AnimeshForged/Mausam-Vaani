@@ -92,7 +92,7 @@ export default function ExplorerAlertsCenter() {
               </span>
               <span className="text-outline">•</span>
               <span className="text-on-surface-variant font-semibold tracking-wide">
-                STATION ID: RADAR-${(location.district || 'REG').slice(0, 3).toUpperCase()}-01 (ACTIVE RADIAL)
+                STATION ID: RADAR-{(location.district || 'REG').slice(0, 3).toUpperCase()}-01 (ACTIVE RADIAL)
               </span>
             </div>
             <div className="flex flex-wrap items-center gap-space-sm text-on-surface-variant text-xs">
