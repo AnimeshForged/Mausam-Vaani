@@ -309,37 +309,40 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     location.name,
   ]);
 
-  const stopSpeech = () => {
+  const stopSpeech = useCallback(() => {
     SpeechHandler.stopSpeaking();
     setIsPlayingAudio(false);
-  };
+  }, []);
 
-  const handleSetLanguage = (lang: Language) => {
+  const handleSetLanguage = useCallback((lang: Language) => {
     stopSpeech();
     setLanguage(lang);
-  };
+  }, [stopSpeech]);
 
-  const toggleLanguage = () => {
+  const toggleLanguage = useCallback(() => {
     stopSpeech();
     setLanguage(prev => (prev === 'hi' ? 'en' : 'hi'));
-  };
+  }, [stopSpeech]);
 
   useEffect(() => {
     stopSpeech();
-  }, [language]);
+  }, [language, stopSpeech]);
 
   useEffect(() => {
     stopSpeech();
-  }, [activeKisanTab, activeExplorerTab, mode]);
+  }, [activeKisanTab, activeExplorerTab, mode, stopSpeech]);
 
-  const toggleNetworkMode = () => {
-    setNetworkMode(prev => (prev === 'normal' ? 'degraded' : 'normal'));
-    if (networkMode === 'normal') {
-      stopSpeech();
-    }
-  };
+  const toggleNetworkMode = useCallback(() => {
+    setNetworkMode(prev => {
+      if (prev === 'normal') {
+        stopSpeech();
+        return 'degraded';
+      }
+      return 'normal';
+    });
+  }, [stopSpeech]);
 
-  const playSpeech = (text: string, lang?: 'hi-IN' | 'en-IN', rate?: number) => {
+  const playSpeech = useCallback((text: string, lang?: 'hi-IN' | 'en-IN', rate?: number) => {
     if (networkMode === 'degraded') return;
 
     stopSpeech();
@@ -356,7 +359,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       () => setIsPlayingAudio(false),
       rate ?? speechRate
     );
-  };
+  }, [networkMode, speechRate, stopSpeech]);
 
   const setSpeechRate = (rate: number) => {
     setSpeechRateState(rate);

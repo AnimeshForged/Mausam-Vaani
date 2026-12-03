@@ -95,8 +95,6 @@ export default function KisanLandSetup() {
 
   const t = translations[language];
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const stopSpeechRef = useRef(stopSpeech);
-  stopSpeechRef.current = stopSpeech;
 
   const [isScanning, setIsScanning] = useState(false);
   const [scanMessage, setScanMessage] = useState<string | null>(null);
@@ -122,17 +120,17 @@ export default function KisanLandSetup() {
     : (language === 'hi' ? 'शीतकालीन बुवाई एवं पाला/नमी सुरक्षा' : 'Winter Crop Sowing & Moisture Care');
 
   useEffect(() => {
-    stopSpeechRef.current();
-  }, [language]);
+    stopSpeech();
+  }, [language, stopSpeech]);
 
   useEffect(() => {
     return () => {
       if (SpeechHandler.isCurrentlyListening()) {
         SpeechHandler.stopListening(false);
       }
-      stopSpeechRef.current();
+      stopSpeech();
     };
-  }, []);
+  }, [stopSpeech]);
 
   const handleSelectSoil = (soil: typeof STANDARD_SOIL_TYPES[0]) => {
     setSoilConfig(prev => ({
