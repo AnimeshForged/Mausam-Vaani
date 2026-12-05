@@ -26,10 +26,14 @@ export default function InteractiveRadarMap() {
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const mapInstanceRef = useRef<any>(null);
+  const leafletRef = useRef<any>(null);
+  const baseLayerRef = useRef<any>(null);
   const radarLayerRef = useRef<any>(null);
   const ringsLayerRef = useRef<any>(null);
   const markersLayerRef = useRef<any>(null);
   const activeMarkerRef = useRef<any>(null);
+  const initialCenterRef = useRef<[number, number]>([location.lat || 22.7, location.lng || 75.8]);
+  const [mapReady, setMapReady] = useState<boolean>(false);
 
   const [radarFrames, setRadarFrames] = useState<RadarFrame[]>([]);
   const [currentFrameIndex, setCurrentFrameIndex] = useState<number>(0);
@@ -96,12 +100,12 @@ export default function InteractiveRadarMap() {
   useEffect(() => {
     if (typeof window === 'undefined' || !mapContainerRef.current) return;
 
-    let L: any;
     let isCancelled = false;
 
     import('leaflet').then((leafletModule) => {
       if (isCancelled || !mapContainerRef.current) return;
-      L = leafletModule.default || leafletModule;
+      const L = leafletModule.default || leafletModule;
+      leafletRef.current = L;
 
       delete (L.Icon.Default.prototype as any)._getIconUrl;
       L.Icon.Default.mergeOptions({
@@ -115,7 +119,7 @@ export default function InteractiveRadarMap() {
       }
 
       const map = L.map(mapContainerRef.current, {
-        center: [location.lat || 22.7, location.lng || 75.8],
+        center: initialCenterRef.current,
         zoom: 7,
         zoomControl: false,
         attributionControl: false,
@@ -124,42 +128,8 @@ export default function InteractiveRadarMap() {
 
       L.control.zoom({ position: 'topright' }).addTo(map);
 
-      let baseTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-      let tileOptions: any = {
-        maxZoom: 19,
-        subdomains: ['a', 'b', 'c'],
-        className: 'radar-dark-tiles',
-      };
-
-      if (mapTheme === 'satellite') {
-        baseTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
-        tileOptions = {
-          maxZoom: 18,
-          subdomains: [],
-          className: '',
-        };
-      } else if (mapTheme === 'terrain') {
-        baseTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
-        tileOptions = {
-          maxZoom: 18,
-          subdomains: [],
-          className: '',
-        };
-      } else if (mapTheme === 'osm') {
-        baseTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
-        tileOptions = {
-          maxZoom: 19,
-          subdomains: ['a', 'b', 'c'],
-          className: '',
-        };
-      }
-
-      const baseLayer = L.tileLayer(baseTileUrl, tileOptions).addTo(map);
-
-      const ringsGroup = L.layerGroup().addTo(map);
-      const markersGroup = L.layerGroup().addTo(map);
-      ringsLayerRef.current = ringsGroup;
-      markersLayerRef.current = markersGroup;
+      ringsLayerRef.current = L.layerGroup().addTo(map);
+      markersLayerRef.current = L.layerGroup().addTo(map);
 
       const userIcon = L.divIcon({
         className: 'user-radar-pin',
@@ -173,92 +143,139 @@ export default function InteractiveRadarMap() {
         iconAnchor: [16, 16],
       });
 
-      const userMarker = L.marker([location.lat, location.lng], { icon: userIcon })
-        .bindPopup(`
-          <div style="font-family: inherit; padding: 4px;">
-            <div style="font-weight: 800; font-size: 13px; color: #141d1a;">${location.name}</div>
-            <div style="font-size: 11px; color: #55625c; margin-top: 2px;">
-              Temp: <b>${weather.current.temperature}°C</b> • Wind: <b>${weather.current.windSpeed} km/h ${weather.current.windCompass}</b>
-            </div>
-          </div>
-        `)
-        .addTo(map);
+      const userMarker = L.marker(initialCenterRef.current, { icon: userIcon }).addTo(map);
       activeMarkerRef.current = userMarker;
 
-      IMD_RADAR_STATIONS.forEach(stn => {
-        const isSelected = selectedStation?.id === stn.id;
-        const stationIcon = L.divIcon({
-          className: 'imd-radar-station-pin',
-          html: `
-            <div style="background: ${isSelected ? '#e85d04' : '#1b8755'}; color: white; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3); border: 2px solid white; cursor: pointer;">
-              <span class="material-symbols-outlined" style="font-size: 16px;">radar</span>
-            </div>
-          `,
-          iconSize: [26, 26],
-          iconAnchor: [13, 13],
-        });
-
-        const stnMarker = L.marker([stn.lat, stn.lng], { icon: stationIcon })
-          .bindPopup(`
-            <div style="font-family: inherit; padding: 6px; min-width: 180px;">
-              <div style="font-size: 10px; font-weight: 700; color: #1b8755; text-transform: uppercase;">IMD Doppler Radar</div>
-              <div style="font-weight: 800; font-size: 13px; color: #111;">${stn.name}</div>
-              <div style="font-size: 11px; color: #555; margin-top: 2px;">${stn.band}</div>
-              <div style="font-size: 11px; color: #777; margin-top: 4px;">
-                Surveillance Range: <b>${stn.rangeKm} km</b><br/>
-                QPE Rain Grid: <b>${stn.qpeRangeKm} km</b>
-              </div>
-            </div>
-          `);
-
-        stnMarker.on('click', () => {
-          setSelectedStation(stn);
-        });
-
-        markersGroup.addLayer(stnMarker);
-
-        if (showRadarRings) {
-          const ring250 = L.circle([stn.lat, stn.lng], {
-            radius: stn.rangeKm * 1000,
-            color: '#1b8755',
-            weight: 1,
-            dashArray: '4, 6',
-            fillColor: '#1b8755',
-            fillOpacity: 0.02,
-          });
-          const ring100 = L.circle([stn.lat, stn.lng], {
-            radius: stn.qpeRangeKm * 1000,
-            color: '#2d6a4f',
-            weight: 1.5,
-            dashArray: '2, 4',
-            fillColor: '#2d6a4f',
-            fillOpacity: 0.04,
-          });
-          ringsGroup.addLayer(ring250);
-          ringsGroup.addLayer(ring100);
-        }
-      });
-
-      if (isTouchDevice && isTouchLocked && !isFullscreen) {
-        map.dragging?.disable();
-        map.touchZoom?.disable();
-      }
-
       mapInstanceRef.current = map;
+      setMapReady(true);
     });
 
     return () => {
       isCancelled = true;
+      setMapReady(false);
+      baseLayerRef.current = null;
+      radarLayerRef.current = null;
+      ringsLayerRef.current = null;
+      markersLayerRef.current = null;
+      activeMarkerRef.current = null;
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
         mapInstanceRef.current = null;
       }
     };
-  }, [mapTheme, showRadarRings, isTouchDevice]);
+  }, []);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map) return;
+    const L = leafletRef.current;
+    if (!mapReady || !map || !L) return;
+
+    let baseTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    let tileOptions: any = {
+      maxZoom: 19,
+      subdomains: ['a', 'b', 'c'],
+      className: 'radar-dark-tiles',
+    };
+
+    if (mapTheme === 'satellite') {
+      baseTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+      tileOptions = {
+        maxZoom: 18,
+        subdomains: [],
+        className: '',
+      };
+    } else if (mapTheme === 'terrain') {
+      baseTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
+      tileOptions = {
+        maxZoom: 18,
+        subdomains: [],
+        className: '',
+      };
+    } else if (mapTheme === 'osm') {
+      baseTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+      tileOptions = {
+        maxZoom: 19,
+        subdomains: ['a', 'b', 'c'],
+        className: '',
+      };
+    }
+
+    if (baseLayerRef.current) {
+      map.removeLayer(baseLayerRef.current);
+    }
+
+    const baseLayer = L.tileLayer(baseTileUrl, tileOptions).addTo(map);
+    baseLayer.bringToBack();
+    baseLayerRef.current = baseLayer;
+  }, [mapReady, mapTheme]);
+
+  useEffect(() => {
+    const L = leafletRef.current;
+    const markersGroup = markersLayerRef.current;
+    const ringsGroup = ringsLayerRef.current;
+    if (!mapReady || !L || !markersGroup || !ringsGroup) return;
+
+    markersGroup.clearLayers();
+    ringsGroup.clearLayers();
+
+    IMD_RADAR_STATIONS.forEach(stn => {
+      const isSelected = selectedStation?.id === stn.id;
+      const stationIcon = L.divIcon({
+        className: 'imd-radar-station-pin',
+        html: `
+          <div style="background: ${isSelected ? '#e85d04' : '#1b8755'}; color: white; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3); border: 2px solid white; cursor: pointer;">
+            <span class="material-symbols-outlined" style="font-size: 16px;">radar</span>
+          </div>
+        `,
+        iconSize: [26, 26],
+        iconAnchor: [13, 13],
+      });
+
+      const stnMarker = L.marker([stn.lat, stn.lng], { icon: stationIcon })
+        .bindPopup(`
+          <div style="font-family: inherit; padding: 6px; min-width: 180px;">
+            <div style="font-size: 10px; font-weight: 700; color: #1b8755; text-transform: uppercase;">IMD Doppler Radar</div>
+            <div style="font-weight: 800; font-size: 13px; color: #111;">${stn.name}</div>
+            <div style="font-size: 11px; color: #555; margin-top: 2px;">${stn.band}</div>
+            <div style="font-size: 11px; color: #777; margin-top: 4px;">
+              Surveillance Range: <b>${stn.rangeKm} km</b><br/>
+              QPE Rain Grid: <b>${stn.qpeRangeKm} km</b>
+            </div>
+          </div>
+        `);
+
+      stnMarker.on('click', () => {
+        setSelectedStation(stn);
+      });
+
+      markersGroup.addLayer(stnMarker);
+
+      if (showRadarRings) {
+        const ring250 = L.circle([stn.lat, stn.lng], {
+          radius: stn.rangeKm * 1000,
+          color: '#1b8755',
+          weight: 1,
+          dashArray: '4, 6',
+          fillColor: '#1b8755',
+          fillOpacity: 0.02,
+        });
+        const ring100 = L.circle([stn.lat, stn.lng], {
+          radius: stn.qpeRangeKm * 1000,
+          color: '#2d6a4f',
+          weight: 1.5,
+          dashArray: '2, 4',
+          fillColor: '#2d6a4f',
+          fillOpacity: 0.04,
+        });
+        ringsGroup.addLayer(ring250);
+        ringsGroup.addLayer(ring100);
+      }
+    });
+  }, [mapReady, showRadarRings, selectedStation?.id]);
+
+  useEffect(() => {
+    const map = mapInstanceRef.current;
+    if (!mapReady || !map) return;
 
     if (isFullscreen || !isTouchDevice || !isTouchLocked) {
       map.dragging?.enable();
@@ -267,7 +284,7 @@ export default function InteractiveRadarMap() {
       map.dragging?.disable();
       map.touchZoom?.disable();
     }
-  }, [isTouchLocked, isTouchDevice, isFullscreen]);
+  }, [mapReady, isTouchLocked, isTouchDevice, isFullscreen]);
 
   useEffect(() => {
     if (mapInstanceRef.current) {
@@ -279,16 +296,31 @@ export default function InteractiveRadarMap() {
   }, [isFullscreen]);
 
   useEffect(() => {
-    if (!mapInstanceRef.current || !location) return;
+    if (!mapReady || !mapInstanceRef.current || !location) return;
     mapInstanceRef.current.panTo([location.lat, location.lng], { animate: true, duration: 1.2 });
     if (activeMarkerRef.current) {
       activeMarkerRef.current.setLatLng([location.lat, location.lng]);
     }
-  }, [location]);
+  }, [mapReady, location]);
+
+  const { temperature, windSpeed, windCompass } = weather.current;
+
+  useEffect(() => {
+    if (!mapReady || !activeMarkerRef.current) return;
+    activeMarkerRef.current.bindPopup(`
+      <div style="font-family: inherit; padding: 4px;">
+        <div style="font-weight: 800; font-size: 13px; color: #141d1a;">${location.name}</div>
+        <div style="font-size: 11px; color: #55625c; margin-top: 2px;">
+          Temp: <b>${temperature}°C</b> • Wind: <b>${windSpeed} km/h ${windCompass}</b>
+        </div>
+      </div>
+    `);
+  }, [mapReady, location.name, temperature, windSpeed, windCompass]);
 
   useEffect(() => {
     const map = mapInstanceRef.current;
-    if (!map || radarFrames.length === 0 || !showRadar) {
+    const L = leafletRef.current;
+    if (!mapReady || !map || !L || radarFrames.length === 0 || !showRadar) {
       if (radarLayerRef.current && map) {
         map.removeLayer(radarLayerRef.current);
         radarLayerRef.current = null;
@@ -296,26 +328,23 @@ export default function InteractiveRadarMap() {
       return;
     }
 
-    import('leaflet').then((leafletModule) => {
-      const L = leafletModule.default || leafletModule;
-      const frame = radarFrames[currentFrameIndex] || radarFrames[radarFrames.length - 1];
-      if (!frame) return;
+    const frame = radarFrames[currentFrameIndex] || radarFrames[radarFrames.length - 1];
+    if (!frame) return;
 
-      const tileUrl = `${radarHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`;
+    const tileUrl = `${radarHost}${frame.path}/256/{z}/{x}/{y}/2/1_1.png`;
 
-      if (radarLayerRef.current) {
-        map.removeLayer(radarLayerRef.current);
-      }
+    if (radarLayerRef.current) {
+      map.removeLayer(radarLayerRef.current);
+    }
 
-      const radarLayer = L.tileLayer(tileUrl, {
-        opacity: radarOpacity,
-        zIndex: 10,
-        maxZoom: 18,
-      }).addTo(map);
+    const radarLayer = L.tileLayer(tileUrl, {
+      opacity: radarOpacity,
+      zIndex: 10,
+      maxZoom: 18,
+    }).addTo(map);
 
-      radarLayerRef.current = radarLayer;
-    });
-  }, [radarFrames, currentFrameIndex, radarHost, showRadar, radarOpacity]);
+    radarLayerRef.current = radarLayer;
+  }, [mapReady, radarFrames, currentFrameIndex, radarHost, showRadar, radarOpacity]);
 
   useEffect(() => {
     if (!isPlaying || radarFrames.length === 0) return;
