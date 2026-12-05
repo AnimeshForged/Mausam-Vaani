@@ -9,6 +9,7 @@ export default function KisanAlerts() {
   const {
     language,
     alerts,
+    capFeedMetadata,
     playSpeech,
     stopSpeech,
     isPlayingAudio,
@@ -127,9 +128,11 @@ export default function KisanAlerts() {
           </div>
         </div>
         <div className="flex items-center gap-space-xs bg-surface-container-lowest px-space-md py-1 rounded-full shadow-xs">
-          <span className="w-2.5 h-2.5 rounded-full bg-secondary animate-ping"></span>
+          <span className={`w-2.5 h-2.5 rounded-full ${primaryAlert.isLiveCap ? 'bg-emerald-600 animate-ping' : 'bg-secondary animate-ping'}`}></span>
           <span className="font-label-md text-xs text-secondary font-bold tracking-wide">
-            {language === 'hi' ? 'लाइव अलर्ट सक्रिय (Live Active)' : 'Active Warning'}
+            {primaryAlert.isLiveCap
+              ? (language === 'hi' ? 'लाइव सरकारी CAP फ़ीड (NDMA/IMD)' : 'Live NDMA / IMD CAP Feed')
+              : (language === 'hi' ? `स्थानीय मौसम सलाह (NDMA CAP सक्रिय: ${capFeedMetadata.nationalActiveCount})` : `Local Telemetry Advisory (${capFeedMetadata.nationalActiveCount} National CAP Active)`)}
           </span>
         </div>
       </div>
@@ -140,13 +143,23 @@ export default function KisanAlerts() {
 
         <div className="relative z-10 flex flex-col gap-space-md">
           <div className="flex flex-wrap items-center justify-between gap-space-sm">
-            <div className="flex items-center gap-space-xs">
+            <div className="flex items-center gap-space-xs flex-wrap">
               <span className="flex items-center gap-1 bg-surface-container-lowest text-secondary px-space-md py-1 rounded-full font-label-md text-xs font-bold shadow-sm">
-                <span className="w-2.5 h-2.5 rounded-full bg-secondary"></span>
-                {language === 'hi' ? 'लाल स्तर चेतावनी (Red Alert)' : 'Red Alert (Take Action)'}
+                <span className={`w-2.5 h-2.5 rounded-full ${
+                  primaryAlert.severity === 'red'
+                    ? 'bg-red-600'
+                    : primaryAlert.severity === 'orange'
+                    ? 'bg-amber-500'
+                    : primaryAlert.severity === 'yellow'
+                    ? 'bg-yellow-500'
+                    : 'bg-emerald-500'
+                }`}></span>
+                {language === 'hi' ? primaryAlert.severityLabelHi : primaryAlert.severityLabelEn}
               </span>
               <span className="bg-secondary-container text-on-secondary-container px-space-sm py-1 rounded-full font-label-sm text-xs font-semibold">
-                {language === 'hi' ? 'डॉप्लर रडार ट्रैकिंग' : 'Doppler Radar Tracking'}
+                {primaryAlert.isLiveCap
+                  ? (language === 'hi' ? 'NDMA SACHET CAP 1.2' : 'NDMA SACHET CAP 1.2')
+                  : (language === 'hi' ? 'Open-Meteo स्थानीय थ्रेशोल्ड' : 'Open-Meteo Local Threshold')}
               </span>
             </div>
             <div className="flex items-center gap-space-xs bg-surface-container-lowest/15 px-space-md py-1 rounded-full backdrop-blur-md text-xs font-medium">

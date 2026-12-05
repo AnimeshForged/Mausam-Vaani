@@ -1,0 +1,762 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { EwsGatewayCapabilities, GovernmentAlert, LocationInfo } from '@/types';
+import { buildCap12Xml } from '@/lib/capBuilder';
+
+type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr';
+
+function getGatewayCapabilities(): EwsGatewayCapabilities {
+  const hasTwilio = Boolean(
+    process.env.TWILIO_ACCOUNT_SID &&
+      process.env.TWILIO_AUTH_TOKEN &&
+      process.env.TWILIO_FROM_NUMBER
+  );
+  const hasMsg91 = Boolean(process.env.MSG91_AUTH_KEY);
+  const hasFast2Sms = Boolean(process.env.FAST2SMS_API_KEY);
+  const hasSmsWebhook = Boolean(process.env.EWS_SMS_WEBHOOK_URL);
+
+  const hasExotel = Boolean(
+    process.env.EXOTEL_SID &&
+      process.env.EXOTEL_API_KEY &&
+      process.env.EXOTEL_API_TOKEN &&
+      process.env.EXOTEL_CALLER_ID
+  );
+  const hasIvrWebhook = Boolean(process.env.EWS_IVR_WEBHOOK_URL);
+
+  const hasCapGateway = Boolean(process.env.EWS_CAP_GATEWAY_URL);
+  const hasNtfy = Boolean(process.env.EWS_NTFY_TOPIC_URL);
+
+  const smsProvider = hasMsg91
+    ? 'MSG91 DLT SMS'
+    : hasTwilio
+    ? 'Twilio Programmable SMS'
+    : hasFast2Sms
+    ? 'Fast2SMS India'
+    : hasSmsWebhook
+    ? 'Configured SMS Webhook'
+    : null;
+
+  const ivrProvider = hasTwilio
+    ? 'Twilio Programmable Voice (TwiML)'
+    : hasExotel
+    ? 'Exotel Voice IVR'
+    : hasIvrWebhook
+    ? 'Configured IVR Webhook'
+    : null;
+
+  const cellProvider = hasCapGateway
+    ? 'SEOC / CAP 1.2 HTTP Gateway'
+    : hasNtfy
+    ? 'ntfy Push Relay'
+    : null;
+
+  return {
+    sms: {
+      configured: Boolean(smsProvider),
+      provider: smsProvider,
+      envVarsRequired: [
+        'MSG91_AUTH_KEY (or TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER or FAST2SMS_API_KEY or EWS_SMS_WEBHOOK_URL)',
+      ],
+    },
+    ivr: {
+      configured: Boolean(ivrProvider),
+      provider: ivrProvider,
+      envVarsRequired: [
+        'TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER (or EXOTEL_SID + EXOTEL_API_KEY + EXOTEL_API_TOKEN + EXOTEL_CALLER_ID or EWS_IVR_WEBHOOK_URL)',
+      ],
+    },
+    cellBroadcast: {
+      configured: Boolean(cellProvider),
+      provider: cellProvider,
+      envVarsRequired: ['EWS_CAP_GATEWAY_URL (or EWS_NTFY_TOPIC_URL)'],
+    },
+  };
+}
+
+function normalizePhoneNumbers(raw: unknown): { valid: string[]; invalid: string[] } {
+  const list = Array.isArray(raw)
+    ? raw.map(String)
+    : typeof raw === 'string'
+    ? raw.split(/[\s,;]+/)
+    : [];
+
+  const valid: string[] = [];
+  const invalid: string[] = [];
+
+  for (const entry of list) {
+    const cleaned = entry.trim().replace(/[\s\-()]/g, '');
+    if (!cleaned) continue;
+    if (/^[6-9]\d{9}$/.test(cleaned)) {
+      valid.push(`+91${cleaned}`);
+    } else if (/^\+[1-9]\d{7,14}$/.test(cleaned)) {
+      valid.push(cleaned);
+    } else {
+      invalid.push(entry.trim());
+    }
+  }
+
+  return { valid: Array.from(new Set(valid)).slice(0, 10), invalid };
+}
+
+function validateSafeWebhookUrl(rawUrl?: string): { ok: true; url: URL } | { ok: false; error: string } {
+  if (!rawUrl || !rawUrl.trim()) {
+    return { ok: false, error: 'Empty URL' };
+  }
+  try {
+    const parsed = new URL(rawUrl.trim());
+    const host = parsed.hostname.toLowerCase();
+    if (
+      host === '169.254.169.254' ||
+      host === 'metadata.google.internal' ||
+      host.startsWith('169.254.')
+    ) {
+      return { ok: false, error: 'Blocked cloud metadata endpoint' };
+    }
+    if (parsed.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') {
+      return { ok: false, error: 'Custom webhook URL must use HTTPS (except localhost)' };
+    }
+    return { ok: true, url: parsed };
+  } catch {
+    return { ok: false, error: 'Invalid webhook URL syntax' };
+  }
+}
+
+function escapeXml(value: string): string {
+  return String(value || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function buildSmsText(alert: GovernmentAlert, lang: 'hi' | 'en'): string {
+  if (lang === 'hi') {
+    return `[चेतावनी: ${alert.source}] ${alert.titleHi}। ${alert.hindiSummary} -मौसम-वाणी`;
+  }
+  return `[ALERT: ${alert.source}] ${alert.titleEn}. ${alert.englishSummary} -MausamVaani`;
+}
+
+function buildIvrText(alert: GovernmentAlert, lang: 'hi' | 'en'): string {
+  return lang === 'hi' ? alert.audioScriptHi : alert.audioScriptEn;
+}
+
+export async function GET() {
+  return NextResponse.json({
+    capabilities: getGatewayCapabilities(),
+    timestamp: new Date().toISOString(),
+  });
+}
+
+export async function POST(req: NextRequest) {
+  const startedAt = Date.now();
+  let body: {
+    alert?: GovernmentAlert;
+    channel?: BroadcastChannel;
+    lang?: 'hi' | 'en';
+    recipients?: string[] | string;
+    tehsils?: string[];
+    location?: Partial<LocationInfo>;
+    customWebhookUrl?: string;
+  } = {};
+
+  try {
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ dispatched: false, mode: 'error', error: 'Invalid JSON request body' }, { status: 400 });
+  }
+
+  const alert = body.alert;
+  const channel: BroadcastChannel = body.channel || 'cell-broadcast';
+  const lang: 'hi' | 'en' = body.lang === 'en' ? 'en' : 'hi';
+  const tehsils = Array.isArray(body.tehsils) && body.tehsils.length > 0 ? body.tehsils : alert?.affectedTehsils || [];
+
+  if (!alert || !alert.titleEn) {
+    return NextResponse.json({ dispatched: false, mode: 'error', error: 'Alert payload is required' }, { status: 400 });
+  }
+
+  const capXml = buildCap12Xml(alert, body.location, tehsils);
+  const smsText = buildSmsText(alert, lang);
+  const ivrText = buildIvrText(alert, lang);
+  const capabilities = getGatewayCapabilities();
+
+  let customUrl: string | undefined;
+  if (body.customWebhookUrl && body.customWebhookUrl.trim()) {
+    const checked = validateSafeWebhookUrl(body.customWebhookUrl);
+    if (!checked.ok) {
+      return NextResponse.json({ dispatched: false, mode: 'error', error: checked.error }, { status: 400 });
+    }
+    customUrl = checked.url.toString();
+  }
+
+  // 1. SMS CHANNEL
+  if (channel === 'sms') {
+    const { valid: recipients, invalid } = normalizePhoneNumbers(body.recipients);
+    if (invalid.length > 0) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: `Invalid phone number(s): ${invalid.join(', ')}. Use 10-digit Indian mobile numbers or E.164 format (+91...).`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const canDispatch = Boolean(capabilities.sms.configured || customUrl);
+    if (!canDispatch) {
+      return NextResponse.json({
+        dispatched: false,
+        mode: 'unconfigured',
+        channel,
+        provider: null,
+        missingEnvVars: capabilities.sms.envVarsRequired,
+        payloadPreview: smsText,
+        capXml,
+        recipients,
+        latencyMs: Date.now() - startedAt,
+        message:
+          'No live SMS gateway credentials are configured on the server. Payload generated for dry-run inspection only.',
+      });
+    }
+
+    if (recipients.length === 0) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: 'At least one valid recipient mobile number is required to send an SMS.',
+        },
+        { status: 400 }
+      );
+    }
+
+    try {
+      // MSG91 Flow / SMS
+      if (process.env.MSG91_AUTH_KEY && !customUrl) {
+        const res = await fetch('https://control.msg91.com/api/v5/flow/', {
+          method: 'POST',
+          headers: {
+            authkey: process.env.MSG91_AUTH_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            template_id: process.env.MSG91_TEMPLATE_ID || undefined,
+            sender: process.env.MSG91_SENDER_ID || 'MAUSAM',
+            short_url: '0',
+            mobiles: recipients.map((n) => n.replace(/^\+/, '')).join(','),
+            message: smsText,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'MSG91 DLT SMS',
+              httpStatus: res.status,
+              error: data?.message || `MSG91 returned HTTP ${res.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'MSG91 DLT SMS',
+          httpStatus: res.status,
+          externalId: data?.request_id || data?.type || 'msg91-accepted',
+          recipientsCount: recipients.length,
+          payloadPreview: smsText,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      // Twilio Programmable SMS
+      if (
+        process.env.TWILIO_ACCOUNT_SID &&
+        process.env.TWILIO_AUTH_TOKEN &&
+        process.env.TWILIO_FROM_NUMBER &&
+        !customUrl
+      ) {
+        const sid = process.env.TWILIO_ACCOUNT_SID;
+        const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+        const results = await Promise.all(
+          recipients.map(async (to) => {
+            const form = new URLSearchParams({
+              To: to,
+              From: process.env.TWILIO_FROM_NUMBER!,
+              Body: smsText,
+            });
+            const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Basic ${auth}`,
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: form.toString(),
+            });
+            const json = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, sid: json?.sid, error: json?.message };
+          })
+        );
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'Twilio Programmable SMS',
+              httpStatus: failed.status,
+              error: failed.error || `Twilio returned HTTP ${failed.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'Twilio Programmable SMS',
+          httpStatus: 201,
+          externalId: results.map((r) => r.sid).filter(Boolean).join(', '),
+          recipientsCount: recipients.length,
+          payloadPreview: smsText,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      // Fast2SMS India
+      if (process.env.FAST2SMS_API_KEY && !customUrl) {
+        const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
+          method: 'POST',
+          headers: {
+            authorization: process.env.FAST2SMS_API_KEY,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            route: 'q',
+            message: smsText,
+            language: lang === 'hi' ? 'unicode' : 'english',
+            numbers: recipients.map((n) => n.replace(/^\+91/, '')).join(','),
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || data?.return === false) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'Fast2SMS India',
+              httpStatus: res.status,
+              error: data?.message || `Fast2SMS returned HTTP ${res.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'Fast2SMS India',
+          httpStatus: res.status,
+          externalId: data?.request_id || 'fast2sms-accepted',
+          recipientsCount: recipients.length,
+          payloadPreview: smsText,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      // SMS Webhook (env or custom)
+      const targetUrl = customUrl || process.env.EWS_SMS_WEBHOOK_URL!;
+      const webhookHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (process.env.EWS_WEBHOOK_TOKEN && !customUrl) {
+        webhookHeaders.Authorization = `Bearer ${process.env.EWS_WEBHOOK_TOKEN}`;
+      }
+      const res = await fetch(targetUrl, {
+        method: 'POST',
+        headers: webhookHeaders,
+        body: JSON.stringify({
+          channel: 'sms',
+          alertId: alert.id,
+          severity: alert.severity,
+          language: lang,
+          recipients,
+          tehsils,
+          message: smsText,
+          sentAt: new Date().toISOString(),
+        }),
+      });
+      if (!res.ok) {
+        return NextResponse.json(
+          {
+            dispatched: false,
+            mode: 'error',
+            channel,
+            provider: customUrl ? 'Custom SMS Webhook' : 'Configured SMS Webhook',
+            httpStatus: res.status,
+            error: `SMS webhook returned HTTP ${res.status}`,
+          },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({
+        dispatched: true,
+        mode: 'live',
+        channel,
+        provider: customUrl ? 'Custom SMS Webhook' : 'Configured SMS Webhook',
+        httpStatus: res.status,
+        externalId: `webhook-${Date.now()}`,
+        recipientsCount: recipients.length,
+        payloadPreview: smsText,
+        capXml,
+        latencyMs: Date.now() - startedAt,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: err?.message || 'SMS gateway request failed',
+        },
+        { status: 502 }
+      );
+    }
+  }
+
+  // 2. IVR / VOICE BLAST CHANNEL
+  if (channel === 'ivr') {
+    const { valid: recipients, invalid } = normalizePhoneNumbers(body.recipients);
+    if (invalid.length > 0) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: `Invalid phone number(s): ${invalid.join(', ')}. Use 10-digit Indian mobile numbers or E.164 format (+91...).`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const voiceLang = lang === 'hi' ? 'hi-IN' : 'en-IN';
+    const twiml = `<Response><Say language="${voiceLang}">${escapeXml(ivrText)}</Say></Response>`;
+    const canDispatch = Boolean(capabilities.ivr.configured || customUrl);
+
+    if (!canDispatch) {
+      return NextResponse.json({
+        dispatched: false,
+        mode: 'unconfigured',
+        channel,
+        provider: null,
+        missingEnvVars: capabilities.ivr.envVarsRequired,
+        payloadPreview: twiml,
+        capXml,
+        recipients,
+        latencyMs: Date.now() - startedAt,
+        message:
+          'No live IVR / Voice gateway credentials are configured on the server. TwiML voice script generated for dry-run inspection only.',
+      });
+    }
+
+    if (recipients.length === 0) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: 'At least one valid recipient phone number is required to place an IVR voice call.',
+        },
+        { status: 400 }
+      );
+    }
+
+    try {
+      if (
+        process.env.TWILIO_ACCOUNT_SID &&
+        process.env.TWILIO_AUTH_TOKEN &&
+        process.env.TWILIO_FROM_NUMBER &&
+        !customUrl
+      ) {
+        const sid = process.env.TWILIO_ACCOUNT_SID;
+        const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+        const results = await Promise.all(
+          recipients.map(async (to) => {
+            const form = new URLSearchParams({
+              To: to,
+              From: process.env.TWILIO_FROM_NUMBER!,
+              Twiml: twiml,
+            });
+            const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Basic ${auth}`,
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: form.toString(),
+            });
+            const json = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, sid: json?.sid, error: json?.message };
+          })
+        );
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'Twilio Programmable Voice',
+              httpStatus: failed.status,
+              error: failed.error || `Twilio Voice returned HTTP ${failed.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'Twilio Programmable Voice',
+          httpStatus: 201,
+          externalId: results.map((r) => r.sid).filter(Boolean).join(', '),
+          recipientsCount: recipients.length,
+          payloadPreview: twiml,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      if (
+        process.env.EXOTEL_SID &&
+        process.env.EXOTEL_API_KEY &&
+        process.env.EXOTEL_API_TOKEN &&
+        process.env.EXOTEL_CALLER_ID &&
+        !customUrl
+      ) {
+        const sid = process.env.EXOTEL_SID;
+        const auth = Buffer.from(`${process.env.EXOTEL_API_KEY}:${process.env.EXOTEL_API_TOKEN}`).toString('base64');
+        const results = await Promise.all(
+          recipients.map(async (to) => {
+            const form = new URLSearchParams({
+              From: to,
+              CallerId: process.env.EXOTEL_CALLER_ID!,
+              CallType: 'trans',
+            });
+            const res = await fetch(`https://api.exotel.com/v1/Accounts/${sid}/Calls/connect.json`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Basic ${auth}`,
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: form.toString(),
+            });
+            const json = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, sid: json?.Call?.Sid, error: json?.RestException?.Message };
+          })
+        );
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'Exotel Voice IVR',
+              httpStatus: failed.status,
+              error: failed.error || `Exotel returned HTTP ${failed.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'Exotel Voice IVR',
+          httpStatus: 200,
+          externalId: results.map((r) => r.sid).filter(Boolean).join(', '),
+          recipientsCount: recipients.length,
+          payloadPreview: twiml,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      const targetUrl = customUrl || process.env.EWS_IVR_WEBHOOK_URL!;
+      const res = await fetch(targetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          channel: 'ivr',
+          alertId: alert.id,
+          severity: alert.severity,
+          language: voiceLang,
+          recipients,
+          tehsils,
+          speechText: ivrText,
+          twiml,
+          sentAt: new Date().toISOString(),
+        }),
+      });
+      if (!res.ok) {
+        return NextResponse.json(
+          {
+            dispatched: false,
+            mode: 'error',
+            channel,
+            provider: customUrl ? 'Custom IVR Webhook' : 'Configured IVR Webhook',
+            httpStatus: res.status,
+            error: `IVR webhook returned HTTP ${res.status}`,
+          },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({
+        dispatched: true,
+        mode: 'live',
+        channel,
+        provider: customUrl ? 'Custom IVR Webhook' : 'Configured IVR Webhook',
+        httpStatus: res.status,
+        externalId: `ivr-webhook-${Date.now()}`,
+        recipientsCount: recipients.length,
+        payloadPreview: twiml,
+        capXml,
+        latencyMs: Date.now() - startedAt,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: err?.message || 'IVR gateway request failed',
+        },
+        { status: 502 }
+      );
+    }
+  }
+
+  // 3. CELL BROADCAST / CAP 1.2 GATEWAY CHANNEL
+  const canDispatchCap = Boolean(capabilities.cellBroadcast.configured || customUrl);
+  if (!canDispatchCap) {
+    return NextResponse.json({
+      dispatched: false,
+      mode: 'unconfigured',
+      channel: 'cell-broadcast',
+      provider: null,
+      missingEnvVars: capabilities.cellBroadcast.envVarsRequired,
+      payloadPreview: capXml,
+      capXml,
+      latencyMs: Date.now() - startedAt,
+      message:
+        'Direct telecom BTS Cell Broadcast (3GPP TS 23.041) requires an authorized SEOC / CAP 1.2 HTTP gateway (EWS_CAP_GATEWAY_URL) or push relay (EWS_NTFY_TOPIC_URL). Valid CAP 1.2 XML generated for dry-run inspection/export.',
+    });
+  }
+
+  try {
+    if (process.env.EWS_NTFY_TOPIC_URL && !customUrl && !process.env.EWS_CAP_GATEWAY_URL) {
+      const res = await fetch(process.env.EWS_NTFY_TOPIC_URL, {
+        method: 'POST',
+        headers: {
+          Title: lang === 'hi' ? alert.titleHi : alert.titleEn,
+          Priority: alert.severity === 'red' ? 'urgent' : alert.severity === 'orange' ? 'high' : 'default',
+          Tags: 'warning,rotating_light',
+        },
+        body: `${lang === 'hi' ? alert.hindiSummary : alert.englishSummary}\nTehsils: ${tehsils.join(', ')}`,
+      });
+      if (!res.ok) {
+        return NextResponse.json(
+          {
+            dispatched: false,
+            mode: 'error',
+            channel,
+            provider: 'ntfy Push Relay',
+            httpStatus: res.status,
+            error: `ntfy relay returned HTTP ${res.status}`,
+          },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({
+        dispatched: true,
+        mode: 'live',
+        channel,
+        provider: 'ntfy Push Relay',
+        httpStatus: res.status,
+        externalId: `ntfy-${Date.now()}`,
+        payloadPreview: capXml,
+        capXml,
+        latencyMs: Date.now() - startedAt,
+        timestamp: new Date().toISOString(),
+      });
+    }
+
+    const targetUrl = customUrl || process.env.EWS_CAP_GATEWAY_URL!;
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/cap+xml; charset=utf-8',
+    };
+    if (process.env.EWS_CAP_AUTH_TOKEN && !customUrl) {
+      headers.Authorization = `Bearer ${process.env.EWS_CAP_AUTH_TOKEN}`;
+    }
+
+    const res = await fetch(targetUrl, {
+      method: 'POST',
+      headers,
+      body: capXml,
+    });
+    if (!res.ok) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          provider: customUrl ? 'Custom CAP 1.2 Webhook' : 'SEOC / CAP 1.2 HTTP Gateway',
+          httpStatus: res.status,
+          error: `CAP gateway returned HTTP ${res.status}`,
+        },
+        { status: 502 }
+      );
+    }
+
+    return NextResponse.json({
+      dispatched: true,
+      mode: 'live',
+      channel,
+      provider: customUrl ? 'Custom CAP 1.2 Webhook' : 'SEOC / CAP 1.2 HTTP Gateway',
+      httpStatus: res.status,
+      externalId: alert.capIdentifier || alert.id,
+      payloadPreview: capXml,
+      capXml,
+      latencyMs: Date.now() - startedAt,
+      timestamp: new Date().toISOString(),
+    });
+  } catch (err: any) {
+    return NextResponse.json(
+      {
+        dispatched: false,
+        mode: 'error',
+        channel,
+        error: err?.message || 'CAP 1.2 gateway dispatch failed',
+      },
+      { status: 502 }
+    );
+  }
+}

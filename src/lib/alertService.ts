@@ -1,4 +1,4 @@
-import { GovernmentAlert, WeatherCurrent } from '@/types';
+import { CapFeedMetadata, GovernmentAlert, LocationInfo, WeatherCurrent } from '@/types';
 
 function getFormattedTimeWindow(hoursAhead: number = 4) {
   const now = new Date();
@@ -94,7 +94,10 @@ export function generateLivestockHeatAlert(
     severityLabelHi: isExtreme
       ? 'लाल स्तर (अत्यधिक ताप तनाव व लू जोखिम)'
       : (isSevere ? 'नारंगी स्तर (पशुधन एवं श्रमिक ताप तनाव)' : 'पीला स्तर (गर्मी व लू सावधानी)'),
-    source: `Agro-Meteorological Advisory Service (GKMS) & Animal Husbandry Division (${state})`,
+    source: `Local Telemetry Advisory (Open-Meteo THI/WBGT • GKMS Rules, ${district})`,
+    originType: 'local-agromet-threshold',
+    isLiveCap: false,
+    disasterType: 'Heat Stress & Livestock THI',
     titleEn: `Heat Stress & Livestock Safety Warning: THI ${thi} (WBGT ${wbgt}°C) in ${district}`,
     titleHi: `${district} में पशुधन एवं श्रमिक हेतु ताप तनाव चेतावनी: THI ${thi} (WBGT ${wbgt}°C)`,
     englishSummary: `Elevated Temperature-Humidity Index (${thi}) and thermal WBGT (${wbgt}°C) induce physiological heat strain in dairy cattle, buffaloes, and open-field farm workers.`,
@@ -168,7 +171,10 @@ export function generateSevereThunderstormAlert(
     severity: 'red',
     severityLabelEn: 'Red Alert (Take Immediate Action)',
     severityLabelHi: 'लाल स्तर चेतावनी (तत्काल सावधानी)',
-    source: `National Disaster Management Authority (NDMA CAP-CP) / IMD Regional Hub (${state})`,
+    source: `Local Telemetry Advisory (Open-Meteo Convective Threshold • ${district}, ${state})`,
+    originType: 'local-agromet-threshold',
+    isLiveCap: false,
+    disasterType: 'Convective Squall & Hail Threshold',
     titleEn: `Severe Thunderstorm, Cloud-to-Ground Lightning & Hail Hazard in ${district}`,
     titleHi: `${district} एवं आसपास के क्षेत्रों में अति-तीव्र मेघगर्जन, आकाशीय बिजली व ओलावृष्टि की चेतावनी!`,
     englishSummary: `Severe Thunderstorm with ${gustSpeed}+ km/h gusty squall lines, active convective hail cells, and heavy downpour detected across ${district} telemetry grid.`,
@@ -178,8 +184,8 @@ export function generateSevereThunderstormAlert(
     validTo,
     expiresInText,
     radarTracked: true,
-    audioScriptHi: `सावधान किसान भाइयों! मौसम विभाग एवं आपदा प्रबंधन प्राधिकरण द्वारा ${district} में अगले चार घंटों के लिए भारी मेघगर्जन और ओलावृष्टि का रेड अलर्ट जारी किया गया है। तुरंत पक्के मकान में शरण लें और कटी फसल को तिरपाल से सुरक्षित बांधें।`,
-    audioScriptEn: `Attention farmers! National Disaster Management Authority has issued a Red Alert for ${district}. Severe thunderstorm, lightning, and squall winds of ${gustSpeed} km/h expected. Move to secure pucca shelter immediately and weigh down harvested produce.`,
+    audioScriptHi: `सावधान किसान भाइयों! स्थानीय मौसम टेलीमेट्री के अनुसार ${district} में अगले चार घंटों के लिए भारी मेघगर्जन और तेज़ हवा की संभावना है। तुरंत पक्के मकान में शरण लें और कटी फसल को तिरपाल से सुरक्षित बांधें।`,
+    audioScriptEn: `Attention farmers! Local Open-Meteo telemetry indicates severe convective thunderstorm and squall winds of ${gustSpeed} km/h in ${district}. Move to secure pucca shelter immediately and weigh down harvested produce.`,
     farmerDirectives: [
       {
         step: 1,
@@ -242,7 +248,10 @@ export function generateWashoutAndDrainageAlert(
     severity: 'orange',
     severityLabelEn: 'Orange Alert (Chemical Washout & Waterlogging)',
     severityLabelHi: 'नारंगी स्तर (कीटनाशक धुलाई एवं जल-जमाव)',
-    source: `State Disaster Management Authority (SDMA ${state}) & ICAR Agromet Unit`,
+    source: `Local Telemetry Advisory (Open-Meteo Spray/Drainage Threshold • ${district})`,
+    originType: 'local-agromet-threshold',
+    isLiveCap: false,
+    disasterType: 'Spray Washout & Drainage',
     titleEn: `Pesticide Washout & Drainage Congestion Advisory in ${district}`,
     titleHi: `${district} में कीटनाशक धुलाई एवं जल-निकासी चेतावनी (छिड़काव स्थगित रखें)`,
     englishSummary: `Surface winds exceeding ${Math.max(windSpeed, 28)} km/h and active rain probability will wash off chemical sprays and cause root-zone ponding in ${district}.`,
@@ -293,7 +302,10 @@ export function generateHighWindSquallAlert(
     severity: 'orange',
     severityLabelEn: 'Orange Alert (High Velocity Wind Squalls)',
     severityLabelHi: 'नारंगी स्तर (तेज़ आंधी व धूल भरी हवाएं)',
-    source: `National Disaster Management Authority (NDMA CAP-CP) / SDMA ${state}`,
+    source: `Local Telemetry Advisory (Open-Meteo Wind Threshold • ${district}, ${state})`,
+    originType: 'local-agromet-threshold',
+    isLiveCap: false,
+    disasterType: 'High Wind Squall Threshold',
     titleEn: `High Velocity Wind Squalls (${windSpeed}+ km/h) Hazard across ${district}`,
     titleHi: `${district} में ${windSpeed} किमी/घंटा तेज़ आंधी व धूल भरी हवाओं की चेतावनी!`,
     englishSummary: `Strong surface wind gusts (${windSpeed} km/h) risk tearing greenhouse polythene, toppling tall standing crops, and scattering loose produce.`,
@@ -354,7 +366,10 @@ export function generateOptimalAgrometAdvisory(
     severity: 'green',
     severityLabelEn: 'Green Advisory (Optimal Agro-Weather Window)',
     severityLabelHi: 'हरा स्तर परामर्श (अनुकूल कृषि मौसम अवधि)',
-    source: `Gramin Krishi Mausam Sewa (GKMS - IMD / ICAR Krishi Vigyan Kendra, ${district})`,
+    source: `Local Agromet Window (Open-Meteo Telemetry • ${district}, ${state})`,
+    originType: 'local-agromet-threshold',
+    isLiveCap: false,
+    disasterType: 'Favorable Field Operations',
     titleEn: `Favorable Field Spraying & Agro-Operations Window in ${district}`,
     titleHi: `${district} में कीटनाशक छिड़काव एवं खेत कार्य हेतु अनुकूल मौसम परामर्श`,
     englishSummary: `Calm surface winds (<15 km/h), stable atmospheric pressure, and clear skies provide an optimal window for foliar chemical sprays, soil aeration, and field harvesting.`,
@@ -397,8 +412,7 @@ export function getAlertsForLocation(
   locInput?: any,
   currentWeather?: Partial<WeatherCurrent>
 ): GovernmentAlert[] {
-  const locName = typeof locInput === 'string' ? locInput : (locInput?.name || 'Indore');
-  const district = typeof locInput === 'string' ? locInput : (locInput?.district || locInput?.city || 'Indore');
+  const district = typeof locInput === 'string' ? locInput : (locInput?.district || locInput?.city || locInput?.name || 'Indore');
   const state = typeof locInput === 'string' ? 'Madhya Pradesh' : (locInput?.state || 'Madhya Pradesh');
 
   const temp = currentWeather?.temperature ?? 31;
@@ -426,6 +440,87 @@ export function getAlertsForLocation(
   }
 
   return alertsList;
+}
+
+export interface LiveCapAlertsResult {
+  alerts: GovernmentAlert[];
+  nationalAlerts: GovernmentAlert[];
+  metadata: CapFeedMetadata;
+}
+
+export async function fetchLiveCapAlerts(
+  location: Partial<LocationInfo>,
+  currentWeather?: Partial<WeatherCurrent>,
+  options?: { signal?: AbortSignal }
+): Promise<LiveCapAlertsResult> {
+  const localAdvisories = getAlertsForLocation(location, currentWeather);
+
+  try {
+    const params = new URLSearchParams();
+    if (location.district) params.set('district', location.district);
+    if (location.state) params.set('state', location.state);
+    if (typeof location.lat === 'number') params.set('lat', String(location.lat));
+    if (typeof location.lng === 'number') params.set('lng', String(location.lng));
+
+    const res = await fetch(`/api/alerts/cap?${params.toString()}`, {
+      signal: options?.signal,
+      cache: 'no-store',
+    });
+
+    if (!res.ok) {
+      throw new Error(`CAP feed API returned HTTP ${res.status}`);
+    }
+
+    const data = await res.json();
+    const matchedLive: GovernmentAlert[] = Array.isArray(data.matchedAlerts) ? data.matchedAlerts : [];
+    const nationalAlerts: GovernmentAlert[] = Array.isArray(data.nationalAlerts) ? data.nationalAlerts : [];
+
+    // Avoid duplicating thunderstorm/wind/rain local advisories if live CAP alerts already cover them
+    const hasLiveThunder = matchedLive.some((a) => /thunder|lightning|hail/i.test(`${a.disasterType} ${a.titleEn}`));
+    const hasLiveWind = matchedLive.some((a) => /wind|squall|cyclone/i.test(`${a.disasterType} ${a.titleEn}`));
+    const hasLiveRain = matchedLive.some((a) => /rain|flood|washout/i.test(`${a.disasterType} ${a.titleEn}`));
+
+    const filteredLocal = localAdvisories.filter((a) => {
+      const id = a.id || '';
+      if (hasLiveThunder && id.includes('-THUN-')) return false;
+      if (hasLiveWind && id.includes('-WIND-')) return false;
+      if (hasLiveRain && id.includes('-WASH-')) return false;
+      return true;
+    });
+
+    const combined = [...matchedLive, ...filteredLocal];
+
+    return {
+      alerts: combined,
+      nationalAlerts,
+      metadata: {
+        feedStatus: data.feedStatus === 'live' ? 'live' : 'fallback',
+        feedSource: data.feedSource || 'NDMA SACHET CAP 1.2',
+        fetchedAt: data.fetchedAt || new Date().toISOString(),
+        nationalActiveCount: Number(data.nationalActiveCount ?? nationalAlerts.length),
+        regionalMatchedCount: matchedLive.length,
+        localAdvisoryCount: filteredLocal.length,
+        errorMessage: data.errorMessage,
+      },
+    };
+  } catch (err: any) {
+    if (err?.name === 'AbortError') {
+      throw err;
+    }
+    return {
+      alerts: localAdvisories,
+      nationalAlerts: [],
+      metadata: {
+        feedStatus: 'fallback',
+        feedSource: 'Local Open-Meteo Telemetry Fallback (NDMA CAP Feed Unreachable)',
+        fetchedAt: new Date().toISOString(),
+        nationalActiveCount: 0,
+        regionalMatchedCount: 0,
+        localAdvisoryCount: localAdvisories.length,
+        errorMessage: err?.message || 'Unable to reach live CAP feed',
+      },
+    };
+  }
 }
 
 export const ACTIVE_GOVERNMENT_ALERTS: GovernmentAlert[] = getAlertsForLocation();

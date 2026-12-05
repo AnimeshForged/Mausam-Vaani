@@ -161,12 +161,25 @@ export interface CropRecommendation {
   };
 }
 
+export type AlertOriginType = 'ndma-cap' | 'imd-cap' | 'sdma-cap' | 'local-agromet-threshold';
+
 export interface GovernmentAlert {
   id: string;
   severity: 'red' | 'orange' | 'yellow' | 'green';
   severityLabelEn: string;
   severityLabelHi: string;
   source: string;
+  originType?: AlertOriginType;
+  isLiveCap?: boolean;
+  capIdentifier?: string;
+  capXmlUrl?: string;
+  disasterType?: string;
+  rawSeverityLevel?: string;
+  issuedAt?: string;
+  expiresAtIso?: string;
+  distanceKm?: number;
+  areaCoveredSqKm?: number;
+  centroid?: { lat: number; lng: number };
   titleEn: string;
   titleHi: string;
   englishSummary: string;
@@ -189,6 +202,34 @@ export interface GovernmentAlert {
     audioSnippetHi: string;
     audioSnippetEn?: string;
   }>;
+}
+
+export interface CapFeedMetadata {
+  feedStatus: 'live' | 'fallback' | 'loading';
+  feedSource: string;
+  fetchedAt: string;
+  nationalActiveCount: number;
+  regionalMatchedCount: number;
+  localAdvisoryCount: number;
+  errorMessage?: string;
+}
+
+export interface EwsGatewayCapabilities {
+  sms: {
+    configured: boolean;
+    provider: string | null;
+    envVarsRequired: string[];
+  };
+  ivr: {
+    configured: boolean;
+    provider: string | null;
+    envVarsRequired: string[];
+  };
+  cellBroadcast: {
+    configured: boolean;
+    provider: string | null;
+    envVarsRequired: string[];
+  };
 }
 
 export interface WorkSafetyHour {

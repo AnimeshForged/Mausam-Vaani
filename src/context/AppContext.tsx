@@ -1,9 +1,9 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { AirQualityInfo, AppMode, ConsensusInfo, CropRecommendation, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
+import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
 import { DEFAULT_LOCATION, fetchWeatherData, getFallbackWeatherData } from '@/lib/weatherService';
-import { ACTIVE_GOVERNMENT_ALERTS, getAlertsForLocation } from '@/lib/alertService';
+import { fetchLiveCapAlerts, getAlertsForLocation } from '@/lib/alertService';
 import { getCropRecommendations, MOCK_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { SpeechHandler } from '@/lib/speechService';
 
@@ -29,6 +29,9 @@ interface AppContextType {
   setSoilConfig: React.Dispatch<React.SetStateAction<SoilConfig>>;
   weather: WeatherData;
   alerts: GovernmentAlert[];
+  nationalCapAlerts: GovernmentAlert[];
+  capFeedMetadata: CapFeedMetadata;
+  refreshAlerts: () => Promise<void>;
   cropRecommendations: CropRecommendation[];
   refreshWeather: () => Promise<void>;
   isLoadingWeather: boolean;
@@ -103,6 +106,15 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const [weather, setWeather] = useState(getFallbackWeatherData());
   const [alerts, setAlerts] = useState<GovernmentAlert[]>(() => getAlertsForLocation(DEFAULT_LOCATION, weather.current));
+  const [nationalCapAlerts, setNationalCapAlerts] = useState<GovernmentAlert[]>([]);
+  const [capFeedMetadata, setCapFeedMetadata] = useState<CapFeedMetadata>({
+    feedStatus: 'loading',
+    feedSource: 'NDMA SACHET CAP 1.2',
+    fetchedAt: new Date().toISOString(),
+    nationalActiveCount: 0,
+    regionalMatchedCount: 0,
+    localAdvisoryCount: 0,
+  });
   const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>(MOCK_RECOMMENDATIONS.black);
 
   const hasHydrated = useRef(false);
@@ -236,9 +248,27 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     refreshWeather();
   }, [refreshWeather]);
 
-  useEffect(() => {
-    setAlerts(getAlertsForLocation(location, weather?.current));
+  const refreshAlerts = useCallback(async (signal?: AbortSignal) => {
+    setCapFeedMetadata(prev => ({ ...prev, feedStatus: 'loading' }));
+    try {
+      const res = await fetchLiveCapAlerts(location, weather?.current, { signal });
+      if (!signal?.aborted) {
+        setAlerts(res.alerts);
+        setNationalCapAlerts(res.nationalAlerts);
+        setCapFeedMetadata(res.metadata);
+      }
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        console.warn('Live CAP alerts fetch error:', err);
+      }
+    }
   }, [location, weather]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    refreshAlerts(controller.signal);
+    return () => controller.abort();
+  }, [refreshAlerts]);
 
   const {
     soilType,
@@ -407,6 +437,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSoilConfig,
         weather,
         alerts,
+        nationalCapAlerts,
+        capFeedMetadata,
+        refreshAlerts: () => refreshAlerts(),
         cropRecommendations,
         refreshWeather,
         isLoadingWeather,
