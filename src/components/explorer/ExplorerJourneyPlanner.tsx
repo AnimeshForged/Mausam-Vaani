@@ -2,189 +2,34 @@
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { useApp } from '@/context/AppContext';
-import { translations } from '@/lib/translations';
 import { RouteWaypoint } from '@/types';
 import { INDIA_LOCATIONS, Coord, findCityCoords } from '@/lib/indiaLocations';
-import RouteCorridorPresets, { PRESET_ROUTES, PresetRoute } from './RouteCorridorPresets';
+import {
+  JourneyCorridorData,
+  VehicleType,
+  buildRouteSegments,
+  calculateBearing,
+  fetchJourneyCorridorData,
+  getGreatCircleDistance,
+} from '@/lib/journeyWeatherService';
+import RouteCorridorPresets, { PresetRoute } from './RouteCorridorPresets';
 import RouteMapOverview from './RouteMapOverview';
 import WaypointWeatherTable from './WaypointWeatherTable';
 
-type VehicleType = 'car' | 'truck' | 'bike';
-
-function getGreatCircleDistance(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
-  const a =
-    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) * Math.cos((lat2 * Math.PI) / 180) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
-  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-  return R * c;
-}
-
-const EXACT_HIGHWAY_DISTANCES: Record<string, number> = {
-  'ayodhya-lucknow': 135,
-  'lucknow-ayodhya': 135,
-  'ayodhya-varanasi': 210,
-  'varanasi-ayodhya': 210,
-  'ayodhya-gorakhpur': 135,
-  'gorakhpur-ayodhya': 135,
-  'ayodhya-prayagraj': 165,
-  'prayagraj-ayodhya': 165,
-  'ayodhya-kanpur': 217,
-  'kanpur-ayodhya': 217,
-  'ayodhya-delhi': 670,
-  'delhi-ayodhya': 670,
-  'new delhi-ayodhya': 670,
-  'ayodhya-new delhi': 670,
-  'ayodhya-agra': 470,
-  'agra-ayodhya': 470,
-
-  'delhi-lucknow': 535,
-  'lucknow-delhi': 535,
-  'new delhi-lucknow': 535,
-  'lucknow-new delhi': 535,
-  'delhi-mathura': 145,
-  'mathura-delhi': 145,
-  'new delhi-mathura': 145,
-  'mathura-new delhi': 145,
-  'mathura-agra': 55,
-  'agra-mathura': 55,
-  'agra-kannauj': 165,
-  'kannauj-agra': 165,
-  'kannauj-lucknow': 170,
-  'lucknow-kannauj': 170,
-  'lucknow-varanasi': 315,
-  'varanasi-lucknow': 315,
-  'lucknow-sultanpur': 135,
-  'sultanpur-lucknow': 135,
-  'sultanpur-jaunpur': 95,
-  'jaunpur-sultanpur': 95,
-  'jaunpur-varanasi': 85,
-  'varanasi-jaunpur': 85,
-  'lucknow-prayagraj': 200,
-  'prayagraj-lucknow': 200,
-  'lucknow-gorakhpur': 270,
-  'gorakhpur-lucknow': 270,
-  'varanasi-prayagraj': 120,
-  'prayagraj-varanasi': 120,
-  'delhi-varanasi': 820,
-  'varanasi-delhi': 820,
-  'lucknow-kanpur': 82,
-  'kanpur-lucknow': 82,
-  'lucknow-unnao': 64,
-  'unnao-kanpur': 18,
-  'agra-lucknow': 335,
-  'lucknow-agra': 335,
-  'delhi-agra': 210,
-  'agra-delhi': 210,
-
-  'delhi-jaipur': 280,
-  'jaipur-delhi': 280,
-  'new delhi-jaipur': 280,
-  'jaipur-new delhi': 280,
-
-  'indore-bhopal': 192,
-  'bhopal-indore': 192,
-  'indore-dewas': 36,
-  'dewas-indore': 36,
-  'dewas-ashta': 72,
-  'ashta-dewas': 72,
-  'ashta-sehore': 46,
-  'sehore-ashta': 46,
-  'sehore-bhopal': 38,
-  'bhopal-sehore': 38,
-  'indore-ujjain': 55,
-  'ujjain-indore': 55,
-  'bhopal-delhi': 780,
-  'delhi-bhopal': 780,
-  'indore-mumbai': 585,
-  'mumbai-indore': 585,
-  'bhopal-jabalpur': 308,
-  'jabalpur-bhopal': 308,
-
-  'mumbai-pune': 150,
-  'pune-mumbai': 150,
-  'mumbai-navi mumbai': 35,
-  'navi mumbai-lonavala': 65,
-  'lonavala-pune': 50,
-  'mumbai-ahmedabad': 525,
-  'ahmedabad-mumbai': 525,
-  'delhi-chandigarh': 245,
-  'chandigarh-delhi': 245,
-  'new delhi-chandigarh': 245,
-  'chandigarh-new delhi': 245,
-  'delhi-amritsar': 450,
-  'amritsar-delhi': 450,
-  'bengaluru-chennai': 345,
-  'chennai-bengaluru': 345,
-  'bengaluru-hyderabad': 570,
-  'hyderabad-bengaluru': 570,
-
-  'patna-varanasi': 255,
-  'varanasi-patna': 255,
-  'kolkata-patna': 580,
-  'patna-kolkata': 580,
-};
-
-function calculateSegmentDistance(
-  fromName: string,
-  toName: string,
-  customCoords?: Record<string, Coord>
-): number {
-  const f = fromName.toLowerCase().trim();
-  const t = toName.toLowerCase().trim();
-  if (!f || !t || f === t) return 0;
-
-  const k1 = `${f}-${t}`;
-  if (EXACT_HIGHWAY_DISTANCES[k1]) return EXACT_HIGHWAY_DISTANCES[k1];
-
-  const c1 = findCityCoords(fromName, customCoords);
-  const c2 = findCityCoords(toName, customCoords);
-
-  const straight = getGreatCircleDistance(c1.lat, c1.lng, c2.lat, c2.lng);
-  if (straight < 1) return 0;
-
-  const roadDistance = Math.round(straight * 1.15);
-  return Math.max(15, roadDistance);
-}
-
-function calculateBearing(c1: Coord, c2: Coord): number {
-  const dLon = ((c2.lng - c1.lng) * Math.PI) / 180;
-  const lat1 = (c1.lat * Math.PI) / 180;
-  const lat2 = (c2.lat * Math.PI) / 180;
-
-  const y = Math.sin(dLon) * Math.cos(lat2);
-  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLon);
-  const brng = (Math.atan2(y, x) * 180) / Math.PI;
-  return (brng + 360) % 360;
-}
-
-function calculateCrosswind(
-  fromCoord: Coord,
-  toCoord: Coord,
-  baseWindSpeed: number,
-  baseWindDir: number
-): { crosswind: number; bearing: number } {
-  const bearing = calculateBearing(fromCoord, toCoord);
-  const angleDiffRad = ((bearing - baseWindDir) * Math.PI) / 180;
-  const crosswind = Math.round(Math.abs(baseWindSpeed * Math.sin(angleDiffRad)));
-  return { crosswind, bearing: Math.round(bearing) };
-}
-
 export default function ExplorerJourneyPlanner() {
   const { language, weather, location } = useApp();
-  const t = translations[language];
 
   const [origin, setOrigin] = useState<string>('New Delhi');
   const [destination, setDestination] = useState<string>('Lucknow');
   const [waypoints, setWaypoints] = useState<string[]>(['Mathura', 'Agra', 'Kannauj']);
   const [vehicle, setVehicle] = useState<VehicleType>('car');
   const [departureOffset, setDepartureOffset] = useState<number>(0);
-  const [isCalculating, setIsCalculating] = useState<boolean>(false);
+  const [isCalculating, setIsCalculating] = useState<boolean>(true);
   const [selectedSegmentIdx, setSelectedSegmentIdx] = useState<number | null>(null);
+  const [recalcNonce, setRecalcNonce] = useState<number>(0);
+  const [corridorData, setCorridorData] = useState<JourneyCorridorData | null>(null);
 
-  const [resolvedCoords, setResolvedCoords] = useState<Record<string, Coord>>({});
+  const resolvedCoordsRef = useRef<Record<string, Coord>>({});
 
   const [originSuggestionsOpen, setOriginSuggestionsOpen] = useState(false);
   const [destSuggestionsOpen, setDestSuggestionsOpen] = useState(false);
@@ -219,12 +64,51 @@ export default function ExplorerJourneyPlanner() {
     }
   }, [vehicle]);
 
+  const activeStops = useMemo(() => {
+    const validWaypoints = waypoints.filter(w => w && w.trim().length > 0 && !w.startsWith('Stop '));
+    const list = [origin.trim(), ...validWaypoints.map(w => w.trim()), destination.trim()].filter(Boolean);
+    return list;
+  }, [origin, destination, waypoints]);
+
   const triggerRecalculate = () => {
     setIsCalculating(true);
-    setTimeout(() => {
-      setIsCalculating(false);
-    }, 450);
+    setRecalcNonce(n => n + 1);
   };
+
+  useEffect(() => {
+    if (activeStops.length < 2) {
+      setCorridorData(null);
+      setIsCalculating(false);
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsCalculating(true);
+
+    const timer = setTimeout(() => {
+      fetchJourneyCorridorData({
+        stops: activeStops,
+        customCoords: resolvedCoordsRef.current,
+        signal: controller.signal,
+      })
+        .then(result => {
+          if (controller.signal.aborted) return;
+          resolvedCoordsRef.current = { ...resolvedCoordsRef.current, ...result.resolvedStops };
+          setCorridorData(result);
+          setIsCalculating(false);
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) {
+            setIsCalculating(false);
+          }
+        });
+    }, 350);
+
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [activeStops, recalcNonce]);
 
   const handleSelectPreset = (preset: PresetRoute) => {
     setOrigin(preset.origin);
@@ -244,7 +128,6 @@ export default function ExplorerJourneyPlanner() {
   const handleAddWaypoint = () => {
     if (waypoints.length >= 5) return;
     setWaypoints([...waypoints, `Stop ${waypoints.length + 1}`]);
-    triggerRecalculate();
   };
 
   const handleRemoveWaypoint = (idx: number) => {
@@ -258,119 +141,84 @@ export default function ExplorerJourneyPlanner() {
     setWaypoints(updated);
   };
 
-  const formatETA = (hoursOffset: number, additionalMinutes: number = 0): string => {
-    const d = new Date();
-    d.setMinutes(d.getMinutes() + Math.round(hoursOffset * 60) + additionalMinutes);
-    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false });
-  };
-
-  const dynamicSegments = useMemo<RouteWaypoint[]>(() => {
-    const validWaypoints = waypoints.filter(w => w && w.trim().length > 0 && !w.startsWith('Stop '));
-    const allStops = [origin || 'Origin', ...validWaypoints, destination || 'Destination'];
-    const segments: RouteWaypoint[] = [];
-
-    let cumulativeMins = 0;
-    const baseWind = weather?.current?.windSpeed ?? 18;
-    const baseWindDir = weather?.current?.windDirection ?? 240;
-    const baseTemp = weather?.current?.temperature ?? 29;
-    const isStormHour = departureOffset >= 0 && departureOffset <= 1.5;
-    const isEveningClear = departureOffset >= 2;
-
-    for (let i = 0; i < allStops.length - 1; i++) {
-      const fromName = allStops[i];
-      const toName = allStops[i + 1];
-
-      const segDistance = calculateSegmentDistance(fromName, toName, resolvedCoords);
-      const segDurationMins = Math.round((segDistance / vehicleSpeed) * 60);
-
-      const startTimeStr = formatETA(departureOffset, cumulativeMins);
-      cumulativeMins += segDurationMins;
-      const endTimeStr = formatETA(departureOffset, cumulativeMins);
-
-      const c1 = findCityCoords(fromName, resolvedCoords);
-      const c2 = findCityCoords(toName, resolvedCoords);
-
-      const { crosswind, bearing } = calculateCrosswind(c1, c2, baseWind, baseWindDir);
-
-      const windGust = Math.max(14, Math.round(crosswind + (isStormHour ? 22 : 8) + ((i * 3) % 7)));
-
-      const temp = Math.round(baseTemp - (i * 0.7) + (isStormHour ? -3 : isEveningClear ? -2 : 1));
-
-      let riskLevel: 'low' | 'moderate' | 'severe' = 'low';
-      let condition = 'Clear & Dry';
-      let icon = 'wb_sunny';
-      let visibility = 10;
-      let surfaceStatus: 'Dry' | 'Damp' | 'Waterlogged' = 'Dry';
-
-      if (isStormHour) {
-        if (windGust >= 38 || i % 2 === 1) {
-          riskLevel = 'severe';
-          condition = language === 'hi' ? 'तीव्र आंधी व भारी वर्षा' : 'Severe Convective Squall / Heavy Downpour';
-          icon = 'thunderstorm';
-          visibility = Math.max(1.8, Number((2.4 - (i * 0.2)).toFixed(1)));
-          surfaceStatus = 'Waterlogged';
-        } else {
-          riskLevel = 'moderate';
-          condition = language === 'hi' ? 'घने बादल व तेज हवाएं' : 'Overcast & Strong Cross-Drafts';
-          icon = 'cloudy_snowing';
-          visibility = 5.2;
-          surfaceStatus = 'Damp';
-        }
-      } else if (isEveningClear) {
-        riskLevel = 'low';
-        condition = language === 'hi' ? 'शांत शाम, सुगम दृश्यता' : 'Calm Transit Skies';
-        icon = 'nights_stay';
-        visibility = 9.5;
-        surfaceStatus = 'Dry';
-      } else {
-        if (windGust >= 30) {
-          riskLevel = 'moderate';
-          condition = language === 'hi' ? 'तेज क्रॉसविंड्स व आंशिक बादल' : 'Moderate Crosswinds & Gusts';
-          icon = 'air';
-          visibility = 7.0;
-          surfaceStatus = 'Dry';
-        } else {
-          riskLevel = 'low';
-          condition = language === 'hi' ? 'साफ़ व शुष्क राजमार्ग' : 'Favorable Transit Conditions';
-          icon = 'wb_sunny';
-          visibility = 10.0;
-          surfaceStatus = 'Dry';
-        }
-      }
-
-      segments.push({
-        name: `${fromName} → ${toName}`,
-        distanceKm: segDistance,
-        eta: `${startTimeStr} - ${endTimeStr}`,
-        temperature: temp,
-        condition,
-        icon,
-        windGustKm: windGust,
-        visibilityKm: visibility,
-        surfaceStatus,
-        riskLevel,
+  const fallbackCorridor = useMemo<JourneyCorridorData>(() => {
+    const legs = [];
+    for (let i = 0; i < activeStops.length - 1; i++) {
+      const c1 = findCityCoords(activeStops[i], resolvedCoordsRef.current);
+      const c2 = findCityCoords(activeStops[i + 1], resolvedCoordsRef.current);
+      const straight = getGreatCircleDistance(c1.lat, c1.lng, c2.lat, c2.lng);
+      const distanceKm = straight < 1 ? 0 : Math.max(5, Math.round(straight));
+      legs.push({
+        fromName: activeStops[i],
+        toName: activeStops[i + 1],
+        fromCoord: c1,
+        toCoord: c2,
+        midpointCoord: { lat: (c1.lat + c2.lat) / 2, lng: (c1.lng + c2.lng) / 2 },
+        distanceKm,
+        baseCarDurationMins: Math.max(5, Math.round((distanceKm / 70) * 60)),
+        bearing: Math.round(calculateBearing(c1, c2)),
+        isOsrmRoad: false,
       });
     }
+    return {
+      legs,
+      segmentForecasts: legs.map(() => null),
+      isOsrmLive: false,
+      isWeatherLive: false,
+      resolvedStops: {},
+    };
+  }, [activeStops]);
 
-    return segments;
-  }, [origin, destination, waypoints, vehicleSpeed, departureOffset, weather, language, resolvedCoords]);
+  const activeCorridor = corridorData ?? fallbackCorridor;
 
-  const totalDistance = dynamicSegments.reduce((acc, s) => acc + s.distanceKm, 0);
-  const totalMinutes = Math.round((totalDistance / vehicleSpeed) * 60);
+  const { segments: dynamicSegments, totalDistanceKm: totalDistance, totalMinutes } = useMemo(
+    () =>
+      buildRouteSegments({
+        corridor: activeCorridor,
+        vehicle,
+        fallbackSpeedKmh: vehicleSpeed,
+        departureOffsetHours: departureOffset,
+        language,
+        fallbackCurrentWeather: weather?.current,
+      }),
+    [activeCorridor, vehicle, vehicleSpeed, departureOffset, language, weather]
+  );
+
   const totalHours = Math.floor(totalMinutes / 60);
   const totalMinutesRemain = totalMinutes % 60;
+  const effectiveAvgSpeed =
+    totalMinutes > 0 ? Math.max(20, Math.round((totalDistance / totalMinutes) * 60)) : vehicleSpeed;
 
   const maxWindGust = dynamicSegments.reduce((max, s) => Math.max(max, s.windGustKm), 0);
-  const minVisibility = dynamicSegments.reduce((min, s) => Math.min(min, s.visibilityKm), 10);
+  const minVisibility = dynamicSegments.reduce((min, s) => Math.min(min, s.visibilityKm), 24);
 
   return (
     <div className="flex flex-col w-full max-w-7xl mx-auto gap-space-lg">
       <section className="bg-surface-container-lowest p-space-lg rounded-3xl shadow-sm border border-surface-container-high flex flex-col gap-space-md">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
           <div>
-            <div className="flex items-center gap-space-xs text-primary text-xs font-bold uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[1.25rem]">route</span>
-              <span>Agricultural Transit & Highway Corridor Weather</span>
+            <div className="flex items-center gap-2 flex-wrap">
+              <div className="flex items-center gap-space-xs text-primary text-xs font-bold uppercase tracking-wider">
+                <span className="material-symbols-outlined text-[1.25rem]">route</span>
+                <span>Agricultural Transit & Highway Corridor Weather</span>
+              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[0.65rem] font-bold ${
+                  isCalculating
+                    ? 'bg-surface-container text-on-surface-variant'
+                    : activeCorridor.isOsrmLive && activeCorridor.isWeatherLive
+                      ? 'bg-primary/10 text-primary'
+                      : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {isCalculating
+                  ? 'Syncing OSRM & Open-Meteo...'
+                  : activeCorridor.isOsrmLive && activeCorridor.isWeatherLive
+                    ? 'OSRM Road Network • Open-Meteo Live'
+                    : activeCorridor.isWeatherLive
+                      ? 'Open-Meteo Weather • Geodesic Route'
+                      : 'Offline Baseline'}
+              </span>
             </div>
             <h1 className="font-headline-lg text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight mt-1">
               {language === 'hi' ? 'स्मार्ट यात्रा व कृषि परिवहन मौसम योजना' : 'Smart Transit Corridor Weather Planner'}
@@ -761,7 +609,7 @@ export default function ExplorerJourneyPlanner() {
         totalDistance={totalDistance}
         totalHours={totalHours}
         totalMinutesRemain={totalMinutesRemain}
-        vehicleSpeed={vehicleSpeed}
+        vehicleSpeed={effectiveAvgSpeed}
         maxWindGust={maxWindGust}
         minVisibility={minVisibility}
         dynamicSegments={dynamicSegments}

@@ -218,6 +218,24 @@ export function searchIndiaLocations(query: string): IndiaLocation[] {
 
 export const DYNAMIC_GEOCODE_CACHE: Record<string, Coord> = {};
 
+export function hasKnownCityCoords(cityName: string, customCoords?: Record<string, Coord>): boolean {
+  if (!cityName) return false;
+  const clean = cityName.toLowerCase().trim();
+  if (customCoords && customCoords[clean]) return true;
+  if (DYNAMIC_GEOCODE_CACHE[clean]) return true;
+  if (CITY_COORDS[clean]) return true;
+
+  for (const key of Object.keys(CITY_COORDS)) {
+    if (clean.includes(key) || key.includes(clean)) {
+      return true;
+    }
+  }
+
+  return INDIA_LOCATIONS.some(
+    c => c.name.toLowerCase() === clean || c.nameHi === clean || clean.includes(c.name.toLowerCase())
+  );
+}
+
 export function findCityCoords(cityName: string, customCoords?: Record<string, Coord>): Coord {
   if (!cityName) return { lat: 28.6139, lng: 77.2090 };
   const clean = cityName.toLowerCase().trim();
