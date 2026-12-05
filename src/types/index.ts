@@ -31,6 +31,7 @@ export interface WeatherCurrent {
   solarIrradiance: number;
   evapotranspiration: number;
   vaporPressureDeficit: number;
+  dewPoint?: number;
   updatedAt: string;
 }
 
@@ -45,6 +46,7 @@ export interface WeatherHourly {
   icon: string;
   uvIndex: number;
   windSpeed: number;
+  dewPoint?: number;
 }
 
 export interface WeatherDaily {
@@ -60,6 +62,7 @@ export interface WeatherDaily {
   conditionHi: string;
   icon: string;
   windSpeedMax?: number;
+  dewPoint?: number;
 }
 
 export interface AirQualityInfo {

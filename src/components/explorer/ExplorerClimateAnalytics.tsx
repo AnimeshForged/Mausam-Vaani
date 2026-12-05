@@ -1,37 +1,137 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/context/AppContext';
-import { translations } from '@/lib/translations';
 import MonsoonDeficitTracker from './MonsoonDeficitTracker';
 import AgrometBulletinModal from './AgrometBulletinModal';
 import { downloadTextBulletin } from '@/lib/agrometBulletinGenerator';
+import { calculateDewPoint } from '@/lib/weatherService';
+import {
+  ClimateAnalyticsResult,
+  ClimateChartPoint,
+  TimeHorizon,
+  fetchClimateAnalyticsData,
+} from '@/lib/climateAnalyticsService';
+
+function buildHistoricalSvgPath(
+  points: ClimateChartPoint[],
+  getX: (i: number) => number,
+  getY: (temp: number) => number
+): string {
+  let path = '';
+  let drawing = false;
+  for (let i = 0; i < points.length; i++) {
+    const val = points[i].lastYear;
+    if (val == null || !Number.isFinite(val)) {
+      drawing = false;
+      continue;
+    }
+    const x = getX(i).toFixed(1);
+    const y = getY(val).toFixed(1);
+    path += drawing ? ` L ${x} ${y}` : `M ${x} ${y}`;
+    drawing = true;
+  }
+  return path;
+}
+
+function escapeCsvCell(value: string | number): string {
+  const str = String(value);
+  return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+}
 
 export default function ExplorerClimateAnalytics() {
   const { weather, location, language } = useApp();
-  const t = translations[language];
 
-  const [timeHorizon, setTimeHorizon] = useState<'24h' | '7d' | '30d' | 'monsoon'>('7d');
+  const [timeHorizon, setTimeHorizon] = useState<TimeHorizon>('7d');
   const [showExportMenu, setShowExportMenu] = useState(false);
   const [showBulletinModal, setShowBulletinModal] = useState(false);
   const [showHistoricalComparison, setShowHistoricalComparison] = useState(true);
+  const [analytics, setAnalytics] = useState<ClimateAnalyticsResult | null>(null);
+  const [isLoadingAnalytics, setIsLoadingAnalytics] = useState(true);
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
 
-  const chartData = (weather.daily && weather.daily.length > 0)
-    ? weather.daily.slice(0, 7).map((d, i) => ({
-        label: language === 'hi' ? d.dayNameHi : d.dayNameEn,
-        temp: d.tempMax,
-        lastYear: Math.round(d.tempMax - ((i % 3) - 1)),
-        rain: Math.round(d.precipitationSum ?? (d.precipitationProbability > 0 ? (d.precipitationProbability * 0.15) : 0)),
-      }))
-    : [
-        { label: 'Mon', temp: 31, lastYear: 29, rain: 2 },
-        { label: 'Tue', temp: 32, lastYear: 30, rain: 0 },
-        { label: 'Wed', temp: 29, lastYear: 31, rain: 18 },
-        { label: 'Thu', temp: 28, lastYear: 28, rain: 12 },
-        { label: 'Fri', temp: 30, lastYear: 29, rain: 4 },
-        { label: 'Sat', temp: 33, lastYear: 32, rain: 0 },
-        { label: 'Sun', temp: 32, lastYear: 31, rain: 0 },
-      ];
+  useEffect(() => {
+    const controller = new AbortController();
+    setIsLoadingAnalytics(true);
+    setHoveredIdx(null);
+
+    fetchClimateAnalyticsData({
+      lat: location.lat,
+      lng: location.lng,
+      horizon: timeHorizon,
+      weather,
+      language,
+      locationLabel: location.district || location.name,
+      signal: controller.signal,
+    })
+      .then(result => {
+        if (!controller.signal.aborted) {
+          setAnalytics(result);
+          setIsLoadingAnalytics(false);
+        }
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setIsLoadingAnalytics(false);
+        }
+      });
+
+    return () => controller.abort();
+  }, [location.lat, location.lng, location.district, location.name, timeHorizon, weather, language]);
+
+  const initialSeedAnalytics = useMemo<ClimateAnalyticsResult>(() => {
+    const baseScore = weather.consensus?.confidenceScore ?? 95;
+    const points: ClimateChartPoint[] =
+      timeHorizon === '24h'
+        ? (weather.hourly || []).slice(0, 24).map(h => ({
+            label: h.hour,
+            date: h.time,
+            temp: h.temperature,
+            lastYear: null,
+            rain: Number((h.precipitation ?? 0).toFixed(1)),
+            dewPoint: h.dewPoint ?? calculateDewPoint(h.temperature, weather.current.relativeHumidity),
+            consensusScore: baseScore,
+          }))
+        : (weather.daily || []).slice(0, 7).map(d => ({
+            label: language === 'hi' ? d.dayNameHi : d.dayNameEn,
+            date: d.date,
+            temp: d.tempMax,
+            tempMin: d.tempMin,
+            tempMean: (d.tempMax + d.tempMin) / 2,
+            lastYear: null,
+            rain: Number((d.precipitationSum ?? 0).toFixed(1)),
+            dewPoint:
+              d.dewPoint ?? calculateDewPoint((d.tempMax + d.tempMin) / 2, weather.current.relativeHumidity),
+            consensusScore: baseScore,
+          }));
+
+    return {
+      points,
+      summary: {
+        meanTempAnomalyC: 0,
+        anomalyBaselineYears: 0,
+        anomalySubtitleEn: `Syncing Open-Meteo archive for ${location.district || location.name}...`,
+        anomalySubtitleHi: `${location.district || location.name} का ऐतिहासिक डेटा लोड हो रहा है...`,
+        rainfallDeparturePct: 0,
+        monsoonActualMm: 0,
+        monsoonBaselineMm: 0,
+        rainfallBandEn: 'Syncing Open-Meteo historical baseline...',
+        rainfallBandHi: 'ऐतिहासिक वर्षा डेटा लोड हो रहा है...',
+        gddTotal: 0,
+        gddDeltaVsLastYear: 0,
+        gddSubtitleEn: 'Calculating Growing Degree Days...',
+        gddSubtitleHi: 'ग्रोइंग डिग्री डेज़ की गणना हो रही है...',
+        comparisonYear: new Date().getFullYear() - 1,
+        isHistoricalLive: false,
+        horizonSubtitleEn: 'Syncing Open-Meteo Forecast & Archive Telemetry...',
+        horizonSubtitleHi: 'ओपन-मीटियो डेटा लोड हो रहा है...',
+      },
+    };
+  }, [weather, timeHorizon, language, location.district, location.name]);
+
+  const activeAnalytics = analytics ?? initialSeedAnalytics;
+  const chartData = activeAnalytics.points;
+  const summary = activeAnalytics.summary;
 
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
@@ -59,8 +159,18 @@ export default function ExplorerClimateAnalytics() {
       fileName = `${baseSlug}_telemetry_${timeHorizon}_${Date.now()}.csv`;
       mimeType = 'text/csv';
       content = [
-        'Day,Temperature_C,LastYear_Temp_C,Precipitation_mm,DewPoint_C,Consensus_Score',
-        ...chartData.map(d => `${d.label},${d.temp},${d.lastYear},${d.rain},21.4,96.2%`),
+        'Day,Date,Temperature_C,LastYear_Temp_C,Precipitation_mm,DewPoint_C,Consensus_Score',
+        ...chartData.map(d =>
+          [
+            escapeCsvCell(d.label),
+            escapeCsvCell(d.date),
+            d.temp.toFixed(1),
+            d.lastYear !== null ? d.lastYear.toFixed(1) : '',
+            d.rain.toFixed(1),
+            d.dewPoint.toFixed(1),
+            `${d.consensusScore.toFixed(1)}%`,
+          ].join(',')
+        ),
       ].join('\n');
     } else if (format.includes('GeoJSON')) {
       fileName = `${baseSlug}_boundary_grid_${Date.now()}.geojson`;
@@ -75,8 +185,13 @@ export default function ExplorerClimateAnalytics() {
               properties: {
                 station: location.name,
                 elevation: location.elevation,
+                timeHorizon,
                 temperature: weather.current.temperature,
+                dewPoint: weather.current.dewPoint ?? null,
                 consensusScore: weather.consensus.confidenceScore,
+                meanTempAnomalyC: summary.meanTempAnomalyC,
+                monsoonRainfallDeparturePct: summary.rainfallDeparturePct,
+                gddTotal: summary.gddTotal,
               },
             },
           ],
@@ -227,7 +342,7 @@ export default function ExplorerClimateAnalytics() {
         </div>
         <div className="flex items-center gap-1 text-outline text-xs">
           <span className="material-symbols-outlined text-[1rem]">schedule</span>
-          <span>Cycle: 06:00 UTC • Deviation Tolerance ±0.22°C</span>
+          <span>Updated: {weather.current.updatedAt} • Model Spread ±{weather.consensus.temperatureDelta}°C</span>
         </div>
       </div>
 
@@ -336,11 +451,14 @@ export default function ExplorerClimateAnalytics() {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs">
             <div>
               <span className="font-label-sm text-xs uppercase tracking-wider text-outline font-bold">
-                Telemetry Synthesis
+                Telemetry Synthesis {isLoadingAnalytics ? '• Syncing Open-Meteo...' : ''}
               </span>
               <h2 className="font-headline-sm text-lg font-extrabold text-on-surface">
                 Temperature & Precipitation Trend Matrix
               </h2>
+              <p className="text-xs text-on-surface-variant mt-0.5">
+                {language === 'hi' ? summary.horizonSubtitleHi : summary.horizonSubtitleEn}
+              </p>
             </div>
             <div className="flex items-center gap-space-sm text-xs">
               <label className="flex items-center gap-1 cursor-pointer">
@@ -350,108 +468,267 @@ export default function ExplorerClimateAnalytics() {
                   onChange={(e) => setShowHistoricalComparison(e.target.checked)}
                   className="rounded text-primary"
                 />
-                <span className="font-semibold text-on-surface-variant">vs Last Year ({new Date().getFullYear() - 1})</span>
+                <span className="font-semibold text-on-surface-variant">vs Last Year ({summary.comparisonYear})</span>
               </label>
             </div>
           </div>
 
-          <div className="w-full h-64 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between relative overflow-hidden border border-outline-variant/20">
-            <div className="flex items-center justify-end gap-space-md text-xs font-semibold">
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded-full bg-primary"></span>
-                <span>Current Cycle (°C)</span>
-              </span>
-              {showHistoricalComparison && (
+          <div className="w-full h-72 bg-surface-container-low rounded-2xl p-space-md flex flex-col justify-between relative overflow-hidden border border-outline-variant/20">
+            <div className="flex items-center justify-between gap-space-sm flex-wrap text-xs font-semibold">
+              <div className="text-[11px] text-on-surface-variant font-medium min-h-[1rem]">
+                {hoveredIdx != null && chartData[hoveredIdx] ? (
+                  <span className="text-on-surface font-bold">
+                    {chartData[hoveredIdx].label} ({chartData[hoveredIdx].date}): {chartData[hoveredIdx].temp}°C
+                    {chartData[hoveredIdx].lastYear != null ? ` • ${summary.comparisonYear}: ${chartData[hoveredIdx].lastYear}°C` : ''}
+                    {` • Rain: ${chartData[hoveredIdx].rain} mm • Dew: ${chartData[hoveredIdx].dewPoint}°C • Consensus: ${chartData[hoveredIdx].consensusScore}%`}
+                  </span>
+                ) : (
+                  <span>
+                    {summary.isHistoricalLive
+                      ? 'Open-Meteo Forecast + ERA5 Historical Archive'
+                      : isLoadingAnalytics
+                        ? 'Fetching Open-Meteo Historical Archive...'
+                        : 'Offline Fallback Baseline'}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-space-md">
                 <span className="flex items-center gap-1.5">
-                  <span className="w-3 h-0.5 border-b-2 border-dashed border-outline"></span>
-                  <span>{new Date().getFullYear() - 1} Historical Mean</span>
+                  <span className="w-3 h-3 rounded-full bg-primary"></span>
+                  <span>Current Cycle (°C)</span>
                 </span>
-              )}
-              <span className="flex items-center gap-1.5">
-                <span className="w-3 h-3 rounded bg-secondary/70"></span>
-                <span>Precipitation (mm)</span>
-              </span>
+                {showHistoricalComparison && (
+                  <span className="flex items-center gap-1.5">
+                    <span className="w-3 h-0.5 border-b-2 border-dashed border-outline"></span>
+                    <span>{summary.comparisonYear} Historical</span>
+                  </span>
+                )}
+                <span className="flex items-center gap-1.5">
+                  <span className="w-3 h-3 rounded bg-secondary/70"></span>
+                  <span>Precipitation (mm)</span>
+                </span>
+              </div>
             </div>
 
-            <svg className="w-full h-44 overflow-visible" viewBox="0 0 700 160">
-              <line x1="0" y1="40" x2="700" y2="40" stroke="#dbe5e0" strokeWidth="1" strokeDasharray="4 4" />
-              <line x1="0" y1="80" x2="700" y2="80" stroke="#dbe5e0" strokeWidth="1" strokeDasharray="4 4" />
-              <line x1="0" y1="120" x2="700" y2="120" stroke="#dbe5e0" strokeWidth="1" strokeDasharray="4 4" />
+            {(() => {
+              const svgW = 720;
+              const padLeft = 38;
+              const padRight = 22;
+              const plotW = svgW - padLeft - padRight;
+              const plotTop = 22;
+              const plotBottom = 160;
+              const plotH = plotBottom - plotTop;
+              const n = Math.max(1, chartData.length);
+              const step = plotW / n;
+              const barWidth = Math.max(6, Math.min(28, step * 0.52));
 
-              {chartData.map((d, i) => {
-                const x = 50 + i * 100;
-                const barHeight = d.rain * 4;
-                return (
-                  <rect
-                    key={`bar-${i}`}
-                    x={x - 14}
-                    y={160 - barHeight}
-                    width="28"
-                    height={barHeight}
-                    rx="4"
-                    className="fill-secondary/60 hover:fill-secondary transition-all"
-                  />
-                );
-              })}
+              const tempValues: number[] = [];
+              chartData.forEach(d => {
+                tempValues.push(d.temp);
+                if (showHistoricalComparison && d.lastYear != null) {
+                  tempValues.push(d.lastYear);
+                }
+              });
 
-              {showHistoricalComparison && (
-                <polyline
-                  fill="none"
-                  stroke="#707973"
-                  strokeWidth="2"
-                  strokeDasharray="4 4"
-                  points={chartData
-                    .map((d, i) => `${50 + i * 100},${160 - (d.lastYear - 20) * 8}`)
-                    .join(' ')}
-                />
-              )}
+              const rawMin = tempValues.length > 0 ? Math.min(...tempValues) : 15;
+              const rawMax = tempValues.length > 0 ? Math.max(...tempValues) : 35;
+              const minTemp = Math.floor(rawMin - 2);
+              const maxTemp = Math.max(minTemp + 6, Math.ceil(rawMax + 2));
+              const tempSpan = maxTemp - minTemp;
+              const midTemp = Math.round((minTemp + maxTemp) / 2);
 
-              <polyline
-                fill="none"
-                stroke="#0f5238"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                points={chartData
-                  .map((d, i) => `${50 + i * 100},${160 - (d.temp - 20) * 8}`)
-                  .join(' ')}
-              />
+              const maxRain = Math.max(10, ...chartData.map(d => d.rain));
+              const barMaxH = plotH * 0.6;
 
-              {chartData.map((d, i) => {
-                const x = 50 + i * 100;
-                const y = 160 - (d.temp - 20) * 8;
-                return (
-                  <g key={`pt-${i}`}>
-                    <circle cx={x} cy={y} r="5" className="fill-primary stroke-white stroke-2" />
-                    <text x={x} y={y - 10} textAnchor="middle" className="text-[11px] font-bold fill-on-surface">
-                      {d.temp}°
-                    </text>
-                    <text x={x} y="155" textAnchor="middle" className="text-[11px] font-semibold fill-outline">
-                      {d.label}
-                    </text>
-                  </g>
-                );
-              })}
-            </svg>
+              const getX = (i: number) => padLeft + step * (i + 0.5);
+              const getY = (t: number) => plotTop + plotH - ((t - minTemp) / tempSpan) * plotH;
+
+              const labelInterval = n <= 9 ? 1 : Math.ceil(n / 8);
+              const historicalPath = showHistoricalComparison
+                ? buildHistoricalSvgPath(chartData, getX, getY)
+                : '';
+
+              return (
+                <svg className="w-full h-52 overflow-visible" viewBox="0 0 720 195">
+                  {[
+                    { val: maxTemp, y: getY(maxTemp) },
+                    { val: midTemp, y: getY(midTemp) },
+                    { val: minTemp, y: getY(minTemp) },
+                  ].map((tick, idx) => (
+                    <g key={`grid-${idx}`}>
+                      <line
+                        x1={padLeft}
+                        y1={tick.y}
+                        x2={svgW - padRight}
+                        y2={tick.y}
+                        stroke="#dbe5e0"
+                        strokeWidth="1"
+                        strokeDasharray="4 4"
+                      />
+                      <text
+                        x={padLeft - 6}
+                        y={tick.y + 4}
+                        textAnchor="end"
+                        className="text-[10px] font-semibold fill-outline"
+                      >
+                        {tick.val}°
+                      </text>
+                    </g>
+                  ))}
+
+                  {chartData.map((d, i) => {
+                    const x = getX(i);
+                    const barHeight = d.rain > 0 ? Math.max(3, (d.rain / maxRain) * barMaxH) : 0;
+                    return (
+                      <rect
+                        key={`bar-${i}`}
+                        x={x - barWidth / 2}
+                        y={plotBottom - barHeight}
+                        width={barWidth}
+                        height={barHeight}
+                        rx="3"
+                        className="fill-secondary/60 hover:fill-secondary transition-all"
+                      />
+                    );
+                  })}
+
+                  {showHistoricalComparison && historicalPath && (
+                    <path
+                      d={historicalPath}
+                      fill="none"
+                      stroke="#707973"
+                      strokeWidth="2"
+                      strokeDasharray="4 4"
+                    />
+                  )}
+
+                  {chartData.length > 0 && (
+                    <polyline
+                      fill="none"
+                      stroke="#0f5238"
+                      strokeWidth="3"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      points={chartData.map((d, i) => `${getX(i).toFixed(1)},${getY(d.temp).toFixed(1)}`).join(' ')}
+                    />
+                  )}
+
+                  {chartData.map((d, i) => {
+                    const x = getX(i);
+                    const y = getY(d.temp);
+                    const isHovered = hoveredIdx === i;
+                    const showTextLabel = n <= 10 || i % labelInterval === 0 || i === n - 1 || isHovered;
+                    const showTempLabel = n <= 10 || i % labelInterval === 0 || isHovered;
+
+                    return (
+                      <g key={`pt-${i}`}>
+                        <circle
+                          cx={x}
+                          cy={y}
+                          r={isHovered ? 6 : n > 14 ? 3.2 : 5}
+                          className="fill-primary stroke-white stroke-2 transition-all"
+                        />
+                        {showTempLabel && (
+                          <text
+                            x={x}
+                            y={y - 9}
+                            textAnchor="middle"
+                            className="text-[10px] font-bold fill-on-surface"
+                          >
+                            {Math.round(d.temp)}°
+                          </text>
+                        )}
+                        {showTextLabel && (
+                          <text
+                            x={x}
+                            y={182}
+                            textAnchor="middle"
+                            className="text-[10px] font-semibold fill-outline"
+                          >
+                            {d.label}
+                          </text>
+                        )}
+                        <rect
+                          x={x - step / 2}
+                          y={plotTop - 10}
+                          width={step}
+                          height={plotH + 35}
+                          fill="transparent"
+                          className="cursor-crosshair"
+                          onMouseEnter={() => setHoveredIdx(i)}
+                          onMouseLeave={() => setHoveredIdx(null)}
+                        />
+                      </g>
+                    );
+                  })}
+                </svg>
+              );
+            })()}
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-sm pt-space-xs">
             <div className="bg-surface-container-low p-space-sm rounded-2xl flex flex-col">
               <span className="text-[0.7rem] uppercase font-bold text-outline">Mean Temp Anomaly</span>
-              <span className="font-bold text-lg text-secondary mt-0.5">+0.8°C</span>
-              <span className="text-[0.65rem] text-on-surface-variant">Above 30-year {location.district || location.name} baseline</span>
+              <span
+                className={`font-bold text-lg mt-0.5 ${
+                  summary.meanTempAnomalyC > 0.3
+                    ? 'text-secondary'
+                    : summary.meanTempAnomalyC < -0.3
+                      ? 'text-primary'
+                      : 'text-on-surface'
+                }`}
+              >
+                {summary.isHistoricalLive
+                  ? `${summary.meanTempAnomalyC >= 0 ? '+' : ''}${summary.meanTempAnomalyC.toFixed(1)}°C`
+                  : isLoadingAnalytics
+                    ? '...'
+                    : '—'}
+              </span>
+              <span className="text-[0.65rem] text-on-surface-variant">
+                {language === 'hi' ? summary.anomalySubtitleHi : summary.anomalySubtitleEn}
+              </span>
             </div>
 
             <div className="bg-surface-container-low p-space-sm rounded-2xl flex flex-col">
               <span className="text-[0.7rem] uppercase font-bold text-outline">Monsoon Rainfall Deficit</span>
-              <span className="font-bold text-lg text-primary mt-0.5">-4.2%</span>
-              <span className="text-[0.65rem] text-on-surface-variant">Within normal IMD decadal band</span>
+              <span
+                className={`font-bold text-lg mt-0.5 ${
+                  summary.rainfallDeparturePct < -19
+                    ? 'text-amber-600'
+                    : summary.rainfallDeparturePct > 19
+                      ? 'text-secondary'
+                      : 'text-primary'
+                }`}
+              >
+                {summary.isHistoricalLive && summary.monsoonBaselineMm > 0
+                  ? `${summary.rainfallDeparturePct >= 0 ? '+' : ''}${summary.rainfallDeparturePct.toFixed(1)}%`
+                  : isLoadingAnalytics
+                    ? '...'
+                    : '—'}
+              </span>
+              <span className="text-[0.65rem] text-on-surface-variant">
+                {summary.monsoonBaselineMm > 0
+                  ? `${summary.monsoonActualMm} mm vs ${summary.monsoonBaselineMm} mm • ${language === 'hi' ? summary.rainfallBandHi : summary.rainfallBandEn}`
+                  : language === 'hi'
+                    ? summary.rainfallBandHi
+                    : summary.rainfallBandEn}
+              </span>
             </div>
 
             <div className="bg-surface-container-low p-space-sm rounded-2xl flex flex-col">
               <span className="text-[0.7rem] uppercase font-bold text-outline">Growing Degree Days</span>
-              <span className="font-bold text-lg text-on-surface mt-0.5">+64 GDD</span>
-              <span className="text-[0.65rem] text-on-surface-variant">Accelerated vegetative stage</span>
+              <span className="font-bold text-lg text-on-surface mt-0.5">
+                {summary.isHistoricalLive
+                  ? `${summary.gddDeltaVsLastYear >= 0 ? '+' : ''}${summary.gddDeltaVsLastYear} GDD`
+                  : summary.gddTotal > 0
+                    ? `${summary.gddTotal} GDD`
+                    : isLoadingAnalytics
+                      ? '...'
+                      : '—'}
+              </span>
+              <span className="text-[0.65rem] text-on-surface-variant">
+                {language === 'hi' ? summary.gddSubtitleHi : summary.gddSubtitleEn}
+              </span>
             </div>
           </div>
         </div>

@@ -26,6 +26,14 @@ export function getWeatherCondition(code: number, lang: 'en' | 'hi' = 'en') {
   return map[code] || { en: 'Partly Cloudy', hi: 'आंशिक बादल', icon: 'partly_cloudy_day' };
 }
 
+export function calculateDewPoint(tempC: number, relativeHumidity: number): number {
+  const rh = Math.max(1, Math.min(100, relativeHumidity));
+  const a = 17.625;
+  const b = 243.04;
+  const alpha = Math.log(rh / 100) + (a * tempC) / (b + tempC);
+  return Number(((b * alpha) / (a - alpha)).toFixed(1));
+}
+
 function getWindDirectionCompass(degrees: number): string {
   const directions = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
   const index = Math.round((degrees % 360) / 22.5);
@@ -124,7 +132,7 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
   airQuality: AirQualityInfo;
 }> {
   try {
-    const mainForecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,shortwave_radiation,et0_fao_evapotranspiration,vapour_pressure_deficit&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,uv_index,wind_speed_10m,soil_temperature_0cm,soil_moisture_0_to_1cm&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max&timezone=auto`;
+    const mainForecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,shortwave_radiation,et0_fao_evapotranspiration,vapour_pressure_deficit,dew_point_2m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,uv_index,wind_speed_10m,soil_temperature_0cm,soil_moisture_0_to_1cm&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,dew_point_2m_mean&timezone=auto`;
     const multiModelUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation_probability&models=ecmwf_ifs025,gfs_seamless&timezone=auto`;
     const airQualityUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,dust&timezone=auto`;
 
@@ -196,6 +204,9 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
       solarIrradiance: Math.round(curr.shortwave_radiation ?? 740),
       evapotranspiration: Number((curr.et0_fao_evapotranspiration ?? 4.1).toFixed(1)),
       vaporPressureDeficit: Number((curr.vapour_pressure_deficit ?? 1.14).toFixed(2)),
+      dewPoint: curr.dew_point_2m != null
+        ? Number(curr.dew_point_2m.toFixed(1))
+        : calculateDewPoint(curr.temperature_2m, curr.relative_humidity_2m),
       updatedAt: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
     };
 
@@ -217,6 +228,9 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
         icon: hCond.icon,
         uvIndex: data.hourly.uv_index[i] || 0,
         windSpeed: Math.round(data.hourly.wind_speed_10m[i] || 10),
+        dewPoint: data.hourly.dew_point_2m?.[i] != null
+          ? Number(data.hourly.dew_point_2m[i].toFixed(1))
+          : calculateDewPoint(data.hourly.temperature_2m[i], data.hourly.relative_humidity_2m?.[i] ?? curr.relative_humidity_2m),
       });
     }
 
@@ -240,6 +254,9 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
         conditionEn: dCond.en,
         conditionHi: dCond.hi,
         icon: dCond.icon,
+        dewPoint: data.daily.dew_point_2m_mean?.[i] != null
+          ? Number(data.daily.dew_point_2m_mean[i].toFixed(1))
+          : calculateDewPoint((data.daily.temperature_2m_max[i] + data.daily.temperature_2m_min[i]) / 2, curr.relative_humidity_2m),
       });
     }
 
@@ -296,6 +313,7 @@ export function getFallbackWeatherData(): {
     solarIrradiance: 780,
     evapotranspiration: 4.2,
     vaporPressureDeficit: 1.14,
+    dewPoint: calculateDewPoint(31, 58),
     updatedAt: `${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST (Offline Cached Baseline)`,
   };
 
@@ -318,6 +336,7 @@ export function getFallbackWeatherData(): {
       icon: isRainy ? 'rainy' : 'partly_cloudy_day',
       uvIndex: i < 4 ? Math.max(0, Number((5.8 - i).toFixed(1))) : 0,
       windSpeed: 14 + (i % 4),
+      dewPoint: calculateDewPoint(Math.round(31 - (i / 4)), 58),
     });
   }
 
@@ -349,6 +368,7 @@ export function getFallbackWeatherData(): {
       conditionEn: v.condEn,
       conditionHi: v.condHi,
       icon: v.icon,
+      dewPoint: calculateDewPoint((v.max + v.min) / 2, 58),
     });
   }
 
