@@ -192,7 +192,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     try {
       localStorage.setItem('mausam_soil_config', JSON.stringify(soilConfig));
     } catch (e) {
-      console.warn('Failed to persist soilConfig:', e);
+      console.warn('Failed to persist soilConfig, retrying without photoUrl:', e);
+      try {
+        const { photoUrl: _omitPhoto, ...withoutPhoto } = soilConfig;
+        localStorage.setItem('mausam_soil_config', JSON.stringify(withoutPhoto));
+      } catch (innerErr) {
+        console.warn('Failed to persist soilConfig fallback:', innerErr);
+      }
     }
   }, [soilConfig]);
 

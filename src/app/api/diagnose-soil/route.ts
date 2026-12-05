@@ -15,13 +15,16 @@ export async function POST(req: NextRequest) {
     const { imageBase64 } = body;
     const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey || !imageBase64) {
+    if (!apiKey || !imageBase64 || imageBase64 === 'sample_soil_image_data') {
       return NextResponse.json(DEFAULT_SOIL_RESPONSE);
     }
 
     const genAI = new GoogleGenerativeAI(apiKey);
 
-    const locName = body.location?.name ? `${body.location.name}, ${body.location.state || 'India'}` : 'India';
+    const locParts = [body.location?.name, body.location?.district, body.location?.state].filter(
+      (part, idx, arr) => Boolean(part) && arr.indexOf(part) === idx
+    );
+    const locName = locParts.length > 0 ? locParts.join(', ') : 'India';
     const prompt = `You are a certified ICAR / Soil Health Card soil scientist and agronomist in India (Current Region: ${locName}).
 Analyze this soil photograph:
 1. Soil type classification (e.g. Deep Black Cotton / Vertisol, Alluvial Soil, Medium Loamy, Red / Laterite, Sandy Loam)
@@ -42,14 +45,21 @@ Return ONLY valid JSON matching this format:
   "recommendationNote": "Ideal for Soybean (JS 20-34), Bt Cotton, and Hybrid Maize"
 }`;
 
-    const cleanBase64 = imageBase64.replace(/^data:image\/\w+;base64,/, '');
+    const dataUrlMatch =
+      typeof imageBase64 === 'string'
+        ? imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]*)$/)
+        : null;
+    const mimeType = dataUrlMatch?.[1] || 'image/jpeg';
+    const cleanBase64 = dataUrlMatch
+      ? dataUrlMatch[2]
+      : String(imageBase64).replace(/^data:[^;]+;base64,/, '');
 
     const { result } = await generateContentWithFallback(genAI, [
       prompt,
       {
         inlineData: {
           data: cleanBase64,
-          mimeType: 'image/jpeg',
+          mimeType,
         },
       },
     ]);

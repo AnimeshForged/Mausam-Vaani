@@ -1,4 +1,4 @@
-import { CropRecommendation, SoilConfig } from '@/types';
+import { CropRecommendation, LocationInfo, SoilConfig } from '@/types';
 
 export const STANDARD_SOIL_TYPES = [
   {
@@ -412,7 +412,10 @@ export async function getCropRecommendations(
   return baseline;
 }
 
-export async function diagnoseSoilFromPhoto(imageBase64: string): Promise<{
+export async function diagnoseSoilFromPhoto(
+  imageBase64: string,
+  location?: Partial<LocationInfo>
+): Promise<{
   identifiedType: string;
   identifiedTypeHi: string;
   textureDescription: string;
@@ -431,7 +434,7 @@ export async function diagnoseSoilFromPhoto(imageBase64: string): Promise<{
       const apiRes = await fetch('/api/diagnose-soil', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ imageBase64 }),
+        body: JSON.stringify({ imageBase64, location }),
       });
 
       if (apiRes.ok) {

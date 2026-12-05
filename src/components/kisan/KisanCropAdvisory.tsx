@@ -259,7 +259,7 @@ export default function KisanCropAdvisory() {
               <span className="text-[0.7rem] text-on-surface-variant">
                 {language === 'hi' ? 'मृदा स्वास्थ्य (SHC)' : 'Soil Health (SHC)'}
               </span>
-              <span className="font-bold text-xs text-primary">{soilConfig.nitrogenStatus || 'Medium N'} • {soilConfig.organicCarbonPct ? `${soilConfig.organicCarbonPct}% OC` : '0.76% OC'}</span>
+              <span className="font-bold text-xs text-primary">{soilConfig.nitrogenStatus || 'Medium N'} • {soilConfig.organicCarbonPct !== undefined ? `${soilConfig.organicCarbonPct}% OC` : '0.76% OC'}</span>
             </div>
           </div>
         </div>

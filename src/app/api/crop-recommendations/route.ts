@@ -45,7 +45,7 @@ Given:
 - Location: ${locationName}
 - Soil: ${soil.soilNameEn || 'Deep Black Cotton Soil'} (${soil.soilClass || 'Vertisol'})
 - pH: ${soil.phValue ?? 7.4}, Moisture: ${soil.moistureCapacity || '60%'}
-- Soil Health Card Parameters: Nitrogen (${soil.nitrogenStatus || 'Medium'}), Phosphorus (${soil.phosphorusStatus || 'Medium'}), Potassium (${soil.potassiumStatus || 'High'}), Organic Carbon (${soil.organicCarbonPct ?? 0.72}%), EC (${soil.electricalConductivity ?? 0.35} dS/m)
+- Soil Health Card Parameters: Nitrogen (${soil.nitrogenStatus || 'Medium'}), Phosphorus (${soil.phosphorusStatus || 'Medium'}), Potassium (${soil.potassiumStatus || 'High'}), Organic Carbon (${soil.organicCarbonPct ?? 0.72}%), EC (${soil.electricalConductivity ?? 0.35} dS/m), Micronutrients (${soil.micronutrientSummary || 'Standard balanced profile'})
 - Irrigation Source: ${soil.waterSource || 'tubewell'}
 - Land Area: ${soil.landArea ?? 5} ${soil.landUnit || 'acres'}
 - Current Season: ${seasonWindow}

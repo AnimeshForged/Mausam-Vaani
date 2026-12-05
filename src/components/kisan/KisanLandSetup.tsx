@@ -99,6 +99,42 @@ function buildSoilPresetFields(soil: typeof STANDARD_SOIL_TYPES[0]) {
   };
 }
 
+async function compressSoilImage(file: File, maxDimension = 1024, quality = 0.78): Promise<string> {
+  const objectUrl = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const image = new window.Image();
+      image.onload = () => resolve(image);
+      image.onerror = () => reject(new Error('Failed to decode image'));
+      image.src = objectUrl;
+    });
+
+    const scale = Math.min(1, maxDimension / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+    const targetWidth = Math.max(1, Math.round((img.naturalWidth || maxDimension) * scale));
+    const targetHeight = Math.max(1, Math.round((img.naturalHeight || maxDimension) * scale));
+
+    const canvas = document.createElement('canvas');
+    canvas.width = targetWidth;
+    canvas.height = targetHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) {
+      throw new Error('Canvas 2D context unavailable');
+    }
+
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, targetWidth, targetHeight);
+    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
+
+    let dataUrl = canvas.toDataURL('image/jpeg', quality);
+    if (dataUrl.length > 450_000) {
+      dataUrl = canvas.toDataURL('image/jpeg', 0.6);
+    }
+    return dataUrl;
+  } finally {
+    URL.revokeObjectURL(objectUrl);
+  }
+}
+
 export default function KisanLandSetup() {
   const {
     language,
@@ -122,6 +158,23 @@ export default function KisanLandSetup() {
   const [isVoiceSelecting, setIsVoiceSelecting] = useState(false);
   const [voiceFeedback, setVoiceFeedback] = useState<{ text: string; isError?: boolean } | null>(null);
   const [showShcForm, setShowShcForm] = useState(false);
+  const [phInput, setPhInput] = useState(() => String(soilConfig.phValue));
+  const [ocInput, setOcInput] = useState(() => String(soilConfig.organicCarbonPct ?? 0.72));
+  const [ecInput, setEcInput] = useState(() => String(soilConfig.electricalConductivity ?? 0.35));
+
+  useEffect(() => {
+    setPhInput(prev => (parseFloat(prev) === soilConfig.phValue ? prev : String(soilConfig.phValue)));
+  }, [soilConfig.phValue]);
+
+  useEffect(() => {
+    const target = soilConfig.organicCarbonPct ?? 0.72;
+    setOcInput(prev => (parseFloat(prev) === target ? prev : String(target)));
+  }, [soilConfig.organicCarbonPct]);
+
+  useEffect(() => {
+    const target = soilConfig.electricalConductivity ?? 0.35;
+    setEcInput(prev => (parseFloat(prev) === target ? prev : String(target)));
+  }, [soilConfig.electricalConductivity]);
 
   const currentMonth = new Date().getMonth();
   const currentYear = new Date().getFullYear();
@@ -187,6 +240,7 @@ export default function KisanLandSetup() {
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     setIsScanning(true);
@@ -196,10 +250,28 @@ export default function KisanLandSetup() {
         : 'Analyzing soil photo with AI...'
     );
 
-    const reader = new FileReader();
-    reader.onload = async () => {
-      const base64 = reader.result as string;
-      const diag = await diagnoseSoilFromPhoto(base64);
+    try {
+      let base64: string;
+      try {
+        base64 = await compressSoilImage(file);
+      } catch {
+        if (file.size > 1_500_000) {
+          setScanMessage(
+            language === 'hi'
+              ? 'फोटो का आकार बहुत बड़ा है या प्रारूप समर्थित नहीं है। कृपया छोटी JPEG/PNG फोटो चुनें।'
+              : 'Photo is too large or format is unsupported. Please choose a smaller JPEG/PNG image.'
+          );
+          return;
+        }
+        base64 = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result as string);
+          reader.onerror = () => reject(new Error('Failed to read image file'));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      const diag = await diagnoseSoilFromPhoto(base64, location);
 
       setSoilConfig(prev => ({
         ...prev,
@@ -212,15 +284,22 @@ export default function KisanLandSetup() {
         },
       }));
 
-      setIsScanning(false);
       const resText = language === 'hi'
         ? `फोटो विश्लेषण पूरा हुआ: ${diag.identifiedTypeHi} पहचानी गई। नमी लगभग ${diag.moistureEstimate} है। (यह केवल अनुमानित जांच है)`
         : `Photo diagnosis complete: ${diag.identifiedType}. Moisture: ${diag.moistureEstimate} (Approximate assessment).`;
 
       setScanMessage(resText);
       playSpeech(resText);
-    };
-    reader.readAsDataURL(file);
+    } catch (err) {
+      console.warn('Soil photo upload failed:', err);
+      setScanMessage(
+        language === 'hi'
+          ? 'मिट्टी की फोटो पढ़ने में समस्या हुई। कृपया दोबारा प्रयास करें।'
+          : 'Could not process the soil photo. Please try another image.'
+      );
+    } finally {
+      setIsScanning(false);
+    }
   };
 
   const handleTestSamplePhoto = async () => {
@@ -231,24 +310,27 @@ export default function KisanLandSetup() {
         : 'Running AI diagnosis on sample Vertisol soil...'
     );
 
-    const sampleDiag = await diagnoseSoilFromPhoto('sample_soil_image_data');
-    setSoilConfig(prev => ({
-      ...prev,
-      photoUrl: STANDARD_SOIL_TYPES[0].image,
-      aiDiagnosis: {
-        identifiedType: sampleDiag.identifiedType,
-        textureDescription: sampleDiag.textureDescription,
-        moistureEstimate: sampleDiag.moistureEstimate,
-        isApproximate: true,
-      },
-    }));
+    try {
+      const sampleDiag = await diagnoseSoilFromPhoto('sample_soil_image_data', location);
+      setSoilConfig(prev => ({
+        ...prev,
+        photoUrl: STANDARD_SOIL_TYPES[0].image,
+        aiDiagnosis: {
+          identifiedType: sampleDiag.identifiedType,
+          textureDescription: sampleDiag.textureDescription,
+          moistureEstimate: sampleDiag.moistureEstimate,
+          isApproximate: true,
+        },
+      }));
 
-    setIsScanning(false);
-    const resText = language === 'hi'
-      ? `AI परख पूर्ण: ${sampleDiag.identifiedTypeHi} पहचानी गई। नमी लगभग ${sampleDiag.moistureEstimate}।`
-      : `AI diagnosis: ${sampleDiag.identifiedType}. Moisture: ${sampleDiag.moistureEstimate}.`;
-    setScanMessage(resText);
-    playSpeech(resText);
+      const resText = language === 'hi'
+        ? `AI परख पूर्ण: ${sampleDiag.identifiedTypeHi} पहचानी गई। नमी लगभग ${sampleDiag.moistureEstimate}।`
+        : `AI diagnosis: ${sampleDiag.identifiedType}. Moisture: ${sampleDiag.moistureEstimate}.`;
+      setScanMessage(resText);
+      playSpeech(resText);
+    } finally {
+      setIsScanning(false);
+    }
   };
 
   const handleSaveAndNext = () => {
@@ -733,6 +815,14 @@ export default function KisanLandSetup() {
                 <span className="text-[0.65rem] text-outline font-semibold uppercase block">EC (dS/m)</span>
                 <span className="font-bold text-on-surface">{soilConfig.electricalConductivity ?? 0.35}</span>
               </div>
+              {soilConfig.micronutrientSummary && (
+                <div className="col-span-2 sm:col-span-3 bg-surface-container-low rounded-xl p-2.5">
+                  <span className="text-[0.65rem] text-outline font-semibold uppercase block">
+                    {language === 'hi' ? 'सूक्ष्म पोषक तत्व (Micronutrients)' : 'Micronutrients (Zn, B, Fe, S)'}
+                  </span>
+                  <span className="font-bold text-on-surface">{soilConfig.micronutrientSummary}</span>
+                </div>
+              )}
             </div>
 
             {showShcForm && (
@@ -786,11 +876,17 @@ export default function KisanLandSetup() {
                       min="3"
                       max="11"
                       step="0.1"
-                      value={soilConfig.phValue}
+                      value={phInput}
                       onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) setSoilConfig(prev => ({ ...prev, phValue: val }));
+                        const raw = e.target.value;
+                        setPhInput(raw);
+                        const val = parseFloat(raw);
+                        if (raw.trim() !== '' && !isNaN(val)) {
+                          const clamped = Math.min(14, Math.max(0, val));
+                          setSoilConfig(prev => ({ ...prev, phValue: clamped }));
+                        }
                       }}
+                      onBlur={() => setPhInput(String(soilConfig.phValue))}
                       className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
                     />
                   </label>
@@ -803,11 +899,17 @@ export default function KisanLandSetup() {
                       min="0"
                       max="5"
                       step="0.01"
-                      value={soilConfig.organicCarbonPct ?? 0.72}
+                      value={ocInput}
                       onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) setSoilConfig(prev => ({ ...prev, organicCarbonPct: val }));
+                        const raw = e.target.value;
+                        setOcInput(raw);
+                        const val = parseFloat(raw);
+                        if (raw.trim() !== '' && !isNaN(val)) {
+                          const clamped = Math.min(10, Math.max(0, val));
+                          setSoilConfig(prev => ({ ...prev, organicCarbonPct: clamped }));
+                        }
                       }}
+                      onBlur={() => setOcInput(String(soilConfig.organicCarbonPct ?? 0.72))}
                       className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
                     />
                   </label>
@@ -820,11 +922,17 @@ export default function KisanLandSetup() {
                       min="0"
                       max="10"
                       step="0.01"
-                      value={soilConfig.electricalConductivity ?? 0.35}
+                      value={ecInput}
                       onChange={(e) => {
-                        const val = parseFloat(e.target.value);
-                        if (!isNaN(val)) setSoilConfig(prev => ({ ...prev, electricalConductivity: val }));
+                        const raw = e.target.value;
+                        setEcInput(raw);
+                        const val = parseFloat(raw);
+                        if (raw.trim() !== '' && !isNaN(val)) {
+                          const clamped = Math.min(20, Math.max(0, val));
+                          setSoilConfig(prev => ({ ...prev, electricalConductivity: clamped }));
+                        }
                       }}
+                      onBlur={() => setEcInput(String(soilConfig.electricalConductivity ?? 0.35))}
                       className="h-10 px-3 rounded-xl bg-surface-container-low border border-outline-variant/40 text-on-surface font-medium focus:outline-none focus:ring-2 focus:ring-primary/40"
                     />
                   </label>
