@@ -147,6 +147,8 @@ export default function KisanLandSetup() {
     stopSpeech,
     isPlayingAudio,
     networkMode,
+    user,
+    syncProfileToCloud,
   } = useApp();
 
   const t = translations[language];
@@ -333,17 +335,21 @@ export default function KisanLandSetup() {
     }
   };
 
-  const handleSaveAndNext = () => {
+  const handleSaveAndNext = async () => {
     setIsSaving(true);
     const saveNotice = language === 'hi'
       ? 'खेत विवरण सहेज लिया गया। फसल सलाह लोड हो रही है...'
       : 'Farm profile saved! Loading tailored crop recommendations...';
     playSpeech(saveNotice);
 
+    if (user) {
+      await syncProfileToCloud().catch(() => false);
+    }
+
     setTimeout(() => {
       setIsSaving(false);
       setActiveKisanTab('crop-advisory');
-    }, 600);
+    }, 450);
   };
 
   const isInstructionsPlaying = isPlayingAudio || SpeechHandler.isCurrentlySpeaking();

@@ -1,0 +1,134 @@
+-- Mausam Vaani (Akash-Vaani) Supabase Schema
+-- Run this SQL in your Supabase project's SQL Editor to enable
+-- user/farm profile persistence and Copilot/Voice chat history sync.
+
+create extension if not exists pgcrypto;
+
+-- 1. User Profiles & Preferences
+create table if not exists public.user_profiles (
+  id uuid primary key references auth.users(id) on delete cascade,
+  email text,
+  full_name text,
+  preferred_language text not null default 'hi' check (preferred_language in ('hi', 'en')),
+  network_mode text not null default 'normal' check (network_mode in ('normal', 'degraded')),
+  speech_rate numeric(3, 2) not null default 1.00,
+  location jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+
+alter table public.user_profiles enable row level security;
+
+drop policy if exists "Users can view own profile" on public.user_profiles;
+create policy "Users can view own profile"
+  on public.user_profiles for select
+  using (auth.uid() = id);
+
+drop policy if exists "Users can insert own profile" on public.user_profiles;
+create policy "Users can insert own profile"
+  on public.user_profiles for insert
+  with check (auth.uid() = id);
+
+drop policy if exists "Users can update own profile" on public.user_profiles;
+create policy "Users can update own profile"
+  on public.user_profiles for update
+  using (auth.uid() = id)
+  with check (auth.uid() = id);
+
+-- 2. Farm / Soil Profiles (1 primary farm profile per user by default)
+create table if not exists public.farm_profiles (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  farm_name text not null default 'Primary Farm',
+  soil_config jsonb not null,
+  location jsonb,
+  is_primary boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint farm_profiles_user_primary_unique unique (user_id, is_primary)
+);
+
+alter table public.farm_profiles enable row level security;
+
+drop policy if exists "Users can view own farm profiles" on public.farm_profiles;
+create policy "Users can view own farm profiles"
+  on public.farm_profiles for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own farm profiles" on public.farm_profiles;
+create policy "Users can insert own farm profiles"
+  on public.farm_profiles for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update own farm profiles" on public.farm_profiles;
+create policy "Users can update own farm profiles"
+  on public.farm_profiles for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own farm profiles" on public.farm_profiles;
+create policy "Users can delete own farm profiles"
+  on public.farm_profiles for delete
+  using (auth.uid() = user_id);
+
+-- 3. Copilot & Voice Chat History
+create table if not exists public.chat_messages (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  client_id text not null,
+  channel text not null check (channel in ('copilot', 'voice')),
+  session_id text not null default 'default',
+  sender text not null check (sender in ('user', 'assistant')),
+  content text not null,
+  content_hi text,
+  metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  constraint chat_messages_user_client_unique unique (user_id, channel, client_id)
+);
+
+create index if not exists idx_chat_messages_user_channel_created
+  on public.chat_messages (user_id, channel, created_at asc);
+
+alter table public.chat_messages enable row level security;
+
+drop policy if exists "Users can view own chat messages" on public.chat_messages;
+create policy "Users can view own chat messages"
+  on public.chat_messages for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own chat messages" on public.chat_messages;
+create policy "Users can insert own chat messages"
+  on public.chat_messages for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update own chat messages" on public.chat_messages;
+create policy "Users can update own chat messages"
+  on public.chat_messages for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own chat messages" on public.chat_messages;
+create policy "Users can delete own chat messages"
+  on public.chat_messages for delete
+  using (auth.uid() = user_id);
+
+-- 4. Updated-at trigger helper
+create or replace function public.set_updated_at()
+returns trigger
+language plpgsql
+as $$
+begin
+  new.updated_at = now();
+  return new;
+end;
+$$;
+
+drop trigger if exists trg_user_profiles_updated_at on public.user_profiles;
+create trigger trg_user_profiles_updated_at
+  before update on public.user_profiles
+  for each row execute function public.set_updated_at();
+
+drop trigger if exists trg_farm_profiles_updated_at on public.farm_profiles;
+create trigger trg_farm_profiles_updated_at
+  before update on public.farm_profiles
+  for each row execute function public.set_updated_at();

@@ -8,12 +8,14 @@ interface MobileNavDrawerProps {
   isOpen: boolean;
   onClose: () => void;
   onOpenLocationModal: () => void;
+  onOpenAuthModal?: () => void;
 }
 
 export default function MobileNavDrawer({
   isOpen,
   onClose,
   onOpenLocationModal,
+  onOpenAuthModal,
 }: MobileNavDrawerProps) {
   const {
     mode,
@@ -30,6 +32,8 @@ export default function MobileNavDrawer({
     setActiveExplorerTab,
     weather,
     alerts,
+    user,
+    syncStatus,
   } = useApp();
 
   const t = translations[language];
@@ -386,6 +390,30 @@ export default function MobileNavDrawer({
                   {networkMode === 'degraded' ? 'signal_cellular_alt_1_bar' : 'network_check'}
                 </span>
                 <span>{networkMode === 'degraded' ? '2G Mode' : '4G/5G Live'}</span>
+              </button>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-on-surface">
+                {language === 'hi' ? 'खाता व सिंक (Cloud)' : 'Account & Sync'}
+              </span>
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenAuthModal?.();
+                }}
+                className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-bold flex items-center gap-1 cursor-pointer"
+                type="button"
+              >
+                <span className="material-symbols-outlined text-[1rem]">
+                  {user && syncStatus === 'synced' ? 'cloud_done' : 'account_circle'}
+                </span>
+                <span>
+                  {user
+                    ? user.email?.split('@')[0]
+                    : language === 'hi'
+                    ? 'साइन इन'
+                    : 'Sign In'}
+                </span>
               </button>
             </div>
           </div>

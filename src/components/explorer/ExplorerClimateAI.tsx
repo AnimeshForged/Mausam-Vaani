@@ -1,11 +1,19 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { askClimateCopilot, askClimateCopilotWithAudio } from '@/lib/aiCopilotService';
 import { ChatMessage } from '@/types';
 import { SpeechHandler, detectQueryLanguage } from '@/lib/speechService';
+import {
+  clearLocalCopilotHistory,
+  clearRemoteCopilotHistory,
+  fetchRemoteCopilotHistory,
+  loadLocalCopilotHistory,
+  saveLocalCopilotHistory,
+  upsertRemoteCopilotMessages,
+} from '@/lib/persistenceService';
 
 export default function ExplorerClimateAI() {
   const {
@@ -16,6 +24,7 @@ export default function ExplorerClimateAI() {
     stopSpeech,
     isPlayingAudio,
     networkMode,
+    user,
   } = useApp();
 
   const t = translations[language];
@@ -25,10 +34,10 @@ export default function ExplorerClimateAI() {
   const [isListening, setIsListening] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
-  const createInitialMessage = (): ChatMessage => {
+  const createInitialMessage = useCallback((): ChatMessage => {
     const stationCode = `Station ${(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042`;
     return {
-      id: `msg-${Date.now()}`,
+      id: `init-${stationCode}`,
       sender: 'assistant',
       timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
       text: `Climate AI copilot is initialized with live ECMWF IFS and IMD Doppler boundary data for ${location?.name || 'your region'}. How can I assist with your meteorological research, weather analysis, or field planning?`,
@@ -37,10 +46,74 @@ export default function ExplorerClimateAI() {
       modelBadge: `ECMWF-IFS v48r1 • IMD Doppler ${stationCode}`,
       sources: [`IMD Doppler Radar ${stationCode}`, 'Copernicus CDS ERA5 Boundary Layer'],
     };
-  };
+  }, [location?.name, location?.nameHi]);
 
-  const clearSession = () => {
-    setMessages([createInitialMessage()]);
+  const [messages, setMessages] = useState<ChatMessage[]>(() => [createInitialMessage()]);
+  const hasHydratedHistory = useRef(false);
+  const [historySyncedToCloud, setHistorySyncedToCloud] = useState(false);
+
+  // Hydrate persisted Copilot history from localStorage (and Supabase when signed in)
+  useEffect(() => {
+    let active = true;
+    const localMsgs = loadLocalCopilotHistory(user?.id);
+    if (localMsgs.length > 0) {
+      setMessages(localMsgs);
+    }
+    hasHydratedHistory.current = true;
+
+    if (!user?.id || networkMode === 'degraded') {
+      setHistorySyncedToCloud(false);
+      return;
+    }
+
+    fetchRemoteCopilotHistory(user.id).then((remoteMsgs) => {
+      if (!active || !remoteMsgs) return;
+      if (remoteMsgs.length > 0) {
+        const mergedMap = new Map<string, ChatMessage>();
+        for (const m of remoteMsgs) mergedMap.set(m.id, m);
+        for (const m of localMsgs) {
+          if (!m.id.startsWith('init-') && !mergedMap.has(m.id)) {
+            mergedMap.set(m.id, m);
+          }
+        }
+        const merged = Array.from(mergedMap.values());
+        setMessages(merged);
+        saveLocalCopilotHistory(merged, user.id);
+
+        const missingInRemote = localMsgs.filter(
+          (m) => !m.id.startsWith('init-') && !remoteMsgs.some((r) => r.id === m.id)
+        );
+        if (missingInRemote.length > 0) {
+          upsertRemoteCopilotMessages(user.id, missingInRemote);
+        }
+      } else if (localMsgs.some((m) => !m.id.startsWith('init-'))) {
+        upsertRemoteCopilotMessages(
+          user.id,
+          localMsgs.filter((m) => !m.id.startsWith('init-'))
+        );
+      }
+      setHistorySyncedToCloud(true);
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, networkMode]);
+
+  // Persist messages locally whenever conversation updates
+  useEffect(() => {
+    if (!hasHydratedHistory.current) return;
+    saveLocalCopilotHistory(messages, user?.id);
+  }, [messages, user?.id]);
+
+  const clearSession = async () => {
+    clearLocalCopilotHistory(user?.id);
+    if (user?.id && networkMode !== 'degraded') {
+      await clearRemoteCopilotHistory(user.id);
+    }
+    const fresh = [createInitialMessage()];
+    setMessages(fresh);
+    saveLocalCopilotHistory(fresh, user?.id);
   };
 
   const exportTranscript = () => {
@@ -55,8 +128,6 @@ export default function ExplorerClimateAI() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   };
-
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [createInitialMessage()]);
 
   const handleSend = async (queryText?: string) => {
     const q = (queryText || inputQuery).trim();
@@ -82,6 +153,11 @@ export default function ExplorerClimateAI() {
         language
       );
       setMessages(prev => [...prev, resp]);
+      if (user?.id && networkMode !== 'degraded') {
+        upsertRemoteCopilotMessages(user.id, [userMsg, resp]).then((ok) => {
+          if (ok) setHistorySyncedToCloud(true);
+        });
+      }
     } finally {
       setIsLoading(false);
     }
@@ -133,6 +209,11 @@ export default function ExplorerClimateAI() {
               text: userSpokenText,
             };
             setMessages(prev => [...prev, userMsg, voiceResult.message]);
+            if (user?.id) {
+              upsertRemoteCopilotMessages(user.id, [userMsg, voiceResult.message]).then((ok) => {
+                if (ok) setHistorySyncedToCloud(true);
+              });
+            }
             setInputQuery('');
 
             const hasDevanagari = /[\u0900-\u097F]/.test(userSpokenText);
@@ -241,8 +322,17 @@ export default function ExplorerClimateAI() {
                   <span className="material-symbols-outlined text-[0.875rem]">restart_alt</span>
                   <span>Reset</span>
                 </button>
-                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold">
-                  Session #AV-924
+                <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center gap-1">
+                  <span className="material-symbols-outlined text-[0.85rem]">
+                    {user ? (historySyncedToCloud ? 'cloud_done' : 'cloud_upload') : 'save'}
+                  </span>
+                  <span>
+                    {user
+                      ? historySyncedToCloud
+                        ? 'Cloud Synced'
+                        : 'Saved'
+                      : 'Saved Locally'}
+                  </span>
                 </span>
               </div>
             </div>

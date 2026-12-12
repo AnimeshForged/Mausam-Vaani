@@ -1,10 +1,21 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { SpeechHandler, detectQueryLanguage } from '@/lib/speechService';
 import { askClimateCopilot, askClimateCopilotWithAudio } from '@/lib/aiCopilotService';
+import { VoiceHistoryEntry, VoiceSolution } from '@/types';
+import {
+  clearLocalVoiceHistory,
+  clearRemoteVoiceHistory,
+  fetchRemoteVoiceHistory,
+  loadLocalVoiceHistory,
+  loadLocalVoiceState,
+  saveLocalVoiceHistory,
+  saveLocalVoiceState,
+  upsertRemoteVoiceEntry,
+} from '@/lib/persistenceService';
 
 function getDynamicWindow() {
   const d = new Date();
@@ -29,6 +40,7 @@ export default function KisanVoiceAssistant() {
     speechRate,
     setSpeechRate,
     networkMode,
+    user,
   } = useApp();
 
   const t = translations[language];
@@ -43,7 +55,7 @@ export default function KisanVoiceAssistant() {
   const [timerSeconds, setTimerSeconds] = useState(6);
   const [isProcessing, setIsProcessing] = useState(false);
 
-  const [solution, setSolution] = useState(() => {
+  const [solution, setSolution] = useState<VoiceSolution>(() => {
     const dyn = getDynamicWindow();
     return {
       titleHi: 'कल सुबह छिड़काव बिल्कुल न करें!',
@@ -57,14 +69,117 @@ export default function KisanVoiceAssistant() {
     };
   });
 
+  const [voiceHistory, setVoiceHistory] = useState<VoiceHistoryEntry[]>([]);
+  const hasHydratedVoice = useRef(false);
+  const [hasCustomQuery, setHasCustomQuery] = useState(false);
+
+  const recordVoiceHistory = useCallback(
+    (queryText: string, qLang: 'hi' | 'en', nextSolution: VoiceSolution) => {
+      const cleanQ = queryText.trim();
+      if (!cleanQ) return;
+      const now = new Date();
+      const entry: VoiceHistoryEntry = {
+        id: `voice-${now.getTime()}`,
+        query: cleanQ,
+        queryLanguage: qLang,
+        timestamp: now.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        createdAt: now.toISOString(),
+        locationName: location.district || location.name,
+        solution: nextSolution,
+      };
+      setHasCustomQuery(true);
+      setVoiceHistory((prev) => {
+        const next = [entry, ...prev].slice(0, 40);
+        saveLocalVoiceHistory(next, user?.id);
+        return next;
+      });
+      if (user?.id && networkMode !== 'degraded') {
+        upsertRemoteVoiceEntry(user.id, entry);
+      }
+    },
+    [location.district, location.name, networkMode, user?.id]
+  );
+
+  // Hydrate persisted voice state and history on mount or user change
   useEffect(() => {
+    let active = true;
+    const savedState = loadLocalVoiceState(user?.id);
+    if (savedState) {
+      setTranscript(savedState.transcript);
+      setQueryLanguage(savedState.queryLanguage);
+      setSolution(savedState.solution);
+      setHasCustomQuery(true);
+    }
+
+    const localEntries = loadLocalVoiceHistory(user?.id);
+    if (localEntries.length > 0) {
+      setVoiceHistory(localEntries);
+    }
+    hasHydratedVoice.current = true;
+
+    if (!user?.id || networkMode === 'degraded') return;
+
+    fetchRemoteVoiceHistory(user.id).then((remoteEntries) => {
+      if (!active || !remoteEntries) return;
+      if (remoteEntries.length > 0) {
+        const mergedMap = new Map<string, VoiceHistoryEntry>();
+        for (const item of remoteEntries) mergedMap.set(item.id, item);
+        for (const item of localEntries) {
+          if (!mergedMap.has(item.id)) mergedMap.set(item.id, item);
+        }
+        const merged = Array.from(mergedMap.values()).sort(
+          (a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt)
+        );
+        setVoiceHistory(merged);
+        saveLocalVoiceHistory(merged, user.id);
+
+        if (!savedState && merged[0]) {
+          setTranscript(merged[0].query);
+          setQueryLanguage(merged[0].queryLanguage);
+          setSolution(merged[0].solution);
+          setHasCustomQuery(true);
+        }
+
+        const missingRemote = localEntries.filter((l) => !remoteEntries.some((r) => r.id === l.id));
+        for (const item of missingRemote) {
+          upsertRemoteVoiceEntry(user.id, item);
+        }
+      } else if (localEntries.length > 0) {
+        for (const item of localEntries) {
+          upsertRemoteVoiceEntry(user.id, item);
+        }
+      }
+    });
+
+    return () => {
+      active = false;
+    };
+  }, [user?.id, networkMode]);
+
+  // Persist active transcript & solution across reloads
+  useEffect(() => {
+    if (!hasHydratedVoice.current) return;
+    if (!hasCustomQuery) return;
+    saveLocalVoiceState(
+      {
+        transcript,
+        queryLanguage,
+        solution,
+        updatedAt: new Date().toISOString(),
+      },
+      user?.id
+    );
+  }, [transcript, queryLanguage, solution, hasCustomQuery, user?.id]);
+
+  useEffect(() => {
+    if (hasCustomQuery) return;
     setQueryLanguage(language);
     setTranscript(
       language === 'hi'
         ? 'क्या कल सुबह सोयाबीन में कीटनाशक का छिड़काव कर सकते हैं?'
         : 'Can we spray pesticide on crops tomorrow morning?'
     );
-  }, [language]);
+  }, [language, hasCustomQuery]);
 
   useEffect(() => {
     let interval: any;
@@ -141,10 +256,11 @@ export default function KisanVoiceAssistant() {
             }
 
             const isHi = detected === 'hi';
+            let nextSolution: VoiceSolution;
 
             if (voiceResult.message.verdictCallout) {
               const dynWindow = getDynamicWindow();
-              setSolution({
+              nextSolution = {
                 titleHi: voiceResult.message.verdictCallout.titleHi || (isHi ? voiceResult.message.verdictCallout.title : '') || 'मौसम व कृषि सलाह',
                 titleEn: voiceResult.message.verdictCallout.titleEn || (!isHi ? voiceResult.message.verdictCallout.title : '') || 'Weather & Crop Advisory',
                 descriptionHi: voiceResult.message.verdictCallout.descriptionHi || voiceResult.message.textHi || (isHi ? voiceResult.message.text : '') || 'मौसम स्थिति अनुसार खेत में कार्य करें।',
@@ -153,16 +269,22 @@ export default function KisanVoiceAssistant() {
                 bestWindowEn: dynWindow.bestWindowEn,
                 bestWindowDetailHi: voiceResult.message.verdictCallout.descriptionHi || voiceResult.message.verdictCallout.description,
                 bestWindowDetailEn: voiceResult.message.verdictCallout.descriptionEn || voiceResult.message.verdictCallout.description,
-              });
+              };
             } else {
-              setSolution((prev) => ({
-                ...prev,
-                titleHi: isHi ? 'मौसम व कृषि सलाह' : prev.titleHi,
-                titleEn: !isHi ? 'Weather & Crop Advisory' : prev.titleEn,
-                descriptionHi: isHi ? (voiceResult.message.textHi || voiceResult.message.text) : prev.descriptionHi,
-                descriptionEn: !isHi ? voiceResult.message.text : prev.descriptionEn,
-              }));
+              nextSolution = {
+                ...solution,
+                titleHi: isHi ? 'मौसम व कृषि सलाह' : solution.titleHi,
+                titleEn: !isHi ? 'Weather & Crop Advisory' : solution.titleEn,
+                descriptionHi: isHi ? (voiceResult.message.textHi || voiceResult.message.text) : solution.descriptionHi,
+                descriptionEn: !isHi ? voiceResult.message.text : solution.descriptionEn,
+              };
             }
+            setSolution(nextSolution);
+            recordVoiceHistory(
+              voiceResult.transcription?.trim() || (isHi ? 'आवाज़ प्रश्न' : 'Voice Query'),
+              detected,
+              nextSolution
+            );
 
             const hindiSpeech =
               voiceResult.message.textHi ||
@@ -249,10 +371,11 @@ export default function KisanVoiceAssistant() {
       const isHi = language === 'en' ? isDevanagari : true;
       const isEn = !isHi;
       setQueryLanguage(isHi ? 'hi' : 'en');
+      let nextSolution: VoiceSolution;
 
       if (resp.verdictCallout) {
         const dynWindow = getDynamicWindow();
-        setSolution({
+        nextSolution = {
           titleHi: resp.verdictCallout.titleHi || (isHi ? resp.verdictCallout.title : '') || 'कृषि मौसम परामर्श',
           titleEn: resp.verdictCallout.titleEn || (isEn ? resp.verdictCallout.title : '') || 'Agronomic Advisory',
           descriptionHi: resp.verdictCallout.descriptionHi || resp.textHi || (isHi ? resp.text : '') || 'मौसम स्थिति अनुसार खेत में कार्य करें।',
@@ -261,16 +384,18 @@ export default function KisanVoiceAssistant() {
           bestWindowEn: dynWindow.bestWindowEn,
           bestWindowDetailHi: resp.verdictCallout.descriptionHi || resp.verdictCallout.description,
           bestWindowDetailEn: resp.verdictCallout.descriptionEn || resp.verdictCallout.description,
-        });
+        };
       } else {
-        setSolution((prev) => ({
-          ...prev,
-          titleHi: isHi ? 'मौसम व कृषि सलाह' : prev.titleHi,
-          titleEn: isEn ? 'Weather & Crop Advisory' : prev.titleEn,
-          descriptionHi: isHi ? (resp.textHi || resp.text) : prev.descriptionHi,
-          descriptionEn: isEn ? resp.text : prev.descriptionEn,
-        }));
+        nextSolution = {
+          ...solution,
+          titleHi: isHi ? 'मौसम व कृषि सलाह' : solution.titleHi,
+          titleEn: isEn ? 'Weather & Crop Advisory' : solution.titleEn,
+          descriptionHi: isHi ? (resp.textHi || resp.text) : solution.descriptionHi,
+          descriptionEn: isEn ? resp.text : solution.descriptionEn,
+        };
       }
+      setSolution(nextSolution);
+      recordVoiceHistory(q, isHi ? 'hi' : 'en', nextSolution);
 
       const hindiSpeech =
         resp.textHi ||
@@ -650,6 +775,92 @@ export default function KisanVoiceAssistant() {
                 <span>{language === 'hi' ? 'सलाह WhatsApp पर साझा करें' : 'Share Solution on WhatsApp'}</span>
               </button>
             </div>
+          </div>
+
+          <div className="overflow-hidden rounded-3xl bg-surface-container-lowest p-space-md md:p-space-lg shadow-sm border border-surface-container-high">
+            <div className="flex items-center justify-between gap-2 mb-space-sm">
+              <div className="flex items-center gap-1.5">
+                <span className="material-symbols-outlined text-primary text-[1.2rem]">history</span>
+                <span className="font-label-md text-xs font-bold text-on-surface uppercase tracking-wide">
+                  {language === 'hi' ? 'सहेजा गया आवाज़ इतिहास' : 'Saved Voice History'}
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-[0.65rem] font-bold">
+                  {voiceHistory.length}
+                </span>
+              </div>
+              {voiceHistory.length > 0 && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    clearLocalVoiceHistory(user?.id);
+                    if (user?.id && networkMode !== 'degraded') {
+                      await clearRemoteVoiceHistory(user.id);
+                    }
+                    setVoiceHistory([]);
+                    setHasCustomQuery(false);
+                  }}
+                  className="text-[0.7rem] font-bold text-secondary hover:underline cursor-pointer"
+                >
+                  {language === 'hi' ? 'इतिहास साफ़ करें' : 'Clear History'}
+                </button>
+              )}
+            </div>
+
+            {voiceHistory.length === 0 ? (
+              <p className="text-xs text-on-surface-variant">
+                {language === 'hi'
+                  ? 'आपके द्वारा पूछे गए प्रश्न और कृषि सलाह यहाँ स्वतः सहेजे जाएंगे (पेज रीलोड के बाद भी सुरक्षित)।'
+                  : 'Your spoken queries and agronomic verdicts will be saved here automatically across reloads.'}
+              </p>
+            ) : (
+              <div className="flex flex-col gap-2 max-h-64 overflow-y-auto pr-1">
+                {voiceHistory.map((item) => (
+                  <div
+                    key={item.id}
+                    className="rounded-2xl bg-surface-container-low p-3 border border-outline-variant/30 flex flex-col gap-1.5"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[0.68rem] text-outline">
+                      <span className="font-bold text-primary truncate">{item.locationName}</span>
+                      <span>{item.timestamp}</span>
+                    </div>
+                    <p className="text-xs font-bold text-on-surface line-clamp-2">
+                      “{item.query}”
+                    </p>
+                    <p className="text-[0.72rem] text-on-surface-variant line-clamp-2">
+                      {item.queryLanguage === 'en' ? item.solution.titleEn : item.solution.titleHi}
+                    </p>
+                    <div className="flex items-center gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTranscript(item.query);
+                          setQueryLanguage(item.queryLanguage);
+                          setSolution(item.solution);
+                          setHasCustomQuery(true);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-primary text-[0.7rem] font-bold cursor-pointer border border-outline-variant/30"
+                      >
+                        {language === 'hi' ? 'खोलें' : 'Load'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const isHi = item.queryLanguage === 'hi';
+                          const textToSpeak = isHi
+                            ? `${item.solution.titleHi}। ${item.solution.descriptionHi}`
+                            : `${item.solution.titleEn}. ${item.solution.descriptionEn}`;
+                          playSpeech(textToSpeak, isHi ? 'hi-IN' : 'en-IN', speechRate);
+                        }}
+                        className="px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-[0.7rem] font-bold flex items-center gap-1 cursor-pointer"
+                      >
+                        <span className="material-symbols-outlined text-[0.9rem]">volume_up</span>
+                        <span>{language === 'hi' ? 'सुनें' : 'Listen'}</span>
+                      </button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         </section>
       </div>

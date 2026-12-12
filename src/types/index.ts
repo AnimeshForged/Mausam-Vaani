@@ -282,3 +282,26 @@ export interface ChatMessage {
     descriptionHi?: string;
   };
 }
+
+export type SyncStatus = 'idle' | 'syncing' | 'synced' | 'local-only' | 'error';
+
+export interface VoiceSolution {
+  titleHi: string;
+  titleEn: string;
+  descriptionHi: string;
+  descriptionEn: string;
+  bestWindowHi: string;
+  bestWindowEn: string;
+  bestWindowDetailHi: string;
+  bestWindowDetailEn: string;
+}
+
+export interface VoiceHistoryEntry {
+  id: string;
+  query: string;
+  queryLanguage: 'hi' | 'en';
+  timestamp: string;
+  createdAt: string;
+  locationName: string;
+  solution: VoiceSolution;
+}

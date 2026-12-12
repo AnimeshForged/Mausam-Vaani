@@ -1,11 +1,19 @@
 'use client';
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
-import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
+import type { User } from '@supabase/supabase-js';
+import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, SyncStatus, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
 import { DEFAULT_LOCATION, fetchWeatherData, getFallbackWeatherData } from '@/lib/weatherService';
 import { fetchLiveCapAlerts, getAlertsForLocation } from '@/lib/alertService';
 import { getCropRecommendations, MOCK_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { SpeechHandler } from '@/lib/speechService';
+import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
+import {
+  fetchRemoteUserFarmProfile,
+  getLocalProfileMeta,
+  syncRemoteUserFarmProfile,
+  touchLocalProfileMeta,
+} from '@/lib/persistenceService';
 
 export type KisanTab = 'home' | 'land' | 'crop-advisory' | 'alerts' | 'voice';
 export type ExplorerTab = 'current-weather' | 'trends' | 'alerts-center' | 'journey' | 'work-safety' | 'climate-ai';
@@ -40,6 +48,16 @@ interface AppContextType {
   setSpeechRate: (rate: number) => void;
   playSpeech: (text: string, lang?: 'hi-IN' | 'en-IN', rate?: number) => void;
   stopSpeech: () => void;
+  user: User | null;
+  authLoading: boolean;
+  syncStatus: SyncStatus;
+  lastSyncedAt: string | null;
+  syncError: string | null;
+  isSupabaseEnabled: boolean;
+  signInWithEmail: (email: string, password: string) => Promise<{ ok: boolean; error?: string }>;
+  signUpWithEmail: (email: string, password: string, fullName?: string) => Promise<{ ok: boolean; error?: string; needsConfirmation?: boolean }>;
+  signOut: () => Promise<void>;
+  syncProfileToCloud: () => Promise<boolean>;
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined);
@@ -116,8 +134,29 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     localAdvisoryCount: 0,
   });
   const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>(MOCK_RECOMMENDATIONS.black);
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured());
+  const [syncStatus, setSyncStatus] = useState<SyncStatus>(isSupabaseConfigured() ? 'local-only' : 'local-only');
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const hasHydrated = useRef(false);
+  const isApplyingRemote = useRef(false);
+  const latestProfileRef = useRef({
+    language,
+    location,
+    networkMode,
+    speechRate,
+    soilConfig,
+  });
+
+  latestProfileRef.current = {
+    language,
+    location,
+    networkMode,
+    speechRate,
+    soilConfig,
+  };
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -176,6 +215,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!hasHydrated.current || typeof window === 'undefined') return;
     try {
       localStorage.setItem('mausam_language', language);
+      if (!isApplyingRemote.current) touchLocalProfileMeta();
     } catch (e) {
       console.warn('Failed to persist language:', e);
     }
@@ -185,6 +225,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!hasHydrated.current || typeof window === 'undefined') return;
     try {
       localStorage.setItem('mausam_location', JSON.stringify(location));
+      if (!isApplyingRemote.current) touchLocalProfileMeta();
     } catch (e) {
       console.warn('Failed to persist location:', e);
     }
@@ -194,6 +235,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!hasHydrated.current || typeof window === 'undefined') return;
     try {
       localStorage.setItem('mausam_network_mode', networkMode);
+      if (!isApplyingRemote.current) touchLocalProfileMeta();
     } catch (e) {
       console.warn('Failed to persist networkMode:', e);
     }
@@ -203,11 +245,13 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!hasHydrated.current || typeof window === 'undefined') return;
     try {
       localStorage.setItem('mausam_soil_config', JSON.stringify(soilConfig));
+      if (!isApplyingRemote.current) touchLocalProfileMeta();
     } catch (e) {
       console.warn('Failed to persist soilConfig, retrying without photoUrl:', e);
       try {
         const { photoUrl: _omitPhoto, ...withoutPhoto } = soilConfig;
         localStorage.setItem('mausam_soil_config', JSON.stringify(withoutPhoto));
+        if (!isApplyingRemote.current) touchLocalProfileMeta();
       } catch (innerErr) {
         console.warn('Failed to persist soilConfig fallback:', innerErr);
       }
@@ -218,10 +262,212 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!hasHydrated.current || typeof window === 'undefined') return;
     try {
       localStorage.setItem('mausam_speech_rate', speechRate.toString());
+      if (!isApplyingRemote.current) touchLocalProfileMeta();
     } catch (e) {
       console.warn('Failed to persist speechRate:', e);
     }
   }, [speechRate]);
+
+  const hydrateFromSupabase = useCallback(async (authUser: User) => {
+    setSyncStatus('syncing');
+    setSyncError(null);
+    const { profile, reachable, error } = await fetchRemoteUserFarmProfile(authUser.id);
+
+    if (!reachable) {
+      setSyncStatus('local-only');
+      setSyncError(error || 'Cloud sync offline; using local storage.');
+      return;
+    }
+
+    const localMeta = getLocalProfileMeta();
+    const remoteUpdatedMs = profile?.updatedAt ? Date.parse(profile.updatedAt) : 0;
+    const localUpdatedMs = localMeta?.updatedAt ? Date.parse(localMeta.updatedAt) : 0;
+
+    if (profile && (!localUpdatedMs || remoteUpdatedMs >= localUpdatedMs)) {
+      isApplyingRemote.current = true;
+      try {
+        if (profile.language) setLanguage(profile.language);
+        if (profile.location) setLocation(profile.location);
+        if (profile.networkMode) setNetworkMode(profile.networkMode);
+        if (typeof profile.speechRate === 'number' && [0.8, 1.0, 1.2].includes(profile.speechRate)) {
+          setSpeechRateState(profile.speechRate);
+        }
+        if (profile.soilConfig) {
+          const matchedPreset = STANDARD_SOIL_TYPES.find(s => s.id === profile.soilConfig?.soilType) || STANDARD_SOIL_TYPES[0];
+          setSoilConfig(prev => ({
+            ...prev,
+            nitrogenStatus: matchedPreset.nitrogenStatus,
+            phosphorusStatus: matchedPreset.phosphorusStatus,
+            potassiumStatus: matchedPreset.potassiumStatus,
+            organicCarbonPct: matchedPreset.organicCarbonPct,
+            electricalConductivity: matchedPreset.electricalConductivity,
+            micronutrientSummary: matchedPreset.micronutrientSummary,
+            ...profile.soilConfig,
+          }));
+        }
+      } finally {
+        setTimeout(() => {
+          isApplyingRemote.current = false;
+        }, 0);
+      }
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+      return;
+    }
+
+    const current = latestProfileRef.current;
+    const pushRes = await syncRemoteUserFarmProfile(authUser.id, authUser.email, {
+      ...current,
+      fullName: (authUser.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
+    });
+    if (pushRes.ok) {
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+      setSyncError(null);
+    } else {
+      setSyncStatus('error');
+      setSyncError(pushRes.error || 'Failed to push profile to Supabase');
+    }
+  }, []);
+
+  useEffect(() => {
+    const client = getSupabaseClient();
+    if (!client) {
+      setAuthLoading(false);
+      setSyncStatus('local-only');
+      return;
+    }
+
+    let mounted = true;
+    client.auth
+      .getSession()
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error) {
+          setSyncError(error.message);
+        }
+        const sessionUser = data?.session?.user ?? null;
+        setUser(sessionUser);
+        setAuthLoading(false);
+        if (sessionUser) {
+          hydrateFromSupabase(sessionUser);
+        } else {
+          setSyncStatus('local-only');
+        }
+      })
+      .catch(() => {
+        if (!mounted) return;
+        setAuthLoading(false);
+        setSyncStatus('local-only');
+      });
+
+    const { data: authSub } = client.auth.onAuthStateChange((_event, session) => {
+      if (!mounted) return;
+      const nextUser = session?.user ?? null;
+      setUser(nextUser);
+      if (nextUser) {
+        hydrateFromSupabase(nextUser);
+      } else {
+        setSyncStatus('local-only');
+        setLastSyncedAt(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      authSub.subscription.unsubscribe();
+    };
+  }, [hydrateFromSupabase]);
+
+  const syncProfileToCloud = useCallback(async (): Promise<boolean> => {
+    if (!user) return false;
+    setSyncStatus('syncing');
+    setSyncError(null);
+    const localMeta = getLocalProfileMeta();
+    const res = await syncRemoteUserFarmProfile(user.id, user.email, {
+      ...latestProfileRef.current,
+      fullName: (user.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
+    });
+    if (res.ok) {
+      setSyncStatus('synced');
+      setLastSyncedAt(new Date().toISOString());
+      return true;
+    }
+    setSyncStatus('error');
+    setSyncError(res.error || 'Sync failed');
+    return false;
+  }, [user]);
+
+  useEffect(() => {
+    if (!hasHydrated.current || !user || isApplyingRemote.current || networkMode === 'degraded') return;
+
+    const timer = setTimeout(() => {
+      syncProfileToCloud();
+    }, 900);
+
+    return () => clearTimeout(timer);
+  }, [user, language, location, networkMode, speechRate, soilConfig, syncProfileToCloud]);
+
+  const signInWithEmail = useCallback(async (email: string, password: string) => {
+    const client = getSupabaseClient();
+    if (!client) {
+      return { ok: false, error: 'Supabase is not configured in environment.' };
+    }
+    try {
+      const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
+      if (error) return { ok: false, error: error.message };
+      if (data.user) {
+        setUser(data.user);
+      }
+      return { ok: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Unable to reach Supabase Auth.' };
+    }
+  }, []);
+
+  const signUpWithEmail = useCallback(async (email: string, password: string, fullName?: string) => {
+    const client = getSupabaseClient();
+    if (!client) {
+      return { ok: false, error: 'Supabase is not configured in environment.' };
+    }
+    try {
+      if (fullName?.trim()) {
+        touchLocalProfileMeta(fullName.trim());
+      }
+      const { data, error } = await client.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          data: {
+            full_name: fullName?.trim() || undefined,
+          },
+        },
+      });
+      if (error) return { ok: false, error: error.message };
+      if (data.user && data.session) {
+        setUser(data.user);
+        return { ok: true, needsConfirmation: false };
+      }
+      return { ok: true, needsConfirmation: true };
+    } catch (err: any) {
+      return { ok: false, error: err?.message || 'Unable to register with Supabase Auth.' };
+    }
+  }, []);
+
+  const signOut = useCallback(async () => {
+    const client = getSupabaseClient();
+    if (client) {
+      try {
+        await client.auth.signOut();
+      } catch {
+        // ignore offline signOut errors
+      }
+    }
+    setUser(null);
+    setSyncStatus('local-only');
+    setLastSyncedAt(null);
+    setSyncError(null);
+  }, []);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && 'connection' in navigator) {
@@ -448,6 +694,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSpeechRate,
         playSpeech,
         stopSpeech,
+        user,
+        authLoading,
+        syncStatus,
+        lastSyncedAt,
+        syncError,
+        isSupabaseEnabled: isSupabaseConfigured(),
+        signInWithEmail,
+        signUpWithEmail,
+        signOut,
+        syncProfileToCloud,
       }}
     >
       {children}

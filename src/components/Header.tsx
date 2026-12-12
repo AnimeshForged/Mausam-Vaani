@@ -6,6 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { searchIndiaLocations } from '@/lib/indiaLocations';
 import { translations } from '@/lib/translations';
 import MobileNavDrawer from './MobileNavDrawer';
+import AuthModal from './AuthModal';
 
 const PRESET_LOCATIONS = [
   { name: 'Lucknow, Uttar Pradesh', nameHi: 'लखनऊ, उत्तर प्रदेश', district: 'Lucknow', state: 'Uttar Pradesh', lat: 26.8467, lng: 80.9462, elevation: 123 },
@@ -37,10 +38,13 @@ export default function Header() {
     alerts,
     setActiveKisanTab,
     setActiveExplorerTab,
+    user,
+    syncStatus,
   } = useApp();
 
   const t = translations[language];
   const [showLocationModal, setShowLocationModal] = useState(false);
+  const [showAuthModal, setShowAuthModal] = useState(false);
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLocating, setIsLocating] = useState(false);
@@ -256,24 +260,40 @@ export default function Header() {
               )}
             </button>
 
-            <div
-              className="hidden xl:flex items-center gap-1.5 pl-1 cursor-pointer shrink-0"
-              onClick={() => {
-                if (mode === 'kisan') setActiveKisanTab('land');
-              }}
-              title={language === 'hi' ? `किसान प्रोफ़ाइल (${location.district || location.name})` : `Farmer Profile (${location.district || location.name})`}
+            <button
+              type="button"
+              onClick={() => setShowAuthModal(true)}
+              className="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full bg-surface-container-low hover:bg-surface-container transition-colors cursor-pointer shrink-0"
+              title={
+                user
+                  ? `${user.email || 'Account'} (${syncStatus})`
+                  : language === 'hi'
+                  ? 'खाता / क्लाउड सिंक खोलें'
+                  : 'Open Account & Cloud Sync'
+              }
             >
               <Image
                 alt={language === 'hi' ? 'किसान प्रोफ़ाइल' : 'Farmer Profile'}
-                className="w-8 h-8 rounded-full object-cover ring-2 ring-primary-fixed"
+                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-2 ring-primary-fixed"
                 src="/images/farmer-ramesh.png"
                 width={32}
                 height={32}
               />
-              <span className="material-symbols-outlined text-primary text-[1rem]">
-                verified
+              <span className="hidden xl:inline text-xs font-bold text-on-surface max-w-[90px] truncate">
+                {user
+                  ? user.email?.split('@')[0]
+                  : language === 'hi'
+                  ? 'सिंक / लॉगिन'
+                  : 'Sign In'}
               </span>
-            </div>
+              <span
+                className={`material-symbols-outlined text-[1rem] ${
+                  user && syncStatus === 'synced' ? 'text-primary' : 'text-outline'
+                }`}
+              >
+                {user && syncStatus === 'synced' ? 'cloud_done' : 'account_circle'}
+              </span>
+            </button>
           </div>
         </div>
       </header>
@@ -368,6 +388,12 @@ export default function Header() {
         isOpen={isMobileDrawerOpen}
         onClose={() => setIsMobileDrawerOpen(false)}
         onOpenLocationModal={() => setShowLocationModal(true)}
+        onOpenAuthModal={() => setShowAuthModal(true)}
+      />
+
+      <AuthModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
       />
     </>
   );
