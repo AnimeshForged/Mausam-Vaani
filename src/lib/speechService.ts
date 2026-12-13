@@ -700,6 +700,20 @@ export class SpeechHandler {
 
       if (sessionId !== this.activeSessionId) return;
 
+      if (res.status === 503 || res.headers.get('X-TTS-Fallback') === 'web-speech') {
+        this.isSpeaking = false;
+        this.speakWithWebSpeech(
+          text,
+          lang === 'hi' ? 'hi-IN' : 'en-IN',
+          onStart,
+          onEnd,
+          rate,
+          undefined,
+          sessionId
+        );
+        return;
+      }
+
       if (res.ok) {
         const arrayBuf = await res.arrayBuffer();
         if (sessionId !== this.activeSessionId) return;

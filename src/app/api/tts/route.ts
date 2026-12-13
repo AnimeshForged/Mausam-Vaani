@@ -1,107 +1,106 @@
 import { NextRequest, NextResponse } from 'next/server';
-import https from 'https';
+import {
+  getConfiguredTtsProviders,
+  synthesizeSpeechWithOfficialProviders,
+  TtsLanguage,
+  TtsNotConfiguredError,
+  TtsProviderName,
+} from '@/lib/ttsProvider';
 
-const audioCache = new Map<string, Buffer>();
-const MAX_CACHE_ENTRIES = 120;
-
-function fetchTtsChunk(text: string, lang: string = 'hi'): Promise<Buffer> {
-  return new Promise((resolve, reject) => {
-    const cleanChunk = text.trim();
-    if (!cleanChunk) {
-      return resolve(Buffer.alloc(0));
-    }
-    const url = `https://translate.google.com/translate_tts?ie=UTF-8&client=tw-ob&tl=${encodeURIComponent(
-      lang
-    )}&q=${encodeURIComponent(cleanChunk)}`;
-
-    const req = https.get(
-      url,
-      {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          Referer: 'https://translate.google.com/',
-        },
-      },
-      (res) => {
-        if (res.statusCode !== 200) {
-          return reject(new Error(`TTS provider returned HTTP ${res.statusCode}`));
-        }
-        const data: Buffer[] = [];
-        res.on('data', (chunk) => data.push(chunk));
-        res.on('end', () => resolve(Buffer.concat(data)));
-      }
-    );
-
-    req.on('error', (err) => reject(err));
-    req.setTimeout(8000, () => {
-      req.destroy();
-      reject(new Error('TTS request timed out'));
-    });
-  });
+interface CachedAudio {
+  buffer: Buffer;
+  contentType: string;
+  provider: TtsProviderName;
 }
 
-async function synthesizeAudio(cleanText: string, lang: 'hi' | 'en'): Promise<Buffer> {
-  const cacheKey = `${lang}:${cleanText}`;
-  if (audioCache.has(cacheKey)) {
-    return audioCache.get(cacheKey)!;
+const audioCache = new Map<string, CachedAudio>();
+const MAX_CACHE_ENTRIES = 120;
+const MAX_TEXT_LENGTH = 20000;
+
+function sanitizeTtsText(rawText: string): string {
+  return rawText
+    .replace(/[*#_`~]/g, '')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+function detectTtsLanguage(langParam: string, cleanText: string): TtsLanguage {
+  const isHindi =
+    langParam === 'hi' ||
+    langParam === 'hi-IN' ||
+    /[\u0900-\u097F]/.test(cleanText);
+  return isHindi ? 'hi' : 'en';
+}
+
+async function getSynthesizedAudio(
+  cleanText: string,
+  lang: TtsLanguage
+): Promise<CachedAudio> {
+  const providerKey = getConfiguredTtsProviders().join(',');
+  const cacheKey = `${providerKey}:${lang}:${cleanText}`;
+
+  const cached = audioCache.get(cacheKey);
+  if (cached) {
+    audioCache.delete(cacheKey);
+    audioCache.set(cacheKey, cached);
+    return cached;
   }
 
-  const rawSentences = cleanText.match(/[^।?!.\n]+[।?!.\n]?/g) || [cleanText];
-  const chunks: string[] = [];
-
-  for (const sent of rawSentences) {
-    const s = sent.trim();
-    if (!s) continue;
-    if (s.length > 180) {
-      const subChunks = s.match(/.{1,180}(\s|$)/g) || [s];
-      for (const sub of subChunks) {
-        const sc = sub.trim();
-        if (sc) chunks.push(sc);
-      }
-    } else {
-      chunks.push(s);
-    }
-  }
-
-  if (chunks.length === 0) {
-    throw new Error('No valid text to synthesize');
-  }
-
-  const activeChunks = chunks.slice(0, 10);
-
-  const audioBuffers = await Promise.all(
-    activeChunks.map((chunk) => fetchTtsChunk(chunk, lang))
-  );
-
-  const combined = Buffer.concat(audioBuffers.filter((buf) => buf.length > 0));
-
-  if (combined.length === 0) {
-    throw new Error('Failed to synthesize speech audio');
-  }
+  const result = await synthesizeSpeechWithOfficialProviders(cleanText, lang);
+  const entry: CachedAudio = {
+    buffer: result.buffer,
+    contentType: result.contentType,
+    provider: result.provider,
+  };
 
   if (audioCache.size >= MAX_CACHE_ENTRIES) {
-    const firstKey = audioCache.keys().next().value;
-    if (firstKey) audioCache.delete(firstKey);
+    const oldestKey = audioCache.keys().next().value;
+    if (oldestKey) audioCache.delete(oldestKey);
   }
-  audioCache.set(cacheKey, combined);
+  audioCache.set(cacheKey, entry);
 
-  return combined;
+  return entry;
 }
 
-function respondWithAudio(req: NextRequest, audioBuffer: Buffer) {
+function respondWithAudio(req: NextRequest, audio: CachedAudio): NextResponse {
+  const { buffer: audioBuffer, contentType, provider } = audio;
   const rangeHeader = req.headers.get('range');
 
   if (rangeHeader && rangeHeader.startsWith('bytes=')) {
-    const parts = rangeHeader.replace(/bytes=/, '').split('-');
-    const start = parseInt(parts[0], 10) || 0;
-    const end = parts[1] ? parseInt(parts[1], 10) : audioBuffer.length - 1;
+    const spec = rangeHeader.slice('bytes='.length).split(',')[0].trim();
+    const [rawStart, rawEnd] = spec.split('-');
+    const total = audioBuffer.length;
 
-    if (start >= audioBuffer.length || end >= audioBuffer.length) {
+    let start: number;
+    let end: number;
+
+    if (rawStart === '' && rawEnd !== '') {
+      const suffixLen = parseInt(rawEnd, 10);
+      if (Number.isNaN(suffixLen) || suffixLen <= 0) {
+        return new NextResponse(null, {
+          status: 416,
+          headers: { 'Content-Range': `bytes */${total}` },
+        });
+      }
+      start = Math.max(0, total - suffixLen);
+      end = total - 1;
+    } else {
+      start = parseInt(rawStart, 10);
+      end = rawEnd ? Math.min(parseInt(rawEnd, 10), total - 1) : total - 1;
+    }
+
+    if (
+      Number.isNaN(start) ||
+      Number.isNaN(end) ||
+      start < 0 ||
+      start >= total ||
+      start > end
+    ) {
       return new NextResponse(null, {
         status: 416,
         headers: {
-          'Content-Range': `bytes */${audioBuffer.length}`,
+          'Content-Range': `bytes */${total}`,
         },
       });
     }
@@ -110,10 +109,11 @@ function respondWithAudio(req: NextRequest, audioBuffer: Buffer) {
     return new NextResponse(chunk, {
       status: 206,
       headers: {
-        'Content-Type': 'audio/mpeg',
-        'Content-Range': `bytes ${start}-${end}/${audioBuffer.length}`,
+        'Content-Type': contentType,
+        'Content-Range': `bytes ${start}-${end}/${total}`,
         'Content-Length': chunk.length.toString(),
         'Accept-Ranges': 'bytes',
+        'X-TTS-Provider': provider,
         'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
       },
     });
@@ -122,70 +122,87 @@ function respondWithAudio(req: NextRequest, audioBuffer: Buffer) {
   return new NextResponse(new Uint8Array(audioBuffer), {
     status: 200,
     headers: {
-      'Content-Type': 'audio/mpeg',
+      'Content-Type': contentType,
       'Content-Length': audioBuffer.length.toString(),
       'Accept-Ranges': 'bytes',
+      'X-TTS-Provider': provider,
       'Cache-Control': 'public, max-age=86400, stale-while-revalidate=604800',
     },
   });
+}
+
+async function handleTtsRequest(
+  req: NextRequest,
+  rawText: unknown,
+  langParam: unknown,
+  method: 'GET' | 'POST'
+): Promise<NextResponse> {
+  if (typeof rawText !== 'string') {
+    return NextResponse.json(
+      { error: method === 'GET' ? 'Text parameter is required' : 'Text is required in body' },
+      { status: 400 }
+    );
+  }
+
+  const cleanText = sanitizeTtsText(rawText);
+  if (!cleanText) {
+    return NextResponse.json(
+      { error: method === 'GET' ? 'Text parameter is required' : 'Text is required in body' },
+      { status: 400 }
+    );
+  }
+
+  if (cleanText.length > MAX_TEXT_LENGTH) {
+    return NextResponse.json(
+      { error: `Text exceeds maximum allowed length of ${MAX_TEXT_LENGTH} characters` },
+      { status: 413 }
+    );
+  }
+
+  const normalizedLangParam = typeof langParam === 'string' ? langParam : 'hi';
+  const lang = detectTtsLanguage(normalizedLangParam, cleanText);
+
+  try {
+    const audio = await getSynthesizedAudio(cleanText, lang);
+    return respondWithAudio(req, audio);
+  } catch (error: unknown) {
+    if (error instanceof TtsNotConfiguredError) {
+      return NextResponse.json(
+        {
+          error: error.message,
+          code: error.code,
+          fallback: 'web-speech',
+        },
+        {
+          status: 503,
+          headers: {
+            'X-TTS-Fallback': 'web-speech',
+            'Cache-Control': 'no-store',
+          },
+        }
+      );
+    }
+
+    const message = error instanceof Error ? error.message : 'TTS generation failed';
+    console.warn(`[TTS API ${method}] Audio generation error:`, message);
+    return NextResponse.json({ error: message }, { status: 502 });
+  }
 }
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const rawText = searchParams.get('text') || '';
   const langParam = searchParams.get('lang') || 'hi';
-
-  const cleanText = rawText
-    .replace(/[*#_`~]/g, '')
-    .replace(/https?:\/\/\S+/g, '')
-    .replace(/\s+/g, ' ')
-    .trim();
-
-  if (!cleanText) {
-    return new NextResponse('Text parameter is required', { status: 400 });
-  }
-
-  const isHindi =
-    langParam === 'hi' ||
-    langParam === 'hi-IN' ||
-    /[\u0900-\u097F]/.test(cleanText);
-  const lang: 'hi' | 'en' = isHindi ? 'hi' : 'en';
-
-  try {
-    const audioBuffer = await synthesizeAudio(cleanText, lang);
-    return respondWithAudio(req, audioBuffer);
-  } catch (error: any) {
-    console.warn('[TTS API GET] Audio generation error:', error?.message || error);
-    return new NextResponse(error?.message || 'TTS generation failed', { status: 500 });
-  }
+  return handleTtsRequest(req, rawText, langParam, 'GET');
 }
 
 export async function POST(req: NextRequest) {
+  let body: Record<string, unknown>;
   try {
-    const body = await req.json();
-    const rawText = body.text || '';
-    const langParam = body.lang || 'hi';
-
-    const cleanText = rawText
-      .replace(/[*#_`~]/g, '')
-      .replace(/https?:\/\/\S+/g, '')
-      .replace(/\s+/g, ' ')
-      .trim();
-
-    if (!cleanText) {
-      return new NextResponse('Text is required in body', { status: 400 });
-    }
-
-    const isHindi =
-      langParam === 'hi' ||
-      langParam === 'hi-IN' ||
-      /[\u0900-\u097F]/.test(cleanText);
-    const lang: 'hi' | 'en' = isHindi ? 'hi' : 'en';
-
-    const audioBuffer = await synthesizeAudio(cleanText, lang);
-    return respondWithAudio(req, audioBuffer);
-  } catch (error: any) {
-    console.warn('[TTS API POST] Audio generation error:', error?.message || error);
-    return new NextResponse(error?.message || 'TTS generation failed', { status: 500 });
+    body = await req.json();
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
+
+  return handleTtsRequest(req, body?.text ?? '', body?.lang ?? 'hi', 'POST');
 }
