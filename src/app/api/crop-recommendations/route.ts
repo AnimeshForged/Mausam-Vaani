@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
-import { MOCK_RECOMMENDATIONS } from '@/lib/cropAdvisorService';
+import { MOCK_RECOMMENDATIONS, resolveLocalCropImage } from '@/lib/cropAdvisorService';
 import { CropRecommendation, SoilConfig } from '@/types';
 
 function getCurrentSeasonWindow(): string {
@@ -101,7 +101,10 @@ Return ONLY valid raw JSON array, without markdown backticks.`;
           id: item.id || fallbackItem.id,
           waterDemandLevel: Number(item.waterDemandLevel) || fallbackItem.waterDemandLevel,
           soilMatchScore: Number(item.soilMatchScore) || fallbackItem.soilMatchScore,
-          imageUrl: fallbackItem.imageUrl,
+          imageUrl: resolveLocalCropImage(
+            `${item.id || ''} ${item.nameEn || ''} ${item.nameHi || ''}`,
+            fallbackItem.imageUrl
+          ),
           icarNorms: item.icarNorms || fallbackItem.icarNorms,
         };
       });

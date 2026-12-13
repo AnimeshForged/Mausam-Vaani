@@ -233,7 +233,7 @@ export default function KisanCropAdvisory() {
             <Image
               className="w-full h-full object-cover"
               alt="Field satellite imagery"
-              src={soilConfig.photoUrl || 'https://lh3.googleusercontent.com/aida-public/AB6AXuBgJ0TqIxUFVVJJUYabKKbdZVscGortF4aKFRTs9lpNjK9SyOmbrRIdt8TNvrLr0C1HQkiAaX2nDnCyM3ZTRKi0Suwsd6_6tNJICiLaLxbIzHg98N9tWzbGyEl6m0WTI0-5bNVmlPwlEXI26hysZwP535L4-lPcybLbtHtmY63V3fqEGXS92Z1M9BhDoy-HgbaIIgyUBKodL2XEOi0i-iG8I1OTIfT8XrUfVvpRlFq9BE0Y4CwPbV47'}
+              src={soilConfig.photoUrl || '/images/field-satellite-fallback.jpg'}
               fill
               unoptimized={Boolean(soilConfig.photoUrl?.startsWith('data:'))}
               sizes="(max-width: 768px) 100vw, 384px"

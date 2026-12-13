@@ -352,8 +352,7 @@ export default function ExplorerClimateAnalytics() {
             <div
               className="relative h-44 w-full bg-cover bg-center"
               style={{
-                backgroundImage:
-                  "url('https://lh3.googleusercontent.com/aida-public/AB6AXuBH-Jc7sa6sJ5Dm1bicGosVfrGOkMyua7zaSJSueTNAZjgqycy2R7OwH06VhtGH1tK-nTejn21cTVqowIG-NkfOEiIcByAyiGkMAb7x3gDUOZ-lJfhRUnOSesMkDdXfOsJgZ33XpDOz4oZ3dYE52ewW3tk0nupJh_K8D8qgtJn7lFFdEzSEU4J8XP8ZRUFiSEBpbwNcTSSlbN5j0InJ640x_HcNnhuD4xMuwM6WRPDDeLINhp7RBgan')",
+                backgroundImage: "url('/images/agro-climatic-zone.jpg')",
               }}
             >
               <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/90 via-inverse-surface/30 to-transparent"></div>

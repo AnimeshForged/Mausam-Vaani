@@ -19,7 +19,7 @@ export const STANDARD_SOIL_TYPES = [
     organicCarbonPct: 0.76,
     electricalConductivity: 0.38,
     micronutrientSummary: 'Zn: 0.72 ppm (Sufficient), B: 0.58 ppm, Fe: 5.4 ppm',
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAPKwXx3OeI_TFFzhQH43kHH5AM2SpfdRW_O4TTOW70gsuE2qzKFqZe-nBrmPbmXGSi1IDfVTzzwgIdPuL7RNbb-uBd-Xa-oj8Tu3RVGBo6_5A_RmYKym5iuBey8P6bGPb0QGsQItp-Jms_8tfE8yDSpw0HmLMzwxVnoZtHPo18L9QdXmdlxYAbpdiRM9BqiLp7_scsjWW5kkZv0ResvYsZkzRHLIhD3imSDE-ugGMeCHcmSoTWR5gf',
+    image: '/images/soil-black.jpg',
   },
   {
     id: 'medium',
@@ -39,7 +39,7 @@ export const STANDARD_SOIL_TYPES = [
     organicCarbonPct: 0.62,
     electricalConductivity: 0.28,
     micronutrientSummary: 'Zn: 0.64 ppm (Sufficient), B: 0.52 ppm, Fe: 6.1 ppm',
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCw4kmm11E1MP53NYL4-QKfUf0D1V9tRw33UnkopYHjHH3z1DJLHQiCYTTRQSWz_kHbYk98rvk4AddP2KSiAItLbE2oC-YuW55geTyipyLUzTOWRVhZouG_csZAQMAe1RyHU8ICfSIGdfj-ud8Jl2YppSYULT_pk7-WC8MetCQTAtJ-pf5Krmdi5_wg_zqcnjrw38jYQRV5JUHvBN2WuA3Ee3sjer1_mDtWmRYzmi0oHm3vDtA5Z_5-',
+    image: '/images/soil-medium.jpg',
   },
   {
     id: 'red',
@@ -59,7 +59,7 @@ export const STANDARD_SOIL_TYPES = [
     organicCarbonPct: 0.44,
     electricalConductivity: 0.18,
     micronutrientSummary: 'Zn: 0.48 ppm (Deficient - ZnSO4 needed), Fe: 8.5 ppm (Rich)',
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAPXcb6D-s2rLylPfv2OmAEL9ztRq87W7fyEm9z-A06A2U_lBr_fsuVN97QSIuzmbL8sHsfGm9NXEBisD3amXX70XId1pf_y3FMGrwPpK2L10GBWiKWx7zUjcIyHcFP2oRKXy_vHZX8FfUGa8vDVLDTs4fXUq2Ibomxr5d19Lq1um6SUy0Tcq3QMbbxISR3wqSedwL3l9RlcTBoed7PWfH6EikOpYaGAcny2LUjZ2Ye5px8eC0dv5iW',
+    image: '/images/soil-red.jpg',
   },
   {
     id: 'sandy',
@@ -79,7 +79,7 @@ export const STANDARD_SOIL_TYPES = [
     organicCarbonPct: 0.54,
     electricalConductivity: 0.32,
     micronutrientSummary: 'Zn: 0.60 ppm, B: 0.45 ppm (Marginal), Sulphur: 12 ppm',
-    image: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCiye-RESrqbiZ9vvQGOOcpSsl6s1qYD8DVcOPDhOQUUHlqribA6Vqx4r-cVNWwxIAvjHvjlUnLpbIduncDDUsBLRF9MjeHpSi17WbKhxLpzH2tPzeuzTkbaiWMwT1LmJ1xOYFRQ_-Yb4mzZ2Ky9ZewMMdd30Bg1rk35Tc8-THhaYKWTRDwY3ZFuc1Og2n9sszelQtAr3PiQVCEdR3GiGZJO-DP4OFtfyWQb-er9q4IHzHKyJWALUaE',
+    image: '/images/soil-sandy.jpg',
   },
 ];
 
@@ -109,7 +109,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'खेत में 48 घंटे से अधिक जलभराव न होने दें। मेड़-नाली (BBF) विधि से बुवाई करें।',
       marketTrendEn: 'Strong mandi demand at ₹4,850 - ₹5,200 / quintal.',
       marketTrendHi: 'इंदौर व देपालपुर मंडी में ₹4,850 से ₹5,200 का स्थिर भाव।',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBfWLebhCj5JsUiyi3U5KEoOGG9d0w5NmtHXzszXmyVX_iTnSFtj-HfWQNKpuv-Ub9Qh1KYUXpgmlXWLeSQwU6PJb1oi6Ym5vdGol_jFpzyOrFoJ1er6G9jL2kS0RmXInHBIDIkgiQAFOUNHqDXJmfjrH2pyMjmjqukn5k7jQOT6jqLQGc8oiUq7PtNxElDwFjRI8KA5IM0fwFzN_okXpjIuFex29J6TFw3tlsC4fRDD7SUaLPyiZAQ',
+      imageUrl: '/images/crop-soybean.jpg',
       icarNorms: {
         npkRatio: '20:60:40:20S kg/ha (DAP 88 kg + MOP 33 kg + Gypsum 100 kg/ha)',
         seedTreatment: 'Bradyrhizobium japonicum (5g/kg) + PSB (5g/kg) + Trichoderma viride',
@@ -141,7 +141,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'बुवाई के 20 दिन बाद तना छेदक कीट की निगरानी करें।',
       marketTrendEn: 'Poultry and starch feed procurement at ₹2,200 - ₹2,450 / quintal.',
       marketTrendHi: 'स्थानीय बाज़ार में ₹2,200 से ₹2,450 का मजबूत भाव।',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC8j9qS4ZVoXPVtpo0FBSTL54L8IOU79fM7CpVykTfI0nb5QFOvELNS9CPSOErtLLNHAiLRihe1w0NGUcgfx0dd5JyMaIRYHqozAYfdtKc92gpcTK3KxtqST8ScbceBReIPFrozroW6BFHUiqnofTnRAZTwfsbVxbnqwXmwxFZbhCRV24nYlpKn8JpuuREa0KJB3IS0LzX1AY80MSbfN9Pb6QVVfbEzsX_CKiDHH-6REwXvBQ15S2cp',
+      imageUrl: '/images/crop-maize.jpg',
       icarNorms: {
         npkRatio: '120:60:40 kg/ha (1/3 N basal, 1/3 at knee-high, 1/3 at tasseling)',
         seedTreatment: 'Azotobacter (250g/10kg seed) + Thiram (2g/kg)',
@@ -173,7 +173,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'फूल आते समय गुलाबी सुंडी से बचाव हेतु फेरोमोन ट्रैप लगाएं।',
       marketTrendEn: 'Premium grade cotton buying at ₹7,100 / quintal.',
       marketTrendHi: 'मंडी में सफेद सोना भाव ₹7,100 प्रति क्विंटल तक।',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuAPKwXx3OeI_TFFzhQH43kHH5AM2SpfdRW_O4TTOW70gsuE2qzKFqZe-nBrmPbmXGSi1IDfVTzzwgIdPuL7RNbb-uBd-Xa-oj8Tu3RVGBo6_5A_RmYKym5iuBey8P6bGPb0QGsQItp-Jms_8tfE8yDSpw0HmLMzwxVnoZtHPo18L9QdXmdlxYAbpdiRM9BqiLp7_scsjWW5kkZv0ResvYsZkzRHLIhD3imSDE-ugGMeCHcmSoTWR5gf',
+      imageUrl: '/images/crop-cotton.jpg',
       icarNorms: {
         npkRatio: '100:50:50 kg/ha + Zinc Sulphate 25 kg/ha basal',
         seedTreatment: 'Pseudomonas fluorescens (10g/kg) + Imidacloprid (5g/kg)',
@@ -207,7 +207,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'घुटने की ऊंचाई पर यूरिया की दूसरी खुराक दें।',
       marketTrendEn: '₹2,350 - ₹2,500 / quintal',
       marketTrendHi: '₹2,350 से ₹2,500 प्रति क्विंटल',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC8j9qS4ZVoXPVtpo0FBSTL54L8IOU79fM7CpVykTfI0nb5QFOvELNS9CPSOErtLLNHAiLRihe1w0NGUcgfx0dd5JyMaIRYHqozAYfdtKc92gpcTK3KxtqST8ScbceBReIPFrozroW6BFHUiqnofTnRAZTwfsbVxbnqwXmwxFZbhCRV24nYlpKn8JpuuREa0KJB3IS0LzX1AY80MSbfN9Pb6QVVfbEzsX_CKiDHH-6REwXvBQ15S2cp',
+      imageUrl: '/images/crop-maize.jpg',
       icarNorms: {
         npkRatio: '120:60:40 kg/ha',
         seedTreatment: 'Azotobacter (250g/10kg) + Thiram (2g/kg)',
@@ -239,7 +239,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'फूल व घंटी बनते समय इल्ली से बचाव हेतु फेरोमोन ट्रैप लगाएं।',
       marketTrendEn: 'MSP / Mandi rates at ₹5,440 / quintal.',
       marketTrendHi: 'मंडी भाव ₹5,440 प्रति क्विंटल तक।',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBfWLebhCj5JsUiyi3U5KEoOGG9d0w5NmtHXzszXmyVX_iTnSFtj-HfWQNKpuv-Ub9Qh1KYUXpgmlXWLeSQwU6PJb1oi6Ym5vdGol_jFpzyOrFoJ1er6G9jL2kS0RmXInHBIDIkgiQAFOUNHqDXJmfjrH2pyMjmjqukn5k7jQOT6jqLQGc8oiUq7PtNxElDwFjRI8KA5IM0fwFzN_okXpjIuFex29J6TFw3tlsC4fRDD7SUaLPyiZAQ',
+      imageUrl: '/images/crop-chickpea.jpg',
       icarNorms: {
         npkRatio: '20:40:20:20S kg/ha (DAP 88 kg/ha)',
         seedTreatment: 'Rhizobium ciceri (10g/kg) + Trichoderma viride (4g/kg)',
@@ -273,7 +273,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'टिक्का रोग दिखने पर हेक्साकोनाज़ोल का छिड़काव करें।',
       marketTrendEn: 'Oil mills buying at ₹6,200 - ₹6,800 / quintal.',
       marketTrendHi: 'तेल मिलों में ₹6,200 से ₹6,800 का ऊंचा भाव।',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuCw4kmm11E1MP53NYL4-QKfUf0D1V9tRw33UnkopYHjHH3z1DJLHQiCYTTRQSWz_kHbYk98rvk4AddP2KSiAItLbE2oC-YuW55geTyipyLUzTOWRVhZouG_csZAQMAe1RyHU8ICfSIGdfj-ud8Jl2YppSYULT_pk7-WC8MetCQTAtJ-pf5Krmdi5_wg_zqcnjrw38jYQRV5JUHvBN2WuA3Ee3sjer1_mDtWmRYzmi0oHm3vDtA5Z_5-',
+      imageUrl: '/images/crop-groundnut.jpg',
       icarNorms: {
         npkRatio: '20:40:40 kg/ha + Gypsum 250 kg/ha at flowering',
         seedTreatment: 'Rhizobium (5g/kg) + Carbendazim (2g/kg)',
@@ -305,7 +305,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'डाउनी मिल्ड्यू से बचाव हेतु उपचारित बीज ही बोएं।',
       marketTrendEn: '₹2,500 / quintal MSP',
       marketTrendHi: '₹2,500 प्रति क्विंटल',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuC8j9qS4ZVoXPVtpo0FBSTL54L8IOU79fM7CpVykTfI0nb5QFOvELNS9CPSOErtLLNHAiLRihe1w0NGUcgfx0dd5JyMaIRYHqozAYfdtKc92gpcTK3KxtqST8ScbceBReIPFrozroW6BFHUiqnofTnRAZTwfsbVxbnqwXmwxFZbhCRV24nYlpKn8JpuuREa0KJB3IS0LzX1AY80MSbfN9Pb6QVVfbEzsX_CKiDHH-6REwXvBQ15S2cp',
+      imageUrl: '/images/crop-millet.jpg',
       icarNorms: {
         npkRatio: '60:30:20 kg/ha',
         seedTreatment: 'Azospirillum (250g/10kg) + Metalaxyl (2g/kg)',
@@ -339,7 +339,7 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
       keyRisksHi: 'फलियां बनते समय माहू (चेपा) की रोकथाम करें।',
       marketTrendEn: '₹5,650 / quintal MSP',
       marketTrendHi: '₹5,650 प्रति क्विंटल समर्थन मूल्य',
-      imageUrl: 'https://lh3.googleusercontent.com/aida-public/AB6AXuBfWLebhCj5JsUiyi3U5KEoOGG9d0w5NmtHXzszXmyVX_iTnSFtj-HfWQNKpuv-Ub9Qh1KYUXpgmlXWLeSQwU6PJb1oi6Ym5vdGol_jFpzyOrFoJ1er6G9jL2kS0RmXInHBIDIkgiQAFOUNHqDXJmfjrH2pyMjmjqukn5k7jQOT6jqLQGc8oiUq7PtNxElDwFjRI8KA5IM0fwFzN_okXpjIuFex29J6TFw3tlsC4fRDD7SUaLPyiZAQ',
+      imageUrl: '/images/crop-mustard.jpg',
       icarNorms: {
         npkRatio: '80:40:40:20S kg/ha (Sulphur essential for oil synthesis)',
         seedTreatment: 'Trichoderma (4g/kg) + Imidacloprid (3g/kg)',
@@ -349,6 +349,24 @@ export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
     },
   ],
 };
+
+const CROP_IMAGE_KEYWORDS: Array<{ pattern: RegExp; path: string }> = [
+  { pattern: /soybean|सोयाबीन/i, path: '/images/crop-soybean.jpg' },
+  { pattern: /maize|corn|मक्का/i, path: '/images/crop-maize.jpg' },
+  { pattern: /cotton|kapas|कपास/i, path: '/images/crop-cotton.jpg' },
+  { pattern: /chickpea|gram|chana|चना/i, path: '/images/crop-chickpea.jpg' },
+  { pattern: /groundnut|peanut|मूंगफली/i, path: '/images/crop-groundnut.jpg' },
+  { pattern: /millet|bajra|बाजरा/i, path: '/images/crop-millet.jpg' },
+  { pattern: /mustard|sarson|सरसों/i, path: '/images/crop-mustard.jpg' },
+];
+
+export function resolveLocalCropImage(
+  cropLabel: string,
+  fallbackImage: string = '/images/crop-soybean.jpg'
+): string {
+  const matched = CROP_IMAGE_KEYWORDS.find(({ pattern }) => pattern.test(cropLabel));
+  return matched ? matched.path : fallbackImage;
+}
 
 const cropRecommendationCache = new Map<string, CropRecommendation[]>();
 
