@@ -3,8 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
-import { SpeechHandler, detectQueryLanguage } from '@/lib/speechService';
-import { askClimateCopilot, askClimateCopilotWithAudio } from '@/lib/aiCopilotService';
+import { SpeechHandler } from '@/lib/speechService';
+import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
 import { VoiceHistoryEntry, VoiceSolution } from '@/types';
 import {
   clearLocalVoiceHistory,
@@ -45,15 +45,12 @@ export default function KisanVoiceAssistant() {
 
   const t = translations[language];
   const [queryLanguage, setQueryLanguage] = useState<'hi' | 'en'>(language);
-  const [isListening, setIsListening] = useState(false);
-  const [audioVolume, setAudioVolume] = useState(0);
   const [transcript, setTranscript] = useState(
     language === 'hi'
       ? 'क्या कल सुबह सोयाबीन में कीटनाशक का छिड़काव कर सकते हैं?'
       : 'Can we spray pesticide on soybean crops tomorrow morning?'
   );
   const [timerSeconds, setTimerSeconds] = useState(6);
-  const [isProcessing, setIsProcessing] = useState(false);
 
   const [solution, setSolution] = useState<VoiceSolution>(() => {
     const dyn = getDynamicWindow();
@@ -181,6 +178,135 @@ export default function KisanVoiceAssistant() {
     );
   }, [language, hasCustomQuery]);
 
+  const applyCopilotMessageToSolution = useCallback(
+    (
+      queryText: string,
+      resp: import('@/types').ChatMessage,
+      isHi: boolean,
+      spokenReply: string
+    ) => {
+      const nextLang: 'hi' | 'en' = isHi ? 'hi' : 'en';
+      const isEn = !isHi;
+      setQueryLanguage(nextLang);
+      let nextSolution: VoiceSolution;
+
+      if (resp.verdictCallout) {
+        const dynWindow = getDynamicWindow();
+        nextSolution = {
+          titleHi:
+            resp.verdictCallout.titleHi ||
+            (isHi ? resp.verdictCallout.title : '') ||
+            'मौसम व कृषि सलाह',
+          titleEn:
+            resp.verdictCallout.titleEn ||
+            (isEn ? resp.verdictCallout.title : '') ||
+            'Weather & Crop Advisory',
+          descriptionHi:
+            resp.verdictCallout.descriptionHi ||
+            resp.textHi ||
+            (isHi ? resp.text : '') ||
+            'मौसम स्थिति अनुसार खेत में कार्य करें।',
+          descriptionEn:
+            resp.verdictCallout.descriptionEn ||
+            resp.text ||
+            (isEn ? resp.textHi : '') ||
+            'Field operations can proceed according to weather.',
+          bestWindowHi: dynWindow.bestWindowHi,
+          bestWindowEn: dynWindow.bestWindowEn,
+          bestWindowDetailHi:
+            resp.verdictCallout.descriptionHi || resp.verdictCallout.description,
+          bestWindowDetailEn:
+            resp.verdictCallout.descriptionEn || resp.verdictCallout.description,
+        };
+      } else {
+        nextSolution = {
+          ...solution,
+          titleHi: isHi ? 'मौसम व कृषि सलाह' : solution.titleHi,
+          titleEn: isEn ? 'Weather & Crop Advisory' : solution.titleEn,
+          descriptionHi: isHi ? resp.textHi || resp.text : solution.descriptionHi,
+          descriptionEn: isEn ? resp.text : solution.descriptionEn,
+        };
+      }
+
+      setSolution(nextSolution);
+      recordVoiceHistory(queryText, nextLang, nextSolution);
+
+      if (spokenReply) {
+        playSpeech(spokenReply, isHi ? 'hi-IN' : 'en-IN');
+      }
+    },
+    [playSpeech, recordVoiceHistory, solution]
+  );
+
+  const {
+    isListening,
+    isProcessing,
+    audioVolume,
+    toggleListening,
+    submitTextQuery,
+  } = useVoiceCopilot({
+    language,
+    location,
+    weatherCurrent: weather.current,
+    networkMode,
+    listeningLang: queryLanguage === 'hi' || language === 'hi' ? 'hi-IN' : 'en-IN',
+    pauseTimeoutMs: 2500,
+    initialTimeoutMs: 15000,
+    maxDurationMs: 45000,
+    listeningPlaceholder:
+      queryLanguage === 'hi' ? 'बोलिए, सुन रहा है...' : 'Listening... please speak now',
+    degradedAlertText:
+      language === 'hi'
+        ? 'धीमे 2G नेटवर्क मोड में वॉयस इनपुट सीमित है। कृपया नीचे दिए गए प्रश्नों में से किसी एक पर टैप करें।'
+        : 'Voice paused in 2G mode. Please tap any suggestion below.',
+    onListeningStart: (placeholder) => {
+      setTimerSeconds(0);
+      setTranscript(placeholder);
+    },
+    onInterim: (interimText) => {
+      setTranscript(interimText);
+    },
+    onTextTranscribed: (cleanText, detected) => {
+      setQueryLanguage(detected);
+      setTranscript(cleanText);
+    },
+    onAudioAnalyzing: () => {
+      setTranscript(
+        queryLanguage === 'hi'
+          ? 'आवाज़ का विश्लेषण हो रहा है...'
+          : 'Analyzing spoken query...'
+      );
+    },
+    onResponse: ({ query, message, isHi, spokenReply, fromAudio }) => {
+      if (fromAudio && query) {
+        setTranscript(query);
+      }
+      applyCopilotMessageToSolution(query, message, isHi, spokenReply);
+    },
+    onEmptySpeech: async () => {
+      const defaultPrompt =
+        queryLanguage === 'en'
+          ? "Today's weather and crop advisory"
+          : 'आज का मौसम और फसल परामर्श';
+      await submitTextQuery(defaultPrompt, [], queryLanguage);
+    },
+    onError: (_err, isPermissionError) => {
+      if (isPermissionError) {
+        alert(
+          queryLanguage === 'hi'
+            ? 'कृपया ब्राउज़र में माइक्रोफ़ोन की अनुमति (Permission) प्रदान करें।'
+            : 'Please allow microphone access in your browser settings.'
+        );
+        return;
+      }
+      const isEn = language === 'en';
+      const fallbackText = isEn
+        ? `Atmospheric conditions for ${location.name} show temperature at ${weather.current.temperature}°C with ${weather.current.relativeHumidity}% humidity. Farm operations can safely proceed during morning hours.`
+        : `${location.nameHi || location.name} में तापमान ${weather.current.temperature}°C एवं आर्द्रता ${weather.current.relativeHumidity}% है। सुबह के समय खेत का कार्य सुरक्षित रूप से किया जा सकता है।`;
+      playSpeech(fallbackText, isEn ? 'en-IN' : 'hi-IN');
+    },
+  });
+
   useEffect(() => {
     let interval: any;
     if (isListening) {
@@ -191,238 +317,9 @@ export default function KisanVoiceAssistant() {
     return () => clearInterval(interval);
   }, [isListening]);
 
-  const toggleListening = async () => {
-    SpeechHandler.prewarmAudio();
-    if (isListening) {
-      setIsListening(false);
-      setAudioVolume(0);
-      await SpeechHandler.stopListening(true);
-      return;
-    }
-
-    if (networkMode === 'degraded') {
-      alert(
-        language === 'hi'
-          ? 'धीमे 2G नेटवर्क मोड में वॉयस इनपुट सीमित है। कृपया नीचे दिए गए प्रश्नों में से किसी एक पर टैप करें।'
-          : 'Voice paused in 2G mode. Please tap any suggestion below.'
-      );
-      return;
-    }
-
-    const listeningLang = queryLanguage === 'hi' || language === 'hi' ? 'hi-IN' : 'en-IN';
-    setIsListening(true);
-    setAudioVolume(0);
-    setTimerSeconds(0);
-    setTranscript(queryLanguage === 'hi' ? 'बोलिए, सुन रहा है...' : 'Listening... please speak now');
-
-    await SpeechHandler.startListening({
-      onResult: async (resultText, audioBlob) => {
-        setIsListening(false);
-        setAudioVolume(0);
-
-        const cleanText = resultText ? resultText.trim() : '';
-        const isPlaceholder =
-          cleanText === 'बोलिए, सुन रहा है...' ||
-          cleanText === 'Listening... please speak now' ||
-          cleanText.includes('रिकॉर्ड हो रही है') ||
-          cleanText.includes('Recording your voice');
-
-        if (cleanText && !isPlaceholder) {
-          const detected = detectQueryLanguage(cleanText);
-          setQueryLanguage(detected);
-          setTranscript(cleanText);
-          await handleQuerySubmit(cleanText, detected);
-        } else if (audioBlob && audioBlob.size > 100) {
-          setIsProcessing(true);
-          setTranscript(
-            queryLanguage === 'hi'
-              ? 'आवाज़ का विश्लेषण हो रहा है...'
-              : 'Analyzing spoken query...'
-          );
-          try {
-            const voiceResult = await askClimateCopilotWithAudio(
-              audioBlob,
-              location,
-              weather.current,
-              queryLanguage
-            );
-
-            const hasDevanagari = /[\u0900-\u097F]/.test(voiceResult.transcription || '');
-            const detected = language === 'en' ? (hasDevanagari ? 'hi' : 'en') : 'hi';
-            setQueryLanguage(detected);
-
-            if (voiceResult.transcription && voiceResult.transcription.trim()) {
-              setTranscript(voiceResult.transcription);
-            }
-
-            const isHi = detected === 'hi';
-            let nextSolution: VoiceSolution;
-
-            if (voiceResult.message.verdictCallout) {
-              const dynWindow = getDynamicWindow();
-              nextSolution = {
-                titleHi: voiceResult.message.verdictCallout.titleHi || (isHi ? voiceResult.message.verdictCallout.title : '') || 'मौसम व कृषि सलाह',
-                titleEn: voiceResult.message.verdictCallout.titleEn || (!isHi ? voiceResult.message.verdictCallout.title : '') || 'Weather & Crop Advisory',
-                descriptionHi: voiceResult.message.verdictCallout.descriptionHi || voiceResult.message.textHi || (isHi ? voiceResult.message.text : '') || 'मौसम स्थिति अनुसार खेत में कार्य करें।',
-                descriptionEn: voiceResult.message.verdictCallout.descriptionEn || voiceResult.message.text || (!isHi ? voiceResult.message.textHi : '') || 'Operations can proceed according to weather.',
-                bestWindowHi: dynWindow.bestWindowHi,
-                bestWindowEn: dynWindow.bestWindowEn,
-                bestWindowDetailHi: voiceResult.message.verdictCallout.descriptionHi || voiceResult.message.verdictCallout.description,
-                bestWindowDetailEn: voiceResult.message.verdictCallout.descriptionEn || voiceResult.message.verdictCallout.description,
-              };
-            } else {
-              nextSolution = {
-                ...solution,
-                titleHi: isHi ? 'मौसम व कृषि सलाह' : solution.titleHi,
-                titleEn: !isHi ? 'Weather & Crop Advisory' : solution.titleEn,
-                descriptionHi: isHi ? (voiceResult.message.textHi || voiceResult.message.text) : solution.descriptionHi,
-                descriptionEn: !isHi ? voiceResult.message.text : solution.descriptionEn,
-              };
-            }
-            setSolution(nextSolution);
-            recordVoiceHistory(
-              voiceResult.transcription?.trim() || (isHi ? 'आवाज़ प्रश्न' : 'Voice Query'),
-              detected,
-              nextSolution
-            );
-
-            const hindiSpeech =
-              voiceResult.message.textHi ||
-              (voiceResult.message.spokenResponse && /[\u0900-\u097F]/.test(voiceResult.message.spokenResponse)
-                ? voiceResult.message.spokenResponse
-                : '') ||
-              (voiceResult.message.text && /[\u0900-\u097F]/.test(voiceResult.message.text)
-                ? voiceResult.message.text
-                : '');
-            const englishSpeech = voiceResult.message.text || voiceResult.message.spokenResponse || '';
-
-            const speechText = isHi
-              ? (hindiSpeech || voiceResult.message.spokenResponse || voiceResult.message.text)
-              : englishSpeech;
-
-            if (speechText) {
-              playSpeech(speechText, isHi ? 'hi-IN' : 'en-IN');
-            }
-          } catch (audioErr) {
-            console.warn('Voice processing error:', audioErr);
-            const fallbackPrompt = queryLanguage === 'en' ? 'Weather and crop advice' : 'मौसम व फसल परामर्श';
-            await handleQuerySubmit(fallbackPrompt, queryLanguage);
-          } finally {
-            setIsProcessing(false);
-          }
-        } else {
-          const defaultPrompt = queryLanguage === 'en' ? "Today's weather and crop advisory" : 'आज का मौसम और फसल परामर्श';
-          await handleQuerySubmit(defaultPrompt, queryLanguage);
-        }
-      },
-      onError: (err) => {
-        setIsListening(false);
-        setAudioVolume(0);
-        console.warn('Speech err:', err);
-        const errMsg = typeof err === 'string' ? err : err?.message || '';
-        if (errMsg.includes('permission') || errMsg.includes('not-allowed') || errMsg.includes('denied')) {
-          alert(
-            queryLanguage === 'hi'
-              ? 'कृपया ब्राउज़र में माइक्रोफ़ोन की अनुमति (Permission) प्रदान करें।'
-              : 'Please allow microphone access in your browser settings.'
-          );
-        }
-      },
-      onInterim: (interimText) => {
-        if (interimText && interimText.trim()) {
-          setTranscript(interimText);
-        }
-      },
-      onVolumeChange: (vol) => {
-        setAudioVolume(vol);
-      },
-      lang: listeningLang,
-      pauseTimeoutMs: 2500,
-      initialTimeoutMs: 15000,
-      maxDurationMs: 45000,
-    });
-  };
-
   const handleQuerySubmit = async (queryToSubmit?: string, explicitLang?: 'hi' | 'en') => {
-    if (isListening) {
-      await SpeechHandler.stopListening(false);
-      setIsListening(false);
-    }
-
     const q = (queryToSubmit || transcript || '').trim();
-    if (!q || q === 'बोलिए, सुन रहा है...' || q === 'Listening... please speak now') {
-      return;
-    }
-
-    const detected = explicitLang || detectQueryLanguage(q);
-    setQueryLanguage(detected);
-    setIsProcessing(true);
-
-    try {
-      const resp = await askClimateCopilot(
-        q,
-        [],
-        location,
-        weather.current,
-        detected
-      );
-
-      const isDevanagari = /[\u0900-\u097F]/.test(q);
-      const isHi = language === 'en' ? isDevanagari : true;
-      const isEn = !isHi;
-      setQueryLanguage(isHi ? 'hi' : 'en');
-      let nextSolution: VoiceSolution;
-
-      if (resp.verdictCallout) {
-        const dynWindow = getDynamicWindow();
-        nextSolution = {
-          titleHi: resp.verdictCallout.titleHi || (isHi ? resp.verdictCallout.title : '') || 'कृषि मौसम परामर्श',
-          titleEn: resp.verdictCallout.titleEn || (isEn ? resp.verdictCallout.title : '') || 'Agronomic Advisory',
-          descriptionHi: resp.verdictCallout.descriptionHi || resp.textHi || (isHi ? resp.text : '') || 'मौसम स्थिति अनुसार खेत में कार्य करें।',
-          descriptionEn: resp.verdictCallout.descriptionEn || resp.text || (isEn ? resp.textHi : '') || 'Field operations can proceed according to weather.',
-          bestWindowHi: dynWindow.bestWindowHi,
-          bestWindowEn: dynWindow.bestWindowEn,
-          bestWindowDetailHi: resp.verdictCallout.descriptionHi || resp.verdictCallout.description,
-          bestWindowDetailEn: resp.verdictCallout.descriptionEn || resp.verdictCallout.description,
-        };
-      } else {
-        nextSolution = {
-          ...solution,
-          titleHi: isHi ? 'मौसम व कृषि सलाह' : solution.titleHi,
-          titleEn: isEn ? 'Weather & Crop Advisory' : solution.titleEn,
-          descriptionHi: isHi ? (resp.textHi || resp.text) : solution.descriptionHi,
-          descriptionEn: isEn ? resp.text : solution.descriptionEn,
-        };
-      }
-      setSolution(nextSolution);
-      recordVoiceHistory(q, isHi ? 'hi' : 'en', nextSolution);
-
-      const hindiSpeech =
-        resp.textHi ||
-        (resp.reply && /[\u0900-\u097F]/.test(resp.reply) ? resp.reply : '') ||
-        (resp.spokenResponse && /[\u0900-\u097F]/.test(resp.spokenResponse) ? resp.spokenResponse : '') ||
-        (resp.text && /[\u0900-\u097F]/.test(resp.text) ? resp.text : '');
-      const englishSpeech = resp.text || resp.spokenResponse || '';
-
-      const speechText = isHi
-        ? (resp.spokenResponse && /[\u0900-\u097F]/.test(resp.spokenResponse)
-            ? resp.spokenResponse
-            : (hindiSpeech || resp.textHi || resp.text))
-        : (englishSpeech || resp.text || resp.spokenResponse);
-
-      if (speechText) {
-        playSpeech(speechText, isHi ? 'hi-IN' : 'en-IN');
-      }
-    } catch (err) {
-      console.warn('handleQuerySubmit error:', err);
-      const isEn = language === 'en';
-      const fallbackText = isEn
-        ? `Atmospheric conditions for ${location.name} show temperature at ${weather.current.temperature}°C with ${weather.current.relativeHumidity}% humidity. Farm operations can safely proceed during morning hours.`
-        : `${location.nameHi || location.name} में तापमान ${weather.current.temperature}°C एवं आर्द्रता ${weather.current.relativeHumidity}% है। सुबह के समय खेत का कार्य सुरक्षित रूप से किया जा सकता है।`;
-      playSpeech(fallbackText, isEn ? 'en-IN' : 'hi-IN');
-    } finally {
-      setIsProcessing(false);
-    }
+    await submitTextQuery(q, [], explicitLang);
   };
 
   const playSolutionAudio = () => {

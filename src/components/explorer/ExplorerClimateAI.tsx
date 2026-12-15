@@ -3,9 +3,9 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
-import { askClimateCopilot, askClimateCopilotWithAudio } from '@/lib/aiCopilotService';
 import { ChatMessage } from '@/types';
-import { SpeechHandler, detectQueryLanguage } from '@/lib/speechService';
+import { SpeechHandler } from '@/lib/speechService';
+import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
 import {
   clearLocalCopilotHistory,
   clearRemoteCopilotHistory,
@@ -30,9 +30,8 @@ export default function ExplorerClimateAI() {
   const t = translations[language];
 
   const [inputQuery, setInputQuery] = useState('');
-  const [isLoading, setIsLoading] = useState(false);
-  const [isListening, setIsListening] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const pendingUserMsgRef = useRef<ChatMessage | null>(null);
 
   const createInitialMessage = useCallback((): ChatMessage => {
     const stationCode = `Station ${(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042`;
@@ -129,6 +128,80 @@ export default function ExplorerClimateAI() {
     URL.revokeObjectURL(url);
   };
 
+  const {
+    isListening,
+    isProcessing: isLoading,
+    toggleListening,
+    submitTextQuery,
+  } = useVoiceCopilot({
+    language,
+    location,
+    weatherCurrent: weather.current,
+    networkMode,
+    minAudioBytes: 1500,
+    listeningPlaceholder:
+      language === 'hi' ? 'बोलिए, सुन रहा है...' : 'Listening... please speak now',
+    degradedAlertText: 'Voice input paused in 2G mode to save bandwidth. Please type query.',
+    getHistory: () => messages,
+    onInterim: (interim) => {
+      setInputQuery(interim);
+    },
+    onListeningStart: (placeholder) => {
+      setInputQuery(placeholder);
+    },
+    onTextTranscribed: (cleanText) => {
+      const userMsg: ChatMessage = {
+        id: `user-${Date.now()}`,
+        sender: 'user',
+        timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+        text: cleanText,
+      };
+      pendingUserMsgRef.current = userMsg;
+      setMessages(prev => [...prev, userMsg]);
+      setInputQuery('');
+    },
+    onAudioAnalyzing: () => {
+      setInputQuery(language === 'hi' ? 'आवाज़ का विश्लेषण...' : 'Analyzing voice...');
+    },
+    onResponse: ({ query, message, isHi, spokenReply, fromAudio }) => {
+      if (fromAudio) {
+        const userMsg: ChatMessage = {
+          id: `user-${Date.now()}`,
+          sender: 'user',
+          timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+          text: query,
+        };
+        setMessages(prev => [...prev, userMsg, message]);
+        if (user?.id && networkMode !== 'degraded') {
+          upsertRemoteCopilotMessages(user.id, [userMsg, message]).then((ok) => {
+            if (ok) setHistorySyncedToCloud(true);
+          });
+        }
+        setInputQuery('');
+        if (spokenReply) {
+          playSpeech(spokenReply, isHi ? 'hi-IN' : 'en-IN');
+        }
+        return;
+      }
+
+      const pendingUserMsg = pendingUserMsgRef.current;
+      pendingUserMsgRef.current = null;
+      setMessages(prev => [...prev, message]);
+      if (user?.id && networkMode !== 'degraded' && pendingUserMsg) {
+        upsertRemoteCopilotMessages(user.id, [pendingUserMsg, message]).then((ok) => {
+          if (ok) setHistorySyncedToCloud(true);
+        });
+      }
+    },
+    onEmptySpeech: () => {
+      setInputQuery('');
+    },
+    onError: () => {
+      pendingUserMsgRef.current = null;
+      setInputQuery('');
+    },
+  });
+
   const handleSend = async (queryText?: string) => {
     const q = (queryText || inputQuery).trim();
     if (!q) return;
@@ -140,114 +213,16 @@ export default function ExplorerClimateAI() {
       text: q,
     };
 
-    setMessages(prev => [...prev, userMsg]);
+    pendingUserMsgRef.current = userMsg;
+    const nextHistory = [...messages, userMsg];
+    setMessages(nextHistory);
     setInputQuery('');
-    setIsLoading(true);
 
-    try {
-      const resp = await askClimateCopilot(
-        q,
-        [...messages, userMsg],
-        location,
-        weather.current,
-        language
-      );
-      setMessages(prev => [...prev, resp]);
-      if (user?.id && networkMode !== 'degraded') {
-        upsertRemoteCopilotMessages(user.id, [userMsg, resp]).then((ok) => {
-          if (ok) setHistorySyncedToCloud(true);
-        });
-      }
-    } finally {
-      setIsLoading(false);
-    }
+    await submitTextQuery(q, nextHistory, language);
   };
 
   const handleMicToggle = async () => {
-    if (isListening) {
-      setIsListening(false);
-      SpeechHandler.stopListening(true);
-      return;
-    }
-
-    if (networkMode === 'degraded') {
-      alert('Voice input paused in 2G mode to save bandwidth. Please type query.');
-      return;
-    }
-
-    setIsListening(true);
-    setInputQuery(language === 'hi' ? 'बोलिए, सुन रहा है...' : 'Listening... please speak now');
-
-    await SpeechHandler.startListening({
-      onResult: async (transcript, audioBlob) => {
-        setIsListening(false);
-        const cleanText = transcript ? transcript.trim() : '';
-        const isPlaceholder =
-          cleanText === 'बोलिए, सुन रहा है...' ||
-          cleanText === 'Listening... please speak now' ||
-          cleanText.includes('रिकॉर्ड हो रही है') ||
-          cleanText.includes('Recording your voice');
-
-        if (cleanText && !isPlaceholder) {
-          setInputQuery(cleanText);
-          await handleSend(cleanText);
-        } else if (audioBlob && audioBlob.size > 1500) {
-          setIsLoading(true);
-          setInputQuery(language === 'hi' ? 'आवाज़ का विश्लेषण...' : 'Analyzing voice...');
-          try {
-            const voiceResult = await askClimateCopilotWithAudio(
-              audioBlob,
-              location,
-              weather.current,
-              language
-            );
-            const userSpokenText = voiceResult.transcription || (language === 'hi' ? 'वॉयस प्रश्न' : 'Voice Query');
-            const userMsg: ChatMessage = {
-              id: `user-${Date.now()}`,
-              sender: 'user',
-              timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-              text: userSpokenText,
-            };
-            setMessages(prev => [...prev, userMsg, voiceResult.message]);
-            if (user?.id) {
-              upsertRemoteCopilotMessages(user.id, [userMsg, voiceResult.message]).then((ok) => {
-                if (ok) setHistorySyncedToCloud(true);
-              });
-            }
-            setInputQuery('');
-
-            const hasDevanagari = /[\u0900-\u097F]/.test(userSpokenText);
-            const isHi = language === 'en' ? hasDevanagari : true;
-            const speechText = (isHi
-              ? (voiceResult.message.spokenResponse && /[\u0900-\u097F]/.test(voiceResult.message.spokenResponse)
-                  ? voiceResult.message.spokenResponse
-                  : (voiceResult.message.textHi || voiceResult.message.text))
-              : (voiceResult.message.text || voiceResult.message.spokenResponse || '')) || '';
-            if (speechText) {
-              playSpeech(speechText, isHi ? 'hi-IN' : 'en-IN');
-            }
-          } catch (e) {
-            setInputQuery('');
-          } finally {
-            setIsLoading(false);
-          }
-        } else {
-          setInputQuery('');
-        }
-      },
-      onError: (err) => {
-        setIsListening(false);
-        console.warn('Voice error:', err);
-      },
-      onInterim: (interim) => {
-        if (interim && interim.trim()) {
-          setInputQuery(interim);
-        }
-      },
-      lang: language === 'hi' ? 'hi-IN' : 'en-IN',
-      pauseTimeoutMs: 3000,
-      initialTimeoutMs: 15000,
-    });
+    await toggleListening();
   };
 
   return (
