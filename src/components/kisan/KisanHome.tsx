@@ -6,6 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { SpeechHandler } from '@/lib/speechService';
 import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
+import FarmActionCalendar from './FarmActionCalendar';
 
 export default function KisanHome() {
   const {
@@ -461,6 +462,8 @@ export default function KisanHome() {
           </span>
         </div>
       </section>
+
+      <FarmActionCalendar />
 
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-md mt-space-xs">
         <button
