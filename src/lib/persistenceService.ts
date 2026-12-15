@@ -1,5 +1,6 @@
 import {
   ChatMessage,
+  FarmPlot,
   Language,
   LocationInfo,
   NetworkMode,
@@ -12,6 +13,7 @@ import { getSupabaseClient } from '@/lib/supabaseClient';
 const COPILOT_STORAGE_PREFIX = 'mausam_copilot_history_v1';
 const VOICE_HISTORY_STORAGE_PREFIX = 'mausam_voice_history_v1';
 const VOICE_STATE_STORAGE_PREFIX = 'mausam_voice_state_v1';
+const FARM_PLOTS_STORAGE_PREFIX = 'mausam_farm_plots_v1';
 const PROFILE_META_STORAGE_KEY = 'mausam_profile_meta_v1';
 
 const MAX_LOCAL_COPILOT_MESSAGES = 80;
@@ -177,19 +179,27 @@ export async function syncRemoteUserFarmProfile(
       { onConflict: 'id' }
     );
 
-    const farmUpsert = client.from('farm_profiles').upsert(
-      {
-        user_id: userId,
-        farm_name: `${data.location.district || data.location.name} Farm`,
-        soil_config: cleanSoil,
-        location: data.location,
-        is_primary: true,
-        updated_at: nowIso,
-      },
-      { onConflict: 'user_id,is_primary' }
-    );
+    const existingPrimary = await client
+      .from('farm_profiles')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('is_primary', true)
+      .maybeSingle();
 
-    const [userErrRes, farmErrRes] = await Promise.all([userUpsert, farmUpsert]);
+    const farmPayload = {
+      user_id: userId,
+      farm_name: `${data.location.district || data.location.name} Farm`,
+      soil_config: cleanSoil,
+      location: data.location,
+      is_primary: true,
+      updated_at: nowIso,
+    };
+
+    const farmOp = existingPrimary.data?.id
+      ? client.from('farm_profiles').update(farmPayload).eq('id', existingPrimary.data.id)
+      : client.from('farm_profiles').insert(farmPayload);
+
+    const [userErrRes, farmErrRes] = await Promise.all([userUpsert, farmOp]);
     const err = userErrRes.error || farmErrRes.error;
     if (err) {
       return { ok: false, error: err.message };
@@ -198,6 +208,162 @@ export async function syncRemoteUserFarmProfile(
     return { ok: true };
   } catch (err: any) {
     return { ok: false, error: err?.message || 'Sync failed' };
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Multi-Plot Persistence ("My Plots")                                        */
+/* -------------------------------------------------------------------------- */
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+export function generatePlotId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, (c) => {
+    const r = (Math.random() * 16) | 0;
+    const v = c === 'x' ? r : (r & 0x3) | 0x8;
+    return v.toString(16);
+  });
+}
+
+export function loadLocalFarmPlots(userId?: string | null): {
+  plots: FarmPlot[];
+  activePlotId: string | null;
+} {
+  const scoped = safeReadJson<{ plots: FarmPlot[]; activePlotId?: string | null }>(
+    getScopedKey(FARM_PLOTS_STORAGE_PREFIX, userId)
+  );
+  if (scoped && Array.isArray(scoped.plots) && scoped.plots.length > 0) {
+    return { plots: scoped.plots, activePlotId: scoped.activePlotId || null };
+  }
+  if (userId) {
+    const guest = safeReadJson<{ plots: FarmPlot[]; activePlotId?: string | null }>(
+      getScopedKey(FARM_PLOTS_STORAGE_PREFIX, null)
+    );
+    if (guest && Array.isArray(guest.plots) && guest.plots.length > 0) {
+      return { plots: guest.plots, activePlotId: guest.activePlotId || null };
+    }
+  }
+  return { plots: [], activePlotId: null };
+}
+
+export function saveLocalFarmPlots(
+  plots: FarmPlot[],
+  activePlotId: string | null,
+  userId?: string | null
+): void {
+  const key = getScopedKey(FARM_PLOTS_STORAGE_PREFIX, userId);
+  const ok = safeWriteJson(key, { plots, activePlotId });
+  if (!ok) {
+    const stripped = plots.map((p) => ({
+      ...p,
+      soilConfig: stripOversizedPhoto(p.soilConfig),
+    }));
+    safeWriteJson(key, { plots: stripped, activePlotId });
+  }
+}
+
+export async function fetchRemoteFarmPlots(userId: string): Promise<FarmPlot[] | null> {
+  const client = getSupabaseClient();
+  if (!client || !userId) return null;
+
+  try {
+    const { data, error } = await client
+      .from('farm_profiles')
+      .select('*')
+      .eq('user_id', userId)
+      .order('is_primary', { ascending: false })
+      .order('updated_at', { ascending: false });
+
+    if (error || !data) return null;
+
+    return data
+      .filter((row: any) => row.soil_config && typeof row.soil_config === 'object')
+      .map((row: any) => ({
+        id: row.id,
+        name: row.farm_name || 'Plot',
+        isPrimary: Boolean(row.is_primary),
+        soilConfig: row.soil_config as SoilConfig,
+        location: (row.location && typeof row.location.lat === 'number'
+          ? row.location
+          : {
+              name: 'Indore, Madhya Pradesh',
+              nameHi: 'इंदौर, मध्य प्रदेश',
+              district: 'Indore',
+              state: 'Madhya Pradesh',
+              lat: 22.7196,
+              lng: 75.8577,
+              elevation: 553,
+            }) as LocationInfo,
+        updatedAt: row.updated_at || new Date().toISOString(),
+      }));
+  } catch {
+    return null;
+  }
+}
+
+export async function syncRemoteFarmPlots(
+  userId: string,
+  plots: FarmPlot[]
+): Promise<{ ok: boolean; error?: string }> {
+  const client = getSupabaseClient();
+  if (!client || !userId || plots.length === 0) {
+    return { ok: false, error: 'Missing Supabase client or plots' };
+  }
+
+  try {
+    const normalized = plots.map((p, idx) => ({
+      ...p,
+      id: UUID_RE.test(p.id) ? p.id : generatePlotId(),
+      isPrimary: plots.some((x) => x.isPrimary) ? p.isPrimary : idx === 0,
+    }));
+
+    // Clear existing primary flag first so changing primary never collides with partial unique index
+    await client
+      .from('farm_profiles')
+      .update({ is_primary: false })
+      .eq('user_id', userId)
+      .eq('is_primary', true);
+
+    const rows = normalized.map((p) => ({
+      id: p.id,
+      user_id: userId,
+      farm_name: p.name,
+      soil_config: stripOversizedPhoto(p.soilConfig),
+      location: p.location,
+      is_primary: p.isPrimary,
+      updated_at: p.updatedAt || new Date().toISOString(),
+    }));
+
+    const { error: upsertErr } = await client
+      .from('farm_profiles')
+      .upsert(rows, { onConflict: 'id' });
+
+    if (upsertErr) {
+      return { ok: false, error: upsertErr.message };
+    }
+
+    // Remove plots deleted locally
+    const { data: existingRows } = await client
+      .from('farm_profiles')
+      .select('id')
+      .eq('user_id', userId);
+
+    if (Array.isArray(existingRows)) {
+      const keepIds = new Set(normalized.map((p) => p.id));
+      const toDelete = existingRows
+        .map((r: any) => r.id as string)
+        .filter((id) => !keepIds.has(id));
+      if (toDelete.length > 0) {
+        await client.from('farm_profiles').delete().in('id', toDelete);
+      }
+    }
+
+    return { ok: true };
+  } catch (err: any) {
+    return { ok: false, error: err?.message || 'Plot sync failed' };
   }
 }
 

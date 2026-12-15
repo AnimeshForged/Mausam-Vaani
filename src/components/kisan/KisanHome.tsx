@@ -7,6 +7,7 @@ import { translations } from '@/lib/translations';
 import { SpeechHandler } from '@/lib/speechService';
 import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
 import FarmActionCalendar from './FarmActionCalendar';
+import MyPlotsBar from './MyPlotsBar';
 
 export default function KisanHome() {
   const {
@@ -132,6 +133,8 @@ export default function KisanHome() {
 
   return (
     <div className="flex flex-col w-full max-w-6xl mx-auto gap-space-md">
+      <MyPlotsBar compact />
+
       <section className="relative bg-surface-container-lowest rounded-2xl p-space-md md:p-space-lg shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md border border-surface-container-high">
         <div className="flex items-center gap-space-md min-w-0">
           <div className="relative shrink-0">

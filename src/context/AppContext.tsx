@@ -2,15 +2,20 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, SyncStatus, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
+import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, FarmPlot, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, SyncStatus, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
 import { DEFAULT_LOCATION, fetchWeatherData, getFallbackWeatherData } from '@/lib/weatherService';
 import { fetchLiveCapAlerts, getAlertsForLocation } from '@/lib/alertService';
 import { getCropRecommendations, MOCK_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { SpeechHandler } from '@/lib/speechService';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import {
+  fetchRemoteFarmPlots,
   fetchRemoteUserFarmProfile,
+  generatePlotId,
   getLocalProfileMeta,
+  loadLocalFarmPlots,
+  saveLocalFarmPlots,
+  syncRemoteFarmPlots,
   syncRemoteUserFarmProfile,
   touchLocalProfileMeta,
 } from '@/lib/persistenceService';
@@ -35,6 +40,21 @@ interface AppContextType {
   toggleNetworkMode: () => void;
   soilConfig: SoilConfig;
   setSoilConfig: React.Dispatch<React.SetStateAction<SoilConfig>>;
+  farmPlots: FarmPlot[];
+  activePlotId: string;
+  activePlot: FarmPlot;
+  switchActivePlot: (plotId: string) => void;
+  addFarmPlot: (input: {
+    name: string;
+    soilType?: string;
+    waterSource?: SoilConfig['waterSource'];
+    landArea?: number;
+    landUnit?: SoilConfig['landUnit'];
+    cloneCurrent?: boolean;
+  }) => FarmPlot;
+  renameFarmPlot: (plotId: string, name: string) => void;
+  deleteFarmPlot: (plotId: string) => void;
+  setPrimaryPlot: (plotId: string) => void;
   weather: WeatherData;
   alerts: GovernmentAlert[];
   nationalCapAlerts: GovernmentAlert[];
@@ -122,6 +142,38 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     landUnit: 'acres',
   });
 
+  const defaultPlotIdRef = useRef<string>(generatePlotId());
+  const [farmPlots, setFarmPlots] = useState<FarmPlot[]>(() => [
+    {
+      id: defaultPlotIdRef.current,
+      name: 'Primary Farm',
+      isPrimary: true,
+      soilConfig: {
+        soilType: 'black',
+        soilNameEn: STANDARD_SOIL_TYPES[0].nameEn,
+        soilNameHi: STANDARD_SOIL_TYPES[0].nameHi,
+        soilClass: STANDARD_SOIL_TYPES[0].classType,
+        moistureCapacity: STANDARD_SOIL_TYPES[0].moistureCapacity,
+        moisturePercentage: STANDARD_SOIL_TYPES[0].moisturePercentage,
+        organicContent: STANDARD_SOIL_TYPES[0].organicContent,
+        phValue: STANDARD_SOIL_TYPES[0].ph,
+        drainageRate: STANDARD_SOIL_TYPES[0].drainageRate,
+        nitrogenStatus: STANDARD_SOIL_TYPES[0].nitrogenStatus,
+        phosphorusStatus: STANDARD_SOIL_TYPES[0].phosphorusStatus,
+        potassiumStatus: STANDARD_SOIL_TYPES[0].potassiumStatus,
+        organicCarbonPct: STANDARD_SOIL_TYPES[0].organicCarbonPct,
+        electricalConductivity: STANDARD_SOIL_TYPES[0].electricalConductivity,
+        micronutrientSummary: STANDARD_SOIL_TYPES[0].micronutrientSummary,
+        waterSource: 'tubewell',
+        landArea: 5,
+        landUnit: 'acres',
+      },
+      location: DEFAULT_LOCATION,
+      updatedAt: new Date().toISOString(),
+    },
+  ]);
+  const [activePlotId, setActivePlotId] = useState<string>(defaultPlotIdRef.current);
+
   const [weather, setWeather] = useState(getFallbackWeatherData());
   const [alerts, setAlerts] = useState<GovernmentAlert[]>(() => getAlertsForLocation(DEFAULT_LOCATION, weather.current));
   const [nationalCapAlerts, setNationalCapAlerts] = useState<GovernmentAlert[]>([]);
@@ -204,12 +256,204 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setSpeechRateState(parsedRate);
         }
       }
+
+      const { plots: localPlots, activePlotId: localActiveId } = loadLocalFarmPlots();
+      if (localPlots.length > 0) {
+        setFarmPlots(localPlots);
+        const chosen =
+          localPlots.find((p) => p.id === localActiveId) ||
+          localPlots.find((p) => p.isPrimary) ||
+          localPlots[0];
+        setActivePlotId(chosen.id);
+        setSoilConfig(chosen.soilConfig);
+        if (chosen.location && typeof chosen.location.lat === 'number') {
+          setLocation(chosen.location);
+        }
+      } else {
+        // Seed initial single plot from rehydrated soilConfig/location
+        let initSoil = latestProfileRef.current.soilConfig;
+        if (savedSoil) {
+          const parsedSoil = JSON.parse(savedSoil);
+          if (parsedSoil && parsedSoil.soilType) {
+            initSoil = { ...initSoil, ...parsedSoil };
+          }
+        }
+        let initLoc = DEFAULT_LOCATION;
+        if (savedLoc) {
+          const parsedLoc = JSON.parse(savedLoc);
+          if (parsedLoc && typeof parsedLoc.lat === 'number') {
+            initLoc = parsedLoc;
+          }
+        }
+        const seededPlot: FarmPlot = {
+          id: defaultPlotIdRef.current,
+          name: `${initLoc.district || initLoc.name} Plot 1`,
+          isPrimary: true,
+          soilConfig: initSoil,
+          location: initLoc,
+          updatedAt: new Date().toISOString(),
+        };
+        setFarmPlots([seededPlot]);
+        setActivePlotId(seededPlot.id);
+      }
     } catch (err) {
       console.warn('Failed to rehydrate settings from localStorage:', err);
     } finally {
       hasHydrated.current = true;
     }
   }, []);
+
+  // Keep active plot's soilConfig & location synchronized and persist plots locally
+  useEffect(() => {
+    if (!hasHydrated.current) return;
+    setFarmPlots((prev) => {
+      const idx = prev.findIndex((p) => p.id === activePlotId);
+      if (idx === -1) return prev;
+      const target = prev[idx];
+      if (target.soilConfig === soilConfig && target.location === location) {
+        return prev;
+      }
+      const next = [...prev];
+      next[idx] = {
+        ...target,
+        soilConfig,
+        location,
+        updatedAt: new Date().toISOString(),
+      };
+      saveLocalFarmPlots(next, activePlotId, user?.id);
+      return next;
+    });
+  }, [soilConfig, location, activePlotId, user?.id]);
+
+  const switchActivePlot = useCallback(
+    (plotId: string) => {
+      const target = farmPlots.find((p) => p.id === plotId);
+      if (!target) return;
+      setActivePlotId(target.id);
+      setSoilConfig(target.soilConfig);
+      setLocation(target.location);
+      saveLocalFarmPlots(farmPlots, target.id, user?.id);
+    },
+    [farmPlots, user?.id]
+  );
+
+  const addFarmPlot = useCallback(
+    (input: {
+      name: string;
+      soilType?: string;
+      waterSource?: SoilConfig['waterSource'];
+      landArea?: number;
+      landUnit?: SoilConfig['landUnit'];
+      cloneCurrent?: boolean;
+    }): FarmPlot => {
+      const matchedSoil =
+        STANDARD_SOIL_TYPES.find((s) => s.id === (input.soilType || soilConfig.soilType)) ||
+        STANDARD_SOIL_TYPES[0];
+      const baseSoil: SoilConfig = input.cloneCurrent
+        ? { ...soilConfig }
+        : {
+            soilType: matchedSoil.id,
+            soilNameEn: matchedSoil.nameEn,
+            soilNameHi: matchedSoil.nameHi,
+            soilClass: matchedSoil.classType,
+            moistureCapacity: matchedSoil.moistureCapacity,
+            moisturePercentage: matchedSoil.moisturePercentage,
+            organicContent: matchedSoil.organicContent,
+            phValue: matchedSoil.ph,
+            drainageRate: matchedSoil.drainageRate,
+            nitrogenStatus: matchedSoil.nitrogenStatus,
+            phosphorusStatus: matchedSoil.phosphorusStatus,
+            potassiumStatus: matchedSoil.potassiumStatus,
+            organicCarbonPct: matchedSoil.organicCarbonPct,
+            electricalConductivity: matchedSoil.electricalConductivity,
+            micronutrientSummary: matchedSoil.micronutrientSummary,
+            waterSource: input.waterSource || 'tubewell',
+            landArea: input.landArea ?? 2,
+            landUnit: input.landUnit || 'acres',
+          };
+
+      if (input.waterSource) baseSoil.waterSource = input.waterSource;
+      if (typeof input.landArea === 'number' && input.landArea > 0) {
+        baseSoil.landArea = input.landArea;
+      }
+      if (input.landUnit) baseSoil.landUnit = input.landUnit;
+
+      const newPlot: FarmPlot = {
+        id: generatePlotId(),
+        name: input.name.trim() || `Plot ${farmPlots.length + 1}`,
+        isPrimary: farmPlots.length === 0,
+        soilConfig: baseSoil,
+        location: { ...location },
+        updatedAt: new Date().toISOString(),
+      };
+
+      const nextPlots = [...farmPlots, newPlot];
+      setFarmPlots(nextPlots);
+      setActivePlotId(newPlot.id);
+      setSoilConfig(newPlot.soilConfig);
+      setLocation(newPlot.location);
+      saveLocalFarmPlots(nextPlots, newPlot.id, user?.id);
+      return newPlot;
+    },
+    [farmPlots, location, soilConfig, user?.id]
+  );
+
+  const renameFarmPlot = useCallback(
+    (plotId: string, name: string) => {
+      const trimmed = name.trim();
+      if (!trimmed) return;
+      setFarmPlots((prev) => {
+        const next = prev.map((p) =>
+          p.id === plotId ? { ...p, name: trimmed, updatedAt: new Date().toISOString() } : p
+        );
+        saveLocalFarmPlots(next, activePlotId, user?.id);
+        return next;
+      });
+    },
+    [activePlotId, user?.id]
+  );
+
+  const deleteFarmPlot = useCallback(
+    (plotId: string) => {
+      if (farmPlots.length <= 1) return;
+      const filtered = farmPlots.filter((p) => p.id !== plotId);
+      if (filtered.length === farmPlots.length) return;
+      const hasPrimary = filtered.some((p) => p.isPrimary);
+      const nextPlots = hasPrimary
+        ? filtered
+        : filtered.map((p, idx) => (idx === 0 ? { ...p, isPrimary: true } : p));
+      setFarmPlots(nextPlots);
+
+      let nextActiveId = activePlotId;
+      if (activePlotId === plotId) {
+        const fallback = nextPlots.find((p) => p.isPrimary) || nextPlots[0];
+        nextActiveId = fallback.id;
+        setActivePlotId(fallback.id);
+        setSoilConfig(fallback.soilConfig);
+        setLocation(fallback.location);
+      }
+      saveLocalFarmPlots(nextPlots, nextActiveId, user?.id);
+    },
+    [farmPlots, activePlotId, user?.id]
+  );
+
+  const setPrimaryPlot = useCallback(
+    (plotId: string) => {
+      setFarmPlots((prev) => {
+        const next = prev.map((p) => ({
+          ...p,
+          isPrimary: p.id === plotId,
+          updatedAt: p.id === plotId ? new Date().toISOString() : p.updatedAt,
+        }));
+        saveLocalFarmPlots(next, activePlotId, user?.id);
+        return next;
+      });
+    },
+    [activePlotId, user?.id]
+  );
+
+  const activePlot =
+    farmPlots.find((p) => p.id === activePlotId) || farmPlots[0];
 
   useEffect(() => {
     if (!hasHydrated.current || typeof window === 'undefined') return;
@@ -279,6 +523,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return;
     }
 
+    const remotePlots = await fetchRemoteFarmPlots(authUser.id);
     const localMeta = getLocalProfileMeta();
     const remoteUpdatedMs = profile?.updatedAt ? Date.parse(profile.updatedAt) : 0;
     const localUpdatedMs = localMeta?.updatedAt ? Date.parse(localMeta.updatedAt) : 0;
@@ -286,6 +531,12 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (profile && (!localUpdatedMs || remoteUpdatedMs >= localUpdatedMs)) {
       isApplyingRemote.current = true;
       try {
+        if (remotePlots && remotePlots.length > 0) {
+          setFarmPlots(remotePlots);
+          const primary = remotePlots.find((p) => p.isPrimary) || remotePlots[0];
+          setActivePlotId(primary.id);
+          saveLocalFarmPlots(remotePlots, primary.id, authUser.id);
+        }
         if (profile.language) setLanguage(profile.language);
         if (profile.location) setLocation(profile.location);
         if (profile.networkMode) setNetworkMode(profile.networkMode);
@@ -388,6 +639,9 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       ...latestProfileRef.current,
       fullName: (user.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
     });
+    if (farmPlots.length > 0) {
+      await syncRemoteFarmPlots(user.id, farmPlots);
+    }
     if (res.ok) {
       setSyncStatus('synced');
       setLastSyncedAt(new Date().toISOString());
@@ -396,7 +650,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     setSyncStatus('error');
     setSyncError(res.error || 'Sync failed');
     return false;
-  }, [user]);
+  }, [user, farmPlots]);
 
   useEffect(() => {
     if (!hasHydrated.current || !user || isApplyingRemote.current || networkMode === 'degraded') return;
@@ -406,7 +660,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }, 900);
 
     return () => clearTimeout(timer);
-  }, [user, language, location, networkMode, speechRate, soilConfig, syncProfileToCloud]);
+  }, [user, language, location, networkMode, speechRate, soilConfig, farmPlots, syncProfileToCloud]);
 
   const signInWithEmail = useCallback(async (email: string, password: string) => {
     const client = getSupabaseClient();
@@ -681,6 +935,14 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         toggleNetworkMode,
         soilConfig,
         setSoilConfig,
+        farmPlots,
+        activePlotId,
+        activePlot,
+        switchActivePlot,
+        addFarmPlot,
+        renameFarmPlot,
+        deleteFarmPlot,
+        setPrimaryPlot,
         weather,
         alerts,
         nationalCapAlerts,

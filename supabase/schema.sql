@@ -35,7 +35,7 @@ create policy "Users can update own profile"
   using (auth.uid() = id)
   with check (auth.uid() = id);
 
--- 2. Farm / Soil Profiles (1 primary farm profile per user by default)
+-- 2. Farm / Soil Profiles (Multi-plot support; at most 1 primary plot per user)
 create table if not exists public.farm_profiles (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users(id) on delete cascade,
@@ -44,9 +44,16 @@ create table if not exists public.farm_profiles (
   location jsonb,
   is_primary boolean not null default true,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  constraint farm_profiles_user_primary_unique unique (user_id, is_primary)
+  updated_at timestamptz not null default now()
 );
+
+-- Allow multiple non-primary plots per user while enforcing at most one primary plot
+alter table public.farm_profiles
+  drop constraint if exists farm_profiles_user_primary_unique;
+
+create unique index if not exists idx_farm_profiles_one_primary
+  on public.farm_profiles (user_id)
+  where (is_primary = true);
 
 alter table public.farm_profiles enable row level security;
 

@@ -258,6 +258,15 @@ export interface AlertSubscription {
 
 export type CropIssueCategory = 'fungal' | 'pest' | 'nutrient' | 'viral' | 'healthy';
 
+export interface FarmPlot {
+  id: string;
+  name: string;
+  isPrimary: boolean;
+  soilConfig: SoilConfig;
+  location: LocationInfo;
+  updatedAt: string;
+}
+
 export interface CropPestDiagnosis {
   cropIdentified: string;
   cropIdentifiedHi: string;

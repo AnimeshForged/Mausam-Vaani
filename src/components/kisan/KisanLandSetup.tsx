@@ -6,6 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { diagnoseSoilFromPhoto, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { compressImageFile } from '@/lib/imageUtils';
+import MyPlotsBar from './MyPlotsBar';
 import { SpeechHandler } from '@/lib/speechService';
 import { askClimateCopilotWithAudio } from '@/lib/aiCopilotService';
 
@@ -482,6 +483,8 @@ export default function KisanLandSetup() {
 
   return (
     <div className="flex flex-col w-full max-w-6xl mx-auto gap-space-lg">
+      <MyPlotsBar />
+
       <section className="bg-surface-container-lowest rounded-2xl p-space-md md:p-space-lg shadow-sm border border-surface-container-high flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md">
         <div className="flex items-start gap-space-md max-w-2xl min-w-0">
           <div className="w-14 h-14 rounded-2xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
