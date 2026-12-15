@@ -2,9 +2,27 @@ import { NextRequest, NextResponse } from 'next/server';
 import { EwsGatewayCapabilities, GovernmentAlert, LocationInfo } from '@/types';
 import { buildCap12Xml } from '@/lib/capBuilder';
 
-type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr';
+type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr' | 'whatsapp';
 
 function getGatewayCapabilities(): EwsGatewayCapabilities {
+  const hasMetaWhatsApp = Boolean(
+    process.env.WHATSAPP_CLOUD_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID
+  );
+  const hasTwilioWhatsApp = Boolean(
+    process.env.TWILIO_ACCOUNT_SID &&
+      process.env.TWILIO_AUTH_TOKEN &&
+      process.env.TWILIO_WHATSAPP_FROM
+  );
+  const hasWhatsAppWebhook = Boolean(process.env.EWS_WHATSAPP_WEBHOOK_URL);
+
+  const whatsappProvider = hasMetaWhatsApp
+    ? 'Meta WhatsApp Cloud API'
+    : hasTwilioWhatsApp
+    ? 'Twilio WhatsApp Business'
+    : hasWhatsAppWebhook
+    ? 'Configured WhatsApp Webhook'
+    : null;
+
   const hasTwilio = Boolean(
     process.env.TWILIO_ACCOUNT_SID &&
       process.env.TWILIO_AUTH_TOKEN &&
@@ -50,6 +68,13 @@ function getGatewayCapabilities(): EwsGatewayCapabilities {
     : null;
 
   return {
+    whatsapp: {
+      configured: Boolean(whatsappProvider),
+      provider: whatsappProvider,
+      envVarsRequired: [
+        'WHATSAPP_CLOUD_ACCESS_TOKEN + WHATSAPP_PHONE_NUMBER_ID (or TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_WHATSAPP_FROM or EWS_WHATSAPP_WEBHOOK_URL)',
+      ],
+    },
     sms: {
       configured: Boolean(smsProvider),
       provider: smsProvider,
@@ -136,6 +161,42 @@ function buildSmsText(alert: GovernmentAlert, lang: 'hi' | 'en'): string {
   return `[ALERT: ${alert.source}] ${alert.titleEn}. ${alert.englishSummary} -MausamVaani`;
 }
 
+function buildWhatsAppText(
+  alert: GovernmentAlert,
+  lang: 'hi' | 'en',
+  location?: Partial<LocationInfo>,
+  tehsils: string[] = []
+): string {
+  const area =
+    tehsils.length > 0
+      ? tehsils.join(', ')
+      : location?.district || location?.name || 'India';
+  const topDirective = alert.farmerDirectives?.[0];
+
+  if (lang === 'hi') {
+    const actionLine = topDirective
+      ? `\n*तुरंत कदम:* ${topDirective.titleHi} — ${topDirective.descriptionHi}`
+      : '';
+    return `🚨 *मौसम वाणी अलर्ट (${alert.severityLabelHi})*\n*विषय:* ${alert.titleHi}\n*क्षेत्र:* ${area}\n*वैधता:* ${alert.validTo}\n\n${alert.hindiSummary}${actionLine}\n\n_स्रोत: ${alert.source} | निःशुल्क किसान मौसम सेवा_`;
+  }
+
+  const actionLine = topDirective
+    ? `\n*Immediate Action:* ${topDirective.titleEn} — ${topDirective.descriptionEn}`
+    : '';
+  return `🚨 *Mausam Vaani Alert (${alert.severityLabelEn})*\n*Event:* ${alert.titleEn}\n*Region:* ${area}\n*Valid:* ${alert.validTo}\n\n${alert.englishSummary}${actionLine}\n\n_Source: ${alert.source} | Mausam Vaani_`;
+}
+
+function buildWhatsAppDeepLink(message: string, firstRecipient?: string): string {
+  const encoded = encodeURIComponent(message);
+  if (firstRecipient) {
+    const digits = firstRecipient.replace(/\D/g, '');
+    if (digits) {
+      return `https://wa.me/${digits}?text=${encoded}`;
+    }
+  }
+  return `https://api.whatsapp.com/send?text=${encoded}`;
+}
+
 function buildIvrText(alert: GovernmentAlert, lang: 'hi' | 'en'): string {
   return lang === 'hi' ? alert.audioScriptHi : alert.audioScriptEn;
 }
@@ -176,6 +237,7 @@ export async function POST(req: NextRequest) {
 
   const capXml = buildCap12Xml(alert, body.location, tehsils);
   const smsText = buildSmsText(alert, lang);
+  const whatsappText = buildWhatsAppText(alert, lang, body.location, tehsils);
   const ivrText = buildIvrText(alert, lang);
   const capabilities = getGatewayCapabilities();
 
@@ -186,6 +248,241 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ dispatched: false, mode: 'error', error: checked.error }, { status: 400 });
     }
     customUrl = checked.url.toString();
+  }
+
+  // 0. WHATSAPP BUSINESS / CLOUD API CHANNEL
+  if (channel === 'whatsapp') {
+    const { valid: recipients, invalid } = normalizePhoneNumbers(body.recipients);
+    if (invalid.length > 0) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: `Invalid phone number(s): ${invalid.join(', ')}. Use 10-digit Indian mobile numbers or E.164 format (+91...).`,
+        },
+        { status: 400 }
+      );
+    }
+
+    const whatsappDeepLink = buildWhatsAppDeepLink(whatsappText, recipients[0]);
+    const canDispatch = Boolean(capabilities.whatsapp.configured || customUrl);
+
+    if (!canDispatch) {
+      return NextResponse.json({
+        dispatched: false,
+        mode: 'unconfigured',
+        channel,
+        provider: null,
+        missingEnvVars: capabilities.whatsapp.envVarsRequired,
+        payloadPreview: whatsappText,
+        whatsappDeepLink,
+        capXml,
+        recipients,
+        latencyMs: Date.now() - startedAt,
+        message:
+          'No live WhatsApp Business gateway is configured on the server. Use the generated 1-tap WhatsApp link or configure Meta Cloud API / Twilio WhatsApp.',
+      });
+    }
+
+    if (recipients.length === 0) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          error: 'At least one valid recipient mobile number is required to send a WhatsApp alert.',
+        },
+        { status: 400 }
+      );
+    }
+
+    try {
+      // Meta WhatsApp Cloud API
+      if (
+        process.env.WHATSAPP_CLOUD_ACCESS_TOKEN &&
+        process.env.WHATSAPP_PHONE_NUMBER_ID &&
+        !customUrl
+      ) {
+        const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+        const token = process.env.WHATSAPP_CLOUD_ACCESS_TOKEN;
+        const results = await Promise.all(
+          recipients.map(async (to) => {
+            const res = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Bearer ${token}`,
+                'Content-Type': 'application/json',
+              },
+              body: JSON.stringify({
+                messaging_product: 'whatsapp',
+                to: to.replace(/^\+/, ''),
+                type: 'text',
+                text: { preview_url: false, body: whatsappText },
+              }),
+            });
+            const json = await res.json().catch(() => ({}));
+            return {
+              ok: res.ok,
+              status: res.status,
+              id: json?.messages?.[0]?.id,
+              error: json?.error?.message,
+            };
+          })
+        );
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'Meta WhatsApp Cloud API',
+              httpStatus: failed.status,
+              whatsappDeepLink,
+              error: failed.error || `Meta WhatsApp API returned HTTP ${failed.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'Meta WhatsApp Cloud API',
+          httpStatus: 200,
+          externalId: results.map((r) => r.id).filter(Boolean).join(', ') || 'wa-cloud-accepted',
+          recipientsCount: recipients.length,
+          payloadPreview: whatsappText,
+          whatsappDeepLink,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      // Twilio WhatsApp Business
+      if (
+        process.env.TWILIO_ACCOUNT_SID &&
+        process.env.TWILIO_AUTH_TOKEN &&
+        process.env.TWILIO_WHATSAPP_FROM &&
+        !customUrl
+      ) {
+        const sid = process.env.TWILIO_ACCOUNT_SID;
+        const auth = Buffer.from(`${sid}:${process.env.TWILIO_AUTH_TOKEN}`).toString('base64');
+        const fromRaw = process.env.TWILIO_WHATSAPP_FROM.startsWith('whatsapp:')
+          ? process.env.TWILIO_WHATSAPP_FROM
+          : `whatsapp:${process.env.TWILIO_WHATSAPP_FROM}`;
+        const results = await Promise.all(
+          recipients.map(async (to) => {
+            const form = new URLSearchParams({
+              To: `whatsapp:${to}`,
+              From: fromRaw,
+              Body: whatsappText,
+            });
+            const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
+              method: 'POST',
+              headers: {
+                Authorization: `Basic ${auth}`,
+                'Content-Type': 'application/x-www-form-urlencoded',
+              },
+              body: form.toString(),
+            });
+            const json = await res.json().catch(() => ({}));
+            return { ok: res.ok, status: res.status, sid: json?.sid, error: json?.message };
+          })
+        );
+        const failed = results.find((r) => !r.ok);
+        if (failed) {
+          return NextResponse.json(
+            {
+              dispatched: false,
+              mode: 'error',
+              channel,
+              provider: 'Twilio WhatsApp Business',
+              httpStatus: failed.status,
+              whatsappDeepLink,
+              error: failed.error || `Twilio WhatsApp returned HTTP ${failed.status}`,
+            },
+            { status: 502 }
+          );
+        }
+        return NextResponse.json({
+          dispatched: true,
+          mode: 'live',
+          channel,
+          provider: 'Twilio WhatsApp Business',
+          httpStatus: 201,
+          externalId: results.map((r) => r.sid).filter(Boolean).join(', '),
+          recipientsCount: recipients.length,
+          payloadPreview: whatsappText,
+          whatsappDeepLink,
+          capXml,
+          latencyMs: Date.now() - startedAt,
+          timestamp: new Date().toISOString(),
+        });
+      }
+
+      // Custom or Env WhatsApp Webhook
+      const targetUrl = customUrl || process.env.EWS_WHATSAPP_WEBHOOK_URL!;
+      const webhookHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
+      if (process.env.EWS_WEBHOOK_TOKEN && !customUrl) {
+        webhookHeaders.Authorization = `Bearer ${process.env.EWS_WEBHOOK_TOKEN}`;
+      }
+      const res = await fetch(targetUrl, {
+        method: 'POST',
+        headers: webhookHeaders,
+        body: JSON.stringify({
+          channel: 'whatsapp',
+          alertId: alert.id,
+          severity: alert.severity,
+          language: lang,
+          recipients,
+          tehsils,
+          message: whatsappText,
+          sentAt: new Date().toISOString(),
+        }),
+      });
+      if (!res.ok) {
+        return NextResponse.json(
+          {
+            dispatched: false,
+            mode: 'error',
+            channel,
+            provider: customUrl ? 'Custom WhatsApp Webhook' : 'Configured WhatsApp Webhook',
+            httpStatus: res.status,
+            whatsappDeepLink,
+            error: `WhatsApp webhook returned HTTP ${res.status}`,
+          },
+          { status: 502 }
+        );
+      }
+      return NextResponse.json({
+        dispatched: true,
+        mode: 'live',
+        channel,
+        provider: customUrl ? 'Custom WhatsApp Webhook' : 'Configured WhatsApp Webhook',
+        httpStatus: res.status,
+        externalId: `wa-webhook-${Date.now()}`,
+        recipientsCount: recipients.length,
+        payloadPreview: whatsappText,
+        whatsappDeepLink,
+        capXml,
+        latencyMs: Date.now() - startedAt,
+        timestamp: new Date().toISOString(),
+      });
+    } catch (err: any) {
+      return NextResponse.json(
+        {
+          dispatched: false,
+          mode: 'error',
+          channel,
+          whatsappDeepLink,
+          error: err?.message || 'WhatsApp gateway request failed',
+        },
+        { status: 502 }
+      );
+    }
   }
 
   // 1. SMS CHANNEL

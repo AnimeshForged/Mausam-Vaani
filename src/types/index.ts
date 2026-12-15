@@ -215,6 +215,11 @@ export interface CapFeedMetadata {
 }
 
 export interface EwsGatewayCapabilities {
+  whatsapp: {
+    configured: boolean;
+    provider: string | null;
+    envVarsRequired: string[];
+  };
   sms: {
     configured: boolean;
     provider: string | null;
@@ -230,6 +235,25 @@ export interface EwsGatewayCapabilities {
     provider: string | null;
     envVarsRequired: string[];
   };
+}
+
+export type AlertSubscriptionChannel = 'whatsapp' | 'sms' | 'ivr';
+export type AlertTopic = 'rain-storm' | 'spray-window' | 'heat-frost' | 'cap-emergency';
+
+export interface AlertSubscription {
+  id: string;
+  phoneNumber: string;
+  channel: AlertSubscriptionChannel;
+  language: Language;
+  topics: AlertTopic[];
+  dailyDigestTime: 'morning' | 'evening' | 'instant-only';
+  active: boolean;
+  district: string;
+  state: string;
+  lat: number;
+  lng: number;
+  createdAt: string;
+  updatedAt: string;
 }
 
 export interface WorkSafetyHour {

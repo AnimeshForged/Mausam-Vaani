@@ -12,7 +12,7 @@ interface EarlyWarningSimulatorModalProps {
   location: LocationInfo;
 }
 
-type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr';
+type BroadcastChannel = 'cell-broadcast' | 'whatsapp' | 'sms' | 'ivr';
 
 interface DispatchResponse {
   dispatched: boolean;
@@ -28,6 +28,7 @@ interface DispatchResponse {
   error?: string;
   missingEnvVars?: string[];
   payloadPreview?: string;
+  whatsappDeepLink?: string;
   capXml?: string;
 }
 
@@ -136,7 +137,9 @@ export default function EarlyWarningSimulatorModal({
   };
 
   const activeChannelCap =
-    channel === 'sms'
+    channel === 'whatsapp'
+      ? capabilities?.whatsapp
+      : channel === 'sms'
       ? capabilities?.sms
       : channel === 'ivr'
       ? capabilities?.ivr
@@ -250,6 +253,11 @@ export default function EarlyWarningSimulatorModal({
       ? `[चेतावनी: ${currentAlert.source}] ${currentAlert.titleHi}। ${currentAlert.hindiSummary} -मौसम-वाणी`
       : `[ALERT: ${currentAlert.source}] ${currentAlert.titleEn}. ${currentAlert.englishSummary} -MausamVaani`;
 
+  const whatsappPreviewText =
+    lang === 'hi'
+      ? `🚨 *मौसम वाणी अलर्ट (${currentAlert.severityLabelHi})*\n*विषय:* ${currentAlert.titleHi}\n*क्षेत्र:* ${selectedTehsils.join(', ') || location.name}\n\n${currentAlert.hindiSummary}`
+      : `🚨 *Mausam Vaani Alert (${currentAlert.severityLabelEn})*\n*Event:* ${currentAlert.titleEn}\n*Region:* ${selectedTehsils.join(', ') || location.name}\n\n${currentAlert.englishSummary}`;
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-5 bg-scrim/70 backdrop-blur-md animate-fadeIn">
       <div
@@ -286,7 +294,7 @@ export default function EarlyWarningSimulatorModal({
                 </span>
               </div>
               <p className="text-[11px] text-on-surface-variant font-medium">
-                CAP 1.2 XML Gateway • SMS (MSG91 / Twilio / Fast2SMS) • Voice IVR (Twilio / Exotel)
+                CAP 1.2 XML Gateway • WhatsApp (Meta / Twilio) • SMS (MSG91 / Twilio / Fast2SMS) • Voice IVR
               </p>
             </div>
           </div>
@@ -363,7 +371,7 @@ export default function EarlyWarningSimulatorModal({
                     : 'Dry-Run (No Gateway Env)'}
                 </span>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
                 <button
                   type="button"
                   onClick={() => setChannel('cell-broadcast')}
@@ -375,6 +383,18 @@ export default function EarlyWarningSimulatorModal({
                 >
                   <span className="material-symbols-outlined text-[1.25rem]">emergency</span>
                   <span className="text-[10px] mt-1">CAP / Broadcast</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setChannel('whatsapp')}
+                  className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all ${
+                    channel === 'whatsapp'
+                      ? 'border-[#25D366] bg-[#25D366]/10 text-[#128C7E] dark:text-[#25D366] font-bold shadow-xs'
+                      : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  <span className="material-symbols-outlined text-[1.25rem]">chat</span>
+                  <span className="text-[10px] mt-1">WhatsApp</span>
                 </button>
                 <button
                   type="button"
@@ -403,7 +423,7 @@ export default function EarlyWarningSimulatorModal({
               </div>
             </div>
 
-            {(channel === 'sms' || channel === 'ivr') && (
+            {(channel === 'whatsapp' || channel === 'sms' || channel === 'ivr') && (
               <div className="bg-surface-container-low p-3.5 rounded-2xl border border-surface-container-high">
                 <label className="text-[11px] uppercase font-bold text-on-surface-variant tracking-wider block mb-1">
                   Recipient Mobile Number(s)
@@ -550,6 +570,18 @@ export default function EarlyWarningSimulatorModal({
                     <p className="font-medium">{dispatchResult.error}</p>
                   )}
 
+                  {dispatchResult.whatsappDeepLink && (
+                    <a
+                      href={dispatchResult.whatsappDeepLink}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-white text-[10px] font-bold hover:opacity-90 mr-1.5"
+                    >
+                      <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                      <span>Open in WhatsApp</span>
+                    </a>
+                  )}
+
                   {dispatchResult.capXml && (
                     <button
                       type="button"
@@ -638,6 +670,25 @@ export default function EarlyWarningSimulatorModal({
                     <div className="text-[10px] text-slate-400 pt-1 border-t border-slate-800 flex justify-between gap-2">
                       <span className="truncate">क्षेत्र: {selectedTehsils.slice(0, 3).join(', ')}</span>
                       <span className="shrink-0">CAP 1.2</span>
+                    </div>
+                  </div>
+                )}
+
+                {channel === 'whatsapp' && (
+                  <div className="my-auto space-y-3 animate-fadeIn">
+                    <div className="text-center text-[10px] text-[#25D366] font-bold">
+                      WhatsApp • {new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                    </div>
+
+                    <div className="bg-[#075E54]/40 rounded-2xl rounded-tl-sm p-3.5 border border-[#25D366]/40 text-xs space-y-1.5 shadow-md">
+                      <div className="flex items-center justify-between text-[10px] text-[#25D366] font-bold">
+                        <span>Mausam Vaani Official</span>
+                        <span>{capabilities?.whatsapp?.provider || 'Cloud / Deep-Link'}</span>
+                      </div>
+                      <p className="text-white text-xs leading-relaxed whitespace-pre-line">{whatsappPreviewText}</p>
+                      <div className="text-[9px] text-slate-300 text-right">
+                        {whatsappPreviewText.length} chars • Verified Template Preview
+                      </div>
                     </div>
                   </div>
                 )}

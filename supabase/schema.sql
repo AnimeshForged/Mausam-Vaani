@@ -132,3 +132,53 @@ drop trigger if exists trg_farm_profiles_updated_at on public.farm_profiles;
 create trigger trg_farm_profiles_updated_at
   before update on public.farm_profiles
   for each row execute function public.set_updated_at();
+
+-- 5. Farmer WhatsApp / SMS / IVR Alert Subscriptions
+create table if not exists public.alert_subscriptions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references auth.users(id) on delete cascade,
+  phone_number text not null,
+  channel text not null default 'whatsapp' check (channel in ('whatsapp', 'sms', 'ivr')),
+  preferred_language text not null default 'hi' check (preferred_language in ('hi', 'en')),
+  topics jsonb not null default '["rain-storm","spray-window","cap-emergency"]'::jsonb,
+  daily_digest_time text not null default 'morning' check (daily_digest_time in ('morning', 'evening', 'instant-only')),
+  active boolean not null default true,
+  district text,
+  state text,
+  lat numeric(8, 4),
+  lng numeric(8, 4),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  constraint alert_subscriptions_user_phone_unique unique (user_id, phone_number)
+);
+
+create index if not exists idx_alert_subscriptions_active_district
+  on public.alert_subscriptions (active, district);
+
+alter table public.alert_subscriptions enable row level security;
+
+drop policy if exists "Users can view own alert subscriptions" on public.alert_subscriptions;
+create policy "Users can view own alert subscriptions"
+  on public.alert_subscriptions for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own alert subscriptions" on public.alert_subscriptions;
+create policy "Users can insert own alert subscriptions"
+  on public.alert_subscriptions for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update own alert subscriptions" on public.alert_subscriptions;
+create policy "Users can update own alert subscriptions"
+  on public.alert_subscriptions for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own alert subscriptions" on public.alert_subscriptions;
+create policy "Users can delete own alert subscriptions"
+  on public.alert_subscriptions for delete
+  using (auth.uid() = user_id);
+
+drop trigger if exists trg_alert_subscriptions_updated_at on public.alert_subscriptions;
+create trigger trg_alert_subscriptions_updated_at
+  before update on public.alert_subscriptions
+  for each row execute function public.set_updated_at();

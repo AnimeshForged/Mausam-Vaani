@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { calculateHeatStressAndLivestockIndices } from '@/lib/alertService';
+import WhatsAppAlertSubscriptionCard from './WhatsAppAlertSubscriptionCard';
 
 export default function KisanAlerts() {
   const {
@@ -586,6 +587,8 @@ export default function KisanAlerts() {
           })}
         </div>
       </section>
+
+      <WhatsAppAlertSubscriptionCard primaryAlert={primaryAlert} />
 
       <section className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high flex flex-wrap items-center justify-between gap-space-md">
         <div className="flex items-center gap-space-sm">
