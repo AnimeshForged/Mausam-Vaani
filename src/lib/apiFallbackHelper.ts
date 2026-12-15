@@ -199,3 +199,29 @@ export const DEFAULT_SOIL_RESPONSE = {
   recommendationNote: 'सोयाबीन और मक्का बुवाई के लिए उत्तम समय।',
   isApproximate: true,
 };
+
+export const DEFAULT_CROP_PEST_RESPONSE = {
+  cropIdentified: 'Soybean / Broadleaf Crop',
+  cropIdentifiedHi: 'सोयाबीन / चौड़ी पत्ती वाली फसल',
+  issueType: 'fungal' as const,
+  diagnosisTitleEn: 'Early Leaf Spot / Cercospora Blight Suspected',
+  diagnosisTitleHi: 'प्रारंभिक पत्ती धब्बा (पर्ण चित्ती रोग) की आशंका',
+  severity: 'moderate' as const,
+  symptomsSummaryEn:
+    'Visible chlorotic halo and dark necrotic spots on mature leaves, typically triggered by humid canopy microclimates.',
+  symptomsSummaryHi:
+    'पत्तियों पर पीले किनारे वाले गहरे भूरे धब्बे दिखाई दे रहे हैं, जो अधिक नमी और उमस के कारण बढ़ते हैं।',
+  organicTreatmentEn:
+    'Spray Neem Oil (Azadirachtin 1500 ppm @ 3 ml/L) or Trichoderma viride bio-fungicide during calm morning hours.',
+  organicTreatmentHi:
+    'नीम तेल (1500 ppm, 3 मिली/लीटर पानी) या ट्राइकोडर्मा विरिडी जैव-फफूंदनाशी का सुबह शांत हवा में छिड़काव करें।',
+  chemicalTreatmentEn:
+    'If >15% foliage is affected, consult local KVK for Azoxystrobin + Tebuconazole or Mancozeb label dosage.',
+  chemicalTreatmentHi:
+    'यदि 15% से अधिक पत्तियां प्रभावित हों तो नजदीकी कृषि विज्ञान केंद्र (KVK) की सलाह से अनुमोदित फफूंदनाशी का उपयोग करें।',
+  preventiveTipEn:
+    'Avoid overhead evening irrigation and remove heavily infected lower leaves to improve airflow.',
+  preventiveTipHi:
+    'शाम को ऊपर से सिंचाई न करें और अधिक रोगग्रस्त निचली पत्तियों को खेत से बाहर निकाल दें।',
+  isApproximate: true as const,
+};

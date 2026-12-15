@@ -6,6 +6,7 @@ import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
 import { CropRecommendation } from '@/types';
 import { SpeechHandler } from '@/lib/speechService';
+import CropPestDiagnosisCard from './CropPestDiagnosisCard';
 
 export default function KisanCropAdvisory() {
   const {
@@ -447,6 +448,8 @@ export default function KisanCropAdvisory() {
           ))}
         </div>
       </section>
+
+      <CropPestDiagnosisCard />
 
       {selectedCrop && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/60 backdrop-blur-sm p-4">

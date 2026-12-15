@@ -256,6 +256,26 @@ export interface AlertSubscription {
   updatedAt: string;
 }
 
+export type CropIssueCategory = 'fungal' | 'pest' | 'nutrient' | 'viral' | 'healthy';
+
+export interface CropPestDiagnosis {
+  cropIdentified: string;
+  cropIdentifiedHi: string;
+  issueType: CropIssueCategory;
+  diagnosisTitleEn: string;
+  diagnosisTitleHi: string;
+  severity: 'low' | 'moderate' | 'high';
+  symptomsSummaryEn: string;
+  symptomsSummaryHi: string;
+  organicTreatmentEn: string;
+  organicTreatmentHi: string;
+  chemicalTreatmentEn: string;
+  chemicalTreatmentHi: string;
+  preventiveTipEn: string;
+  preventiveTipHi: string;
+  isApproximate: true;
+}
+
 export interface WorkSafetyHour {
   hour: string;
   safetyStatus: 'safe' | 'caution' | 'hazardous';
