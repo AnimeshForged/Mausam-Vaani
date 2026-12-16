@@ -132,7 +132,7 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
   airQuality: AirQualityInfo;
 }> {
   try {
-    const mainForecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,shortwave_radiation,et0_fao_evapotranspiration,vapour_pressure_deficit,dew_point_2m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,uv_index,wind_speed_10m,soil_temperature_0cm,soil_moisture_0_to_1cm&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,dew_point_2m_mean&timezone=auto`;
+    const mainForecastUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&current=temperature_2m,relative_humidity_2m,apparent_temperature,precipitation,weather_code,surface_pressure,wind_speed_10m,wind_direction_10m,shortwave_radiation,et0_fao_evapotranspiration,vapour_pressure_deficit,dew_point_2m&hourly=temperature_2m,relative_humidity_2m,dew_point_2m,precipitation_probability,precipitation,weather_code,uv_index,wind_speed_10m,soil_temperature_0cm,soil_moisture_0_to_1cm&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,uv_index_max,dew_point_2m_mean,wind_speed_10m_max&timezone=auto`;
     const multiModelUrl = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation_probability&models=ecmwf_ifs025,gfs_seamless&timezone=auto`;
     const airQualityUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,dust&timezone=auto`;
 
@@ -254,6 +254,9 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
         conditionEn: dCond.en,
         conditionHi: dCond.hi,
         icon: dCond.icon,
+        windSpeedMax: data.daily.wind_speed_10m_max?.[i] != null
+          ? Math.round(data.daily.wind_speed_10m_max[i])
+          : undefined,
         dewPoint: data.daily.dew_point_2m_mean?.[i] != null
           ? Number(data.daily.dew_point_2m_mean[i].toFixed(1))
           : calculateDewPoint((data.daily.temperature_2m_max[i] + data.daily.temperature_2m_min[i]) / 2, curr.relative_humidity_2m),

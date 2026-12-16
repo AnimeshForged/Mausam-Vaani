@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import MonsoonDeficitTracker from './MonsoonDeficitTracker';
+import SoilWaterBalanceTracker from './SoilWaterBalanceTracker';
 import AgrometBulletinModal from './AgrometBulletinModal';
 import { downloadTextBulletin } from '@/lib/agrometBulletinGenerator';
 import { calculateDewPoint } from '@/lib/weatherService';
@@ -732,6 +733,8 @@ export default function ExplorerClimateAnalytics() {
           </div>
         </div>
       </div>
+
+      <SoilWaterBalanceTracker />
 
       <MonsoonDeficitTracker />
 
