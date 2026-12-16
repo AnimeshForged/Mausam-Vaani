@@ -5,6 +5,7 @@ import { useApp } from '@/context/AppContext';
 import MonsoonDeficitTracker from './MonsoonDeficitTracker';
 import SoilWaterBalanceTracker from './SoilWaterBalanceTracker';
 import DistrictBenchmarkPanel from './DistrictBenchmarkPanel';
+import WhatIfYieldWaterCalculator from '../WhatIfYieldWaterCalculator';
 import AgrometBulletinModal from './AgrometBulletinModal';
 import { downloadTextBulletin } from '@/lib/agrometBulletinGenerator';
 import { calculateDewPoint } from '@/lib/weatherService';
@@ -738,6 +739,8 @@ export default function ExplorerClimateAnalytics() {
       <DistrictBenchmarkPanel />
 
       <SoilWaterBalanceTracker />
+
+      <WhatIfYieldWaterCalculator />
 
       <MonsoonDeficitTracker />
 
