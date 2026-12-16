@@ -6,6 +6,7 @@ import { buildCap12Xml } from '@/lib/capBuilder';
 import { GovernmentAlert } from '@/types';
 import EarlyWarningSimulatorModal from './EarlyWarningSimulatorModal';
 import CropStageRiskMatrix from './CropStageRiskMatrix';
+import ShareableAdvisoryBar from '../ShareableAdvisoryBar';
 
 export default function ExplorerAlertsCenter() {
   const { alerts, nationalCapAlerts, capFeedMetadata, refreshAlerts, location } = useApp();
@@ -306,6 +307,8 @@ export default function ExplorerAlertsCenter() {
       </section>
 
       <CropStageRiskMatrix />
+
+      <ShareableAdvisoryBar />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-lg items-start">
         <div className="lg:col-span-7 flex flex-col gap-space-md">

@@ -8,6 +8,7 @@ import { SpeechHandler } from '@/lib/speechService';
 import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
 import FarmActionCalendar from './FarmActionCalendar';
 import MyPlotsBar from './MyPlotsBar';
+import ShareableAdvisoryBar from '../ShareableAdvisoryBar';
 
 export default function KisanHome() {
   const {
@@ -467,6 +468,8 @@ export default function KisanHome() {
       </section>
 
       <FarmActionCalendar />
+
+      <ShareableAdvisoryBar />
 
       <section className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-space-md mt-space-xs">
         <button
