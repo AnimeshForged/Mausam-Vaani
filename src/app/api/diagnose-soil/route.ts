@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { DEFAULT_SOIL_RESPONSE } from '@/lib/apiFallbackHelper';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'diagnose-soil', { limit: 15 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   try {
     let body: any = {};
     try {

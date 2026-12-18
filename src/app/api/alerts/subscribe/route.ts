@@ -10,6 +10,7 @@ import {
   DEFAULT_ALERT_TOPICS,
   normalizeIndianPhone,
 } from '@/lib/alertSubscriptionService';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const VALID_CHANNELS: AlertSubscriptionChannel[] = ['whatsapp', 'sms', 'ivr'];
 const VALID_TOPICS: AlertTopic[] = [
@@ -21,6 +22,9 @@ const VALID_TOPICS: AlertTopic[] = [
 const VALID_DIGESTS = ['morning', 'evening', 'instant-only'] as const;
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'alerts-subscribe', { limit: 20 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec, { ok: false });
+
   let body: {
     phoneNumber?: string;
     channel?: AlertSubscriptionChannel;

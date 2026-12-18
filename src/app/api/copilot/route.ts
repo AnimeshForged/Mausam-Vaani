@@ -2,8 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { buildDomainCopilotFallback } from '@/lib/apiFallbackHelper';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'copilot', { limit: 30 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   let body: any = {};
   try {
     body = await req.json();

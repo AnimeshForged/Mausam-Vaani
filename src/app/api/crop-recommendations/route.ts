@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { MOCK_RECOMMENDATIONS, resolveLocalCropImage } from '@/lib/cropAdvisorService';
 import { CropRecommendation, SoilConfig } from '@/types';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 function getCurrentSeasonWindow(): string {
   const month = new Date().getMonth();
@@ -16,6 +17,9 @@ function getCurrentSeasonWindow(): string {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'crop-recommendations', { limit: 30 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   let body: { soil?: Partial<SoilConfig>; locationName?: string } = {};
   try {
     body = await req.json();

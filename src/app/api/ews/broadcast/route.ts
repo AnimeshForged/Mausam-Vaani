@@ -1,6 +1,8 @@
+import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { EwsGatewayCapabilities, GovernmentAlert, LocationInfo } from '@/types';
 import { buildCap12Xml } from '@/lib/capBuilder';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr' | 'whatsapp';
 
@@ -122,27 +124,85 @@ function normalizePhoneNumbers(raw: unknown): { valid: string[]; invalid: string
   return { valid: Array.from(new Set(valid)).slice(0, 10), invalid };
 }
 
+function isPrivateOrReservedIpv4(host: string): boolean {
+  const match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!match) return false;
+  const octets = match.slice(1).map(Number);
+  if (octets.some((n) => n < 0 || n > 255)) return true;
+  const [a, b] = octets;
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 169 && b === 254) return true;
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true;
+  if (a >= 224) return true;
+  return false;
+}
+
+function isBlockedHost(host: string): boolean {
+  const normalized = host.replace(/^\[|\]$/g, '').toLowerCase();
+  if (
+    normalized === 'localhost' ||
+    normalized === '::1' ||
+    normalized === '::' ||
+    normalized === 'metadata.google.internal' ||
+    normalized.endsWith('.local') ||
+    normalized.endsWith('.internal') ||
+    normalized.endsWith('.localhost')
+  ) {
+    return true;
+  }
+  if (normalized.startsWith('fc') || normalized.startsWith('fd') || normalized.startsWith('fe80:')) {
+    return true;
+  }
+  if (normalized.startsWith('::ffff:')) {
+    const mappedIpv4 = normalized.slice('::ffff:'.length);
+    if (isPrivateOrReservedIpv4(mappedIpv4)) return true;
+  }
+  return isPrivateOrReservedIpv4(normalized);
+}
+
 function validateSafeWebhookUrl(rawUrl?: string): { ok: true; url: URL } | { ok: false; error: string } {
   if (!rawUrl || !rawUrl.trim()) {
     return { ok: false, error: 'Empty URL' };
   }
   try {
     const parsed = new URL(rawUrl.trim());
-    const host = parsed.hostname.toLowerCase();
-    if (
-      host === '169.254.169.254' ||
-      host === 'metadata.google.internal' ||
-      host.startsWith('169.254.')
-    ) {
-      return { ok: false, error: 'Blocked cloud metadata endpoint' };
+    if (parsed.username || parsed.password) {
+      return { ok: false, error: 'Webhook URL must not embed credentials' };
     }
-    if (parsed.protocol !== 'https:' && host !== 'localhost' && host !== '127.0.0.1') {
-      return { ok: false, error: 'Custom webhook URL must use HTTPS (except localhost)' };
+    const host = parsed.hostname.toLowerCase();
+    const isLocalDev =
+      process.env.NODE_ENV !== 'production' &&
+      (host === 'localhost' || host === '127.0.0.1');
+
+    if (!isLocalDev && isBlockedHost(host)) {
+      return { ok: false, error: 'Blocked private, loopback, or metadata webhook host' };
+    }
+    if (parsed.protocol !== 'https:' && !isLocalDev) {
+      return { ok: false, error: 'Custom webhook URL must use HTTPS' };
     }
     return { ok: true, url: parsed };
   } catch {
     return { ok: false, error: 'Invalid webhook URL syntax' };
   }
+}
+
+function verifyEwsAdminAuth(req: NextRequest): boolean {
+  const configuredKey = process.env.EWS_ADMIN_KEY;
+  if (!configuredKey) return true;
+
+  const headerKey = req.headers.get('x-ews-admin-key')?.trim();
+  const authHeader = req.headers.get('authorization')?.trim();
+  const bearerKey = authHeader?.toLowerCase().startsWith('bearer ')
+    ? authHeader.slice(7).trim()
+    : undefined;
+  const candidate = headerKey || bearerKey;
+  if (!candidate) return false;
+
+  const a = Buffer.from(candidate);
+  const b = Buffer.from(configuredKey);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
 }
 
 function escapeXml(value: string): string {
@@ -209,6 +269,16 @@ export async function GET() {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'ews-broadcast', { limit: 10 });
+  if (!rl.allowed) {
+    return rateLimitResponse(rl.retryAfterSec, { dispatched: false, mode: 'error' });
+  }
+  if (!verifyEwsAdminAuth(req)) {
+    return NextResponse.json(
+      { dispatched: false, mode: 'error', error: 'Unauthorized EWS dispatch request' },
+      { status: 401 }
+    );
+  }
   const startedAt = Date.now();
   let body: {
     alert?: GovernmentAlert;
@@ -432,6 +502,7 @@ export async function POST(req: NextRequest) {
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: webhookHeaders,
+        redirect: customUrl ? 'error' : 'follow',
         body: JSON.stringify({
           channel: 'whatsapp',
           alertId: alert.id,
@@ -685,6 +756,7 @@ export async function POST(req: NextRequest) {
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: webhookHeaders,
+        redirect: customUrl ? 'error' : 'follow',
         body: JSON.stringify({
           channel: 'sms',
           alertId: alert.id,
@@ -900,6 +972,7 @@ export async function POST(req: NextRequest) {
       const res = await fetch(targetUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        redirect: customUrl ? 'error' : 'follow',
         body: JSON.stringify({
           channel: 'ivr',
           alertId: alert.id,
@@ -1017,6 +1090,7 @@ export async function POST(req: NextRequest) {
     const res = await fetch(targetUrl, {
       method: 'POST',
       headers,
+      redirect: customUrl ? 'error' : 'follow',
       body: capXml,
     });
     if (!res.ok) {

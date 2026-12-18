@@ -3,8 +3,12 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { buildVoiceQueryFallback, normalizeAudioMimeType } from '@/lib/apiFallbackHelper';
 import { detectQueryLanguage } from '@/lib/speechService';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'voice-query', { limit: 20 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   let body: any = {};
   try {
     body = await req.json();

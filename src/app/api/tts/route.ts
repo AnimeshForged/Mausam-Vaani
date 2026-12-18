@@ -6,6 +6,7 @@ import {
   TtsNotConfiguredError,
   TtsProviderName,
 } from '@/lib/ttsProvider';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 interface CachedAudio {
   buffer: Buffer;
@@ -190,6 +191,9 @@ async function handleTtsRequest(
 }
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(req, 'tts', { limit: 45 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const { searchParams } = new URL(req.url);
   const rawText = searchParams.get('text') || '';
   const langParam = searchParams.get('lang') || 'hi';
@@ -197,6 +201,9 @@ export async function GET(req: NextRequest) {
 }
 
 export async function POST(req: NextRequest) {
+  const rl = checkRateLimit(req, 'tts', { limit: 45 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   let body: Record<string, unknown>;
   try {
     body = await req.json();
