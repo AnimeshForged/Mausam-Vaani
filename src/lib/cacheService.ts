@@ -1,10 +1,28 @@
+import { ChatMessage } from '@/types';
+
+export interface CopilotCacheValue {
+  text: string;
+  textEn: string;
+  verdict?: ChatMessage['verdictCallout'];
+  tableData?: ChatMessage['tableData'];
+  modelBadge?: string;
+}
+
+export interface CopilotCacheContext {
+  lat?: number;
+  lng?: number;
+  language?: 'hi' | 'en';
+}
 
 interface CacheEntry {
-  normalizedQuery: string;
-  response: any;
+  key: string;
+  response: CopilotCacheValue;
   timestamp: number;
   hitCount: number;
 }
+
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const MAX_CACHE_ENTRIES = 100;
 
 const memoryCache = new Map<string, CacheEntry>();
 
@@ -16,58 +34,52 @@ export function normalizeQuery(query: string): string {
     .replace(/\s+/g, ' ');
 }
 
-const PRE_SEEDED_CACHE: Record<string, any> = {
-  'कल बारिश होगी क्या': {
-    text: 'कल दोपहर बाद 70% तेज बारिश और गरज चमक की संभावना है। सुबह 11 बजे तक मौसम अपेक्षाकृत साफ़ रहेगा।',
-    textEn: 'There is a 70% chance of heavy thunderstorm and rain tomorrow afternoon. Morning hours will remain relatively calm.',
-    verdict: {
-      type: 'warning',
-      title: 'कल बारिश की तीव्र चेतावनी (70% Rain Hazard)',
-      description: 'दोपहर 12:00 बजे के बाद खुले खेत में काम न करें। कीटनाशक छिड़काव स्थगित रखें।',
-    },
-  },
-  'क्या आज शाम को बारिश होगी': {
-    text: 'हां, आज शाम 4:30 के आसपास 40% हल्की से मध्यम वर्षा हो सकती है। कटी हुई फसल को ढक लें।',
-    textEn: 'Yes, light to moderate showers (40% probability) are anticipated around 16:30 IST today.',
-    verdict: {
-      type: 'warning',
-      title: 'शाम की वर्षा अलर्ट',
-      description: 'खलिहान में रखी उपज को तिरपाल से सुरक्षित करें।',
-    },
-  },
-  'सोयाबीन में कीटनाशक छिड़काव कब करें': {
-    text: 'आज और कल बिल्कुल छिड़काव न करें क्योंकि 65% बारिश का अनुमान है जिससे दवा बह जाएगी। परसों (गुरुवार) सुबह 6:30 से 10:00 बजे का समय सबसे सुरक्षित है।',
-    textEn: 'Do NOT spray today or tomorrow due to high rain washout risk. The best spraying window is Thursday 06:30 to 10:00 IST.',
-    verdict: {
-      type: 'warning',
-      title: 'छिड़काव स्थगन सलाह (Spray Postponed)',
-      description: 'तेज़ हवा व वर्षा से दवा धुल जाएगी। परसों सुबह सुरक्षित खिड़की खुलेगी।',
-    },
-  },
-};
-
-export function getCachedResponse(query: string): any | null {
+function buildCacheKey(query: string, context?: CopilotCacheContext): string {
   const normalized = normalizeQuery(query);
-  
-  const entry = memoryCache.get(normalized);
-  if (entry) {
-    entry.hitCount += 1;
-    return entry.response;
-  }
-
-  for (const [key, val] of Object.entries(PRE_SEEDED_CACHE)) {
-    if (normalized.includes(key) || key.includes(normalized)) {
-      return val;
-    }
-  }
-
-  return null;
+  const latPart = typeof context?.lat === 'number' ? context.lat.toFixed(2) : '0.00';
+  const lngPart = typeof context?.lng === 'number' ? context.lng.toFixed(2) : '0.00';
+  const langPart = context?.language === 'en' ? 'en' : 'hi';
+  return `${latPart},${lngPart}:${langPart}:${normalized}`;
 }
 
-export function setCachedResponse(query: string, response: any): void {
+export function getCachedResponse(
+  query: string,
+  context?: CopilotCacheContext
+): CopilotCacheValue | null {
+  const key = buildCacheKey(query, context);
+  const entry = memoryCache.get(key);
+  if (!entry) return null;
+
+  if (Date.now() - entry.timestamp > CACHE_TTL_MS) {
+    memoryCache.delete(key);
+    return null;
+  }
+
+  entry.hitCount += 1;
+  // Refresh insertion order for LRU eviction
+  memoryCache.delete(key);
+  memoryCache.set(key, entry);
+  return entry.response;
+}
+
+export function setCachedResponse(
+  query: string,
+  response: CopilotCacheValue,
+  context?: CopilotCacheContext
+): void {
   const normalized = normalizeQuery(query);
-  memoryCache.set(normalized, {
-    normalizedQuery: normalized,
+  if (!normalized) return;
+
+  const key = buildCacheKey(query, context);
+  if (memoryCache.has(key)) {
+    memoryCache.delete(key);
+  } else if (memoryCache.size >= MAX_CACHE_ENTRIES) {
+    const oldestKey = memoryCache.keys().next().value;
+    if (oldestKey) memoryCache.delete(oldestKey);
+  }
+
+  memoryCache.set(key, {
+    key,
     response,
     timestamp: Date.now(),
     hitCount: 1,

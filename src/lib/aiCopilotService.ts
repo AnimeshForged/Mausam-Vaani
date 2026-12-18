@@ -139,7 +139,13 @@ export async function askClimateCopilot(
     ? (isDevanagari ? 'hi' : 'en')
     : 'hi';
 
-  const cached = getCachedResponse(userQuery);
+  const cacheContext = {
+    lat: location.lat,
+    lng: location.lng,
+    language: queryLang,
+  };
+
+  const cached = getCachedResponse(userQuery, cacheContext);
   if (cached) {
     const isHi = queryLang === 'hi';
     return {
@@ -151,9 +157,10 @@ export async function askClimateCopilot(
       detectedLanguage: queryLang,
       spokenResponse: isHi ? cached.text : (cached.textEn || cached.text),
       consensusScore: 98.4,
-      modelBadge: 'Cached Instant Inference (<50ms)',
+      modelBadge: cached.modelBadge || 'Cached Live Inference',
       sources: ['ICAR Package of Practices & KVK Agro-Advisory', 'ECMWF IFS & NOAA GFS Multi-Model Ensemble'],
       verdictCallout: cached.verdict,
+      tableData: cached.tableData,
     };
   }
 
@@ -175,11 +182,17 @@ export async function askClimateCopilot(
             'Gemini • ICAR & Multi-Model Grounded'
           );
 
-          setCachedResponse(userQuery, {
-            text: hindiText,
-            textEn: englishText,
-            verdict: message.verdictCallout,
-          });
+          setCachedResponse(
+            userQuery,
+            {
+              text: hindiText,
+              textEn: englishText,
+              verdict: message.verdictCallout,
+              tableData: message.tableData,
+              modelBadge: message.modelBadge,
+            },
+            cacheContext
+          );
 
           return message;
         }
@@ -257,12 +270,6 @@ export async function askClimateCopilot(
     tableData,
     verdictCallout: verdict,
   };
-
-  setCachedResponse(userQuery, {
-    text: textHi,
-    textEn,
-    verdict,
-  });
 
   return response;
 }
