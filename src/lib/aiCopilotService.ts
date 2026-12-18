@@ -1,5 +1,131 @@
-import { ChatMessage, LocationInfo, WeatherCurrent } from '@/types';
+import { ChatMessage, LocationInfo, VoiceSolution, WeatherCurrent } from '@/types';
 import { getCachedResponse, setCachedResponse } from './cacheService';
+
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
+const DEFAULT_SOURCES = [
+  'ICAR Package of Practices & KVK Agro-Advisory',
+  'ECMWF IFS & NOAA GFS Multi-Model Ensemble',
+];
+
+function buildCopilotChatMessage(
+  parsed: any,
+  effectiveLang: 'hi' | 'en',
+  idPrefix: string,
+  defaultModelBadge: string
+): { message: ChatMessage; hindiText: string; englishText: string } {
+  const isHi = effectiveLang === 'hi';
+
+  const hindiText =
+    parsed.textHi ||
+    (parsed.reply && DEVANAGARI_RE.test(parsed.reply) ? parsed.reply : '') ||
+    (parsed.spokenResponse && DEVANAGARI_RE.test(parsed.spokenResponse) ? parsed.spokenResponse : '') ||
+    parsed.reply ||
+    parsed.text ||
+    '';
+
+  const englishText =
+    parsed.text ||
+    (parsed.reply && !DEVANAGARI_RE.test(parsed.reply) ? parsed.reply : '') ||
+    parsed.spokenResponse ||
+    parsed.reply ||
+    '';
+
+  const primaryText = isHi ? hindiText || englishText : englishText || hindiText;
+  const spokenText = isHi
+    ? parsed.spokenResponse && DEVANAGARI_RE.test(parsed.spokenResponse)
+      ? parsed.spokenResponse
+      : hindiText || primaryText
+    : parsed.spokenResponse || englishText || primaryText;
+
+  const message: ChatMessage = {
+    id: `${idPrefix}-${Date.now()}`,
+    sender: 'assistant',
+    timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    text: primaryText,
+    textHi: hindiText,
+    reply: parsed.reply || primaryText,
+    detectedLanguage: effectiveLang,
+    spokenResponse: spokenText,
+    consensusScore: parsed.consensusScore || 96.4,
+    modelBadge: parsed.modelBadge || defaultModelBadge,
+    sources: DEFAULT_SOURCES,
+    verdictCallout: parsed.verdictTitle
+      ? {
+          type: parsed.verdictType || 'info',
+          title: isHi
+            ? parsed.verdictTitleHi || parsed.verdictTitle
+            : parsed.verdictTitleEn || parsed.verdictTitle,
+          titleEn: parsed.verdictTitleEn || parsed.verdictTitle,
+          titleHi: parsed.verdictTitleHi || parsed.verdictTitle,
+          description: isHi
+            ? parsed.verdictDescHi || parsed.verdictDesc
+            : parsed.verdictDescEn || parsed.verdictDesc,
+          descriptionEn: parsed.verdictDescEn || parsed.verdictDesc,
+          descriptionHi: parsed.verdictDescHi || parsed.verdictDesc,
+        }
+      : undefined,
+    tableData: parsed.tableData,
+  };
+
+  return { message, hindiText, englishText };
+}
+
+export function createCopilotGreeting(location?: LocationInfo): ChatMessage {
+  const stationCode = `Station ${(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042`;
+  return {
+    id: `init-${stationCode}`,
+    sender: 'assistant',
+    timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
+    text: `Climate AI copilot is initialized with live ECMWF IFS and IMD Doppler boundary data for ${location?.name || 'your region'}. How can I assist with your meteorological research, weather analysis, or field planning?`,
+    textHi: `${location?.nameHi || location?.name || 'आपके क्षेत्र'} के लिए क्लाइमेट AI कोपायलट सक्रिय है। मैं आपकी मौसम संबंधी शोध अथवा कार्य योजना में कैसे सहायता कर सकता हूँ?`,
+    consensusScore: 98.0,
+    modelBadge: `ECMWF-IFS v48r1 • IMD Doppler ${stationCode}`,
+    sources: [`IMD Doppler Radar ${stationCode}`, 'Copernicus CDS ERA5 Boundary Layer'],
+  };
+}
+
+export function getTomorrowWindowStrings(): { bestWindowHi: string; bestWindowEn: string } {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  const dayNameEn = d.toLocaleDateString('en-US', { weekday: 'long' });
+  const dayNameHi = d.toLocaleDateString('hi-IN', { weekday: 'long' });
+  return {
+    bestWindowHi: `कल (${dayNameHi}) सुबह 6:30 से 10:00 बजे तक`,
+    bestWindowEn: `Tomorrow (${dayNameEn}) morning 06:30 to 10:00 IST`,
+  };
+}
+
+export function chatMessageToVoiceSolution(msg: ChatMessage): VoiceSolution {
+  const dyn = getTomorrowWindowStrings();
+  const vc = msg.verdictCallout;
+  return {
+    titleHi:
+      vc?.titleHi ||
+      (vc?.title && DEVANAGARI_RE.test(vc.title) ? vc.title : '') ||
+      'मौसम व कृषि सलाह',
+    titleEn:
+      vc?.titleEn ||
+      (vc?.title && !DEVANAGARI_RE.test(vc.title) ? vc.title : '') ||
+      'Weather & Crop Advisory',
+    descriptionHi:
+      vc?.descriptionHi ||
+      msg.textHi ||
+      (DEVANAGARI_RE.test(msg.text || '') ? msg.text : '') ||
+      'मौसम स्थिति अनुसार खेत में कार्य करें।',
+    descriptionEn:
+      vc?.descriptionEn ||
+      (!DEVANAGARI_RE.test(msg.text || '') ? msg.text : '') ||
+      msg.text ||
+      'Field operations can proceed according to weather.',
+    bestWindowHi: dyn.bestWindowHi,
+    bestWindowEn: dyn.bestWindowEn,
+    bestWindowDetailHi:
+      vc?.descriptionHi || vc?.description || 'हवा शांत व मौसम अनुकूल रहने का अनुमान है।',
+    bestWindowDetailEn:
+      vc?.descriptionEn || vc?.description || 'Favorable conditions expected during morning hours.',
+  };
+}
 
 export async function askClimateCopilot(
   userQuery: string,
@@ -42,59 +168,20 @@ export async function askClimateCopilot(
       if (apiRes.ok) {
         const parsed = await apiRes.json();
         if (parsed && (parsed.text || parsed.textHi || parsed.reply)) {
-          const effectiveLang: 'hi' | 'en' = queryLang;
-          const isHi = effectiveLang === 'hi';
-
-          const hindiText =
-            parsed.textHi ||
-            (parsed.reply && /[\u0900-\u097F]/.test(parsed.reply) ? parsed.reply : '') ||
-            (parsed.spokenResponse && /[\u0900-\u097F]/.test(parsed.spokenResponse) ? parsed.spokenResponse : '') ||
-            parsed.reply ||
-            parsed.text;
-
-          const englishText =
-            parsed.text ||
-            (parsed.reply && !/[\u0900-\u097F]/.test(parsed.reply) ? parsed.reply : '') ||
-            parsed.reply;
-
-          const primaryText = isHi ? hindiText : englishText;
-          const spokenText = isHi
-            ? (parsed.spokenResponse && /[\u0900-\u097F]/.test(parsed.spokenResponse)
-                ? parsed.spokenResponse
-                : hindiText)
-            : (parsed.spokenResponse || englishText);
-
-          const responseMessage: ChatMessage = {
-            id: `ai-${Date.now()}`,
-            sender: 'assistant',
-            timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-            text: primaryText,
-            textHi: hindiText,
-            reply: parsed.reply || primaryText,
-            detectedLanguage: effectiveLang,
-            spokenResponse: spokenText,
-            consensusScore: parsed.consensusScore || 96.4,
-            modelBadge: parsed.modelBadge || 'Gemini • ICAR & Multi-Model Grounded',
-            sources: ['ICAR Package of Practices & KVK Agro-Advisory', 'ECMWF IFS & NOAA GFS Multi-Model Ensemble'],
-            verdictCallout: parsed.verdictTitle ? {
-              type: parsed.verdictType || 'info',
-              title: isHi ? (parsed.verdictTitleHi || parsed.verdictTitle) : (parsed.verdictTitleEn || parsed.verdictTitle),
-              titleEn: parsed.verdictTitleEn || parsed.verdictTitle,
-              titleHi: parsed.verdictTitleHi || parsed.verdictTitle,
-              description: isHi ? (parsed.verdictDescHi || parsed.verdictDesc) : (parsed.verdictDescEn || parsed.verdictDesc),
-              descriptionEn: parsed.verdictDescEn || parsed.verdictDesc,
-              descriptionHi: parsed.verdictDescHi || parsed.verdictDesc,
-            } : undefined,
-            tableData: parsed.tableData,
-          };
+          const { message, hindiText, englishText } = buildCopilotChatMessage(
+            parsed,
+            queryLang,
+            'ai',
+            'Gemini • ICAR & Multi-Model Grounded'
+          );
 
           setCachedResponse(userQuery, {
             text: hindiText,
             textEn: englishText,
-            verdict: responseMessage.verdictCallout,
+            verdict: message.verdictCallout,
           });
 
-          return responseMessage;
+          return message;
         }
       }
     } catch (apiErr) {
@@ -217,47 +304,18 @@ export async function askClimateCopilotWithAudio(
       const parsed = await apiRes.json();
       const detectedLang: 'hi' | 'en' =
         language === 'en'
-          ? (/[\u0900-\u097F]/.test(parsed.transcription || '') ? 'hi' : 'en')
+          ? (DEVANAGARI_RE.test(parsed.transcription || '') ? 'hi' : 'en')
           : 'hi';
       const isHi = detectedLang === 'hi';
       const transcription = parsed.transcription || (isHi ? 'मौसम व फसल प्रश्न' : 'Weather & Crop Query');
 
-      const hindiText =
-        parsed.textHi ||
-        (parsed.spokenResponse && /[\u0900-\u097F]/.test(parsed.spokenResponse) ? parsed.spokenResponse : '') ||
-        (parsed.reply && /[\u0900-\u097F]/.test(parsed.reply) ? parsed.reply : '') ||
-        parsed.text;
-      const englishText = parsed.text || parsed.spokenResponse || '';
-
-      const primaryText = isHi ? hindiText : englishText;
-      const spokenText = isHi
-        ? (parsed.spokenResponse && /[\u0900-\u097F]/.test(parsed.spokenResponse)
-            ? parsed.spokenResponse
-            : hindiText)
-        : (parsed.spokenResponse || englishText);
-
-      const responseMessage: ChatMessage = {
-        id: `ai-voice-${Date.now()}`,
-        sender: 'assistant',
-        timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-        text: primaryText,
-        textHi: hindiText,
-        detectedLanguage: detectedLang,
-        spokenResponse: spokenText,
-        consensusScore: parsed.consensusScore || 96.5,
-        modelBadge: parsed.modelBadge || 'Gemini • ICAR & Voice Grounded',
-        sources: ['ICAR Package of Practices & KVK Agro-Advisory', 'ECMWF IFS & NOAA GFS Multi-Model Ensemble'],
-        verdictCallout: parsed.verdictTitle ? {
-          type: parsed.verdictType || 'info',
-          title: isHi ? (parsed.verdictTitleHi || parsed.verdictTitle) : (parsed.verdictTitleEn || parsed.verdictTitle),
-          titleEn: parsed.verdictTitleEn || parsed.verdictTitle,
-          titleHi: parsed.verdictTitleHi || parsed.verdictTitle,
-          description: isHi ? (parsed.verdictDescHi || parsed.verdictDesc) : (parsed.verdictDescEn || parsed.verdictDesc),
-          descriptionEn: parsed.verdictDescEn || parsed.verdictDesc,
-          descriptionHi: parsed.verdictDescHi || parsed.verdictDesc,
-        } : undefined,
-      };
-      return { message: responseMessage, transcription };
+      const { message } = buildCopilotChatMessage(
+        parsed,
+        detectedLang,
+        'ai-voice',
+        'Gemini • ICAR & Voice Grounded'
+      );
+      return { message, transcription };
     }
   } catch (err) {
     console.warn('[askClimateCopilotWithAudio] Audio query failed, using fallback:', err);

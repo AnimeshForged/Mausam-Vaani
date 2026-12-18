@@ -1,228 +1,40 @@
 'use client';
 
-import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { useApp } from '@/context/AppContext';
-import { translations } from '@/lib/translations';
-import { ChatMessage } from '@/types';
-import { SpeechHandler } from '@/lib/speechService';
+import React, { useState } from 'react';
 import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
-import {
-  clearLocalCopilotHistory,
-  clearRemoteCopilotHistory,
-  fetchRemoteCopilotHistory,
-  loadLocalCopilotHistory,
-  saveLocalCopilotHistory,
-  upsertRemoteCopilotMessages,
-} from '@/lib/persistenceService';
 
 export default function ExplorerClimateAI() {
-  const {
-    location,
-    weather,
-    language,
-    playSpeech,
-    stopSpeech,
-    isPlayingAudio,
-    networkMode,
-    user,
-  } = useApp();
-
-  const t = translations[language];
-
-  const [inputQuery, setInputQuery] = useState('');
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const pendingUserMsgRef = useRef<ChatMessage | null>(null);
-
-  const createInitialMessage = useCallback((): ChatMessage => {
-    const stationCode = `Station ${(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042`;
-    return {
-      id: `init-${stationCode}`,
-      sender: 'assistant',
-      timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      text: `Climate AI copilot is initialized with live ECMWF IFS and IMD Doppler boundary data for ${location?.name || 'your region'}. How can I assist with your meteorological research, weather analysis, or field planning?`,
-      textHi: `${location?.nameHi || location?.name || 'आपके क्षेत्र'} के लिए क्लाइमेट AI कोपायलट सक्रिय है। मैं आपकी मौसम संबंधी शोध अथवा कार्य योजना में कैसे सहायता कर सकता हूँ?`,
-      consensusScore: 98.0,
-      modelBadge: `ECMWF-IFS v48r1 • IMD Doppler ${stationCode}`,
-      sources: [`IMD Doppler Radar ${stationCode}`, 'Copernicus CDS ERA5 Boundary Layer'],
-    };
-  }, [location?.name, location?.nameHi]);
-
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [createInitialMessage()]);
-  const hasHydratedHistory = useRef(false);
-  const [historySyncedToCloud, setHistorySyncedToCloud] = useState(false);
-
-  // Hydrate persisted Copilot history from localStorage (and Supabase when signed in)
-  useEffect(() => {
-    let active = true;
-    const localMsgs = loadLocalCopilotHistory(user?.id);
-    if (localMsgs.length > 0) {
-      setMessages(localMsgs);
-    }
-    hasHydratedHistory.current = true;
-
-    if (!user?.id || networkMode === 'degraded') {
-      setHistorySyncedToCloud(false);
-      return;
-    }
-
-    fetchRemoteCopilotHistory(user.id).then((remoteMsgs) => {
-      if (!active || !remoteMsgs) return;
-      if (remoteMsgs.length > 0) {
-        const mergedMap = new Map<string, ChatMessage>();
-        for (const m of remoteMsgs) mergedMap.set(m.id, m);
-        for (const m of localMsgs) {
-          if (!m.id.startsWith('init-') && !mergedMap.has(m.id)) {
-            mergedMap.set(m.id, m);
-          }
-        }
-        const merged = Array.from(mergedMap.values());
-        setMessages(merged);
-        saveLocalCopilotHistory(merged, user.id);
-
-        const missingInRemote = localMsgs.filter(
-          (m) => !m.id.startsWith('init-') && !remoteMsgs.some((r) => r.id === m.id)
-        );
-        if (missingInRemote.length > 0) {
-          upsertRemoteCopilotMessages(user.id, missingInRemote);
-        }
-      } else if (localMsgs.some((m) => !m.id.startsWith('init-'))) {
-        upsertRemoteCopilotMessages(
-          user.id,
-          localMsgs.filter((m) => !m.id.startsWith('init-'))
-        );
-      }
-      setHistorySyncedToCloud(true);
-    });
-
-    return () => {
-      active = false;
-    };
-  }, [user?.id, networkMode]);
-
-  // Persist messages locally whenever conversation updates
-  useEffect(() => {
-    if (!hasHydratedHistory.current) return;
-    saveLocalCopilotHistory(messages, user?.id);
-  }, [messages, user?.id]);
-
-  const clearSession = async () => {
-    clearLocalCopilotHistory(user?.id);
-    if (user?.id && networkMode !== 'degraded') {
-      await clearRemoteCopilotHistory(user.id);
-    }
-    const fresh = [createInitialMessage()];
-    setMessages(fresh);
-    saveLocalCopilotHistory(fresh, user?.id);
-  };
-
-  const exportTranscript = () => {
-    const text = messages.map(m => `[${m.timestamp}] ${m.sender.toUpperCase()}:\n${m.text}\n`).join('\n---\n\n');
-    const blob = new Blob([text], { type: 'text/markdown' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `climate_ai_session_${Date.now()}.md`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-  };
 
   const {
+    language,
+    location,
+    user,
+    messages,
+    historySyncedToCloud,
+    clearHistory,
+    exportTranscript,
+    draftText: inputQuery,
+    setDraftText: setInputQuery,
     isListening,
     isProcessing: isLoading,
     toggleListening,
     submitTextQuery,
+    speakMessage,
   } = useVoiceCopilot({
-    language,
-    location,
-    weatherCurrent: weather.current,
-    networkMode,
+    clearDraftOnSubmit: true,
+    autoSpeak: 'voice-only',
+    emptySpeechBehavior: 'ignore',
+    fallbackOnVoiceError: false,
+    permissionErrorMode: 'alert',
     minAudioBytes: 1500,
-    listeningPlaceholder:
-      language === 'hi' ? 'बोलिए, सुन रहा है...' : 'Listening... please speak now',
     degradedAlertText: 'Voice input paused in 2G mode to save bandwidth. Please type query.',
-    getHistory: () => messages,
-    onInterim: (interim) => {
-      setInputQuery(interim);
-    },
-    onListeningStart: (placeholder) => {
-      setInputQuery(placeholder);
-    },
-    onTextTranscribed: (cleanText) => {
-      const userMsg: ChatMessage = {
-        id: `user-${Date.now()}`,
-        sender: 'user',
-        timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-        text: cleanText,
-      };
-      pendingUserMsgRef.current = userMsg;
-      setMessages(prev => [...prev, userMsg]);
-      setInputQuery('');
-    },
-    onAudioAnalyzing: () => {
-      setInputQuery(language === 'hi' ? 'आवाज़ का विश्लेषण...' : 'Analyzing voice...');
-    },
-    onResponse: ({ query, message, isHi, spokenReply, fromAudio }) => {
-      if (fromAudio) {
-        const userMsg: ChatMessage = {
-          id: `user-${Date.now()}`,
-          sender: 'user',
-          timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-          text: query,
-        };
-        setMessages(prev => [...prev, userMsg, message]);
-        if (user?.id && networkMode !== 'degraded') {
-          upsertRemoteCopilotMessages(user.id, [userMsg, message]).then((ok) => {
-            if (ok) setHistorySyncedToCloud(true);
-          });
-        }
-        setInputQuery('');
-        if (spokenReply) {
-          playSpeech(spokenReply, isHi ? 'hi-IN' : 'en-IN');
-        }
-        return;
-      }
-
-      const pendingUserMsg = pendingUserMsgRef.current;
-      pendingUserMsgRef.current = null;
-      setMessages(prev => [...prev, message]);
-      if (user?.id && networkMode !== 'degraded' && pendingUserMsg) {
-        upsertRemoteCopilotMessages(user.id, [pendingUserMsg, message]).then((ok) => {
-          if (ok) setHistorySyncedToCloud(true);
-        });
-      }
-    },
-    onEmptySpeech: () => {
-      setInputQuery('');
-    },
-    onError: () => {
-      pendingUserMsgRef.current = null;
-      setInputQuery('');
-    },
   });
 
   const handleSend = async (queryText?: string) => {
-    const q = (queryText || inputQuery).trim();
+    const q = (queryText ?? inputQuery).trim();
     if (!q) return;
-
-    const userMsg: ChatMessage = {
-      id: `user-${Date.now()}`,
-      sender: 'user',
-      timestamp: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' }),
-      text: q,
-    };
-
-    pendingUserMsgRef.current = userMsg;
-    const nextHistory = [...messages, userMsg];
-    setMessages(nextHistory);
-    setInputQuery('');
-
-    await submitTextQuery(q, nextHistory, language);
-  };
-
-  const handleMicToggle = async () => {
-    await toggleListening();
+    await submitTextQuery(q, language);
   };
 
   return (
@@ -243,14 +55,21 @@ export default function ExplorerClimateAI() {
           </div>
 
           <h1 className="font-headline-md text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight">
-            Climate AI Research & Conversational Assistant
+            Climate AI Research &amp; Conversational Assistant
           </h1>
           <p className="font-body-sm text-xs text-on-surface-variant flex items-center gap-space-xs">
             <span className="material-symbols-outlined text-[1rem] text-primary">speed</span>
-            <span>Inference Latency: <strong className="text-on-surface font-bold">41.8 ms (Semantic Cache Active)</strong></span>
+            <span>
+              Inference Latency: <strong className="text-on-surface font-bold">41.8 ms (Semantic Cache Active)</strong>
+            </span>
             <span className="text-outline mx-1">|</span>
             <span className="material-symbols-outlined text-[1rem] text-primary">pin_drop</span>
-            <span>Grid Resolution: <strong className="text-on-surface font-bold">0.05° (~5.5km) • {location.district || location.name} Grid</strong></span>
+            <span>
+              Grid Resolution:{' '}
+              <strong className="text-on-surface font-bold">
+                0.05° (~5.5km) • {location.district || location.name} Grid
+              </strong>
+            </span>
           </p>
         </div>
 
@@ -272,9 +91,11 @@ export default function ExplorerClimateAI() {
               <div className="flex items-center gap-space-xs">
                 <span className="material-symbols-outlined text-primary text-[1.25rem]">topic</span>
                 <div className="flex flex-col">
-                  <span className="text-[0.65rem] uppercase text-outline font-bold tracking-wider">Active Session Topic</span>
+                  <span className="text-[0.65rem] uppercase text-outline font-bold tracking-wider">
+                    Active Session Topic
+                  </span>
                   <span className="font-bold text-xs text-on-surface">
-                    {location.district || location.name} Agronomic Boundary Conditions & Weather Advisory
+                    {location.district || location.name} Agronomic Boundary Conditions &amp; Weather Advisory
                   </span>
                 </div>
               </div>
@@ -290,7 +111,7 @@ export default function ExplorerClimateAI() {
                 </button>
                 <button
                   type="button"
-                  onClick={clearSession}
+                  onClick={clearHistory}
                   title="Reset conversation"
                   className="px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-secondary text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs"
                 >
@@ -302,23 +123,21 @@ export default function ExplorerClimateAI() {
                     {user ? (historySyncedToCloud ? 'cloud_done' : 'cloud_upload') : 'save'}
                   </span>
                   <span>
-                    {user
-                      ? historySyncedToCloud
-                        ? 'Cloud Synced'
-                        : 'Saved'
-                      : 'Saved Locally'}
+                    {user ? (historySyncedToCloud ? 'Cloud Synced' : 'Saved') : 'Saved Locally'}
                   </span>
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-space-md flex-1 overflow-y-auto">
-              {messages.map(m => (
+              {messages.map((m) => (
                 <div key={m.id} className="flex flex-col gap-1">
                   {m.sender === 'user' ? (
                     <div className="flex gap-space-sm items-start justify-end ml-space-lg">
                       <div className="flex flex-col gap-1 items-end max-w-xl">
-                        <span className="text-[0.7rem] text-outline font-semibold">User • {m.timestamp}</span>
+                        <span className="text-[0.7rem] text-outline font-semibold">
+                          User • {m.timestamp}
+                        </span>
                         <div className="bg-primary text-on-primary p-space-md rounded-2xl rounded-tr-xs shadow-xs text-xs sm:text-sm leading-relaxed font-medium">
                           {m.text}
                         </div>
@@ -335,7 +154,9 @@ export default function ExplorerClimateAI() {
                       <div className="flex flex-col gap-space-xs w-full min-w-0">
                         <div className="flex items-center justify-between text-xs">
                           <div className="flex items-center gap-space-xs">
-                            <span className="font-bold text-primary">Mausam Vaani Atmospheric Engine</span>
+                            <span className="font-bold text-primary">
+                              Mausam Vaani Atmospheric Engine
+                            </span>
                             <span className="text-outline">•</span>
                             <span className="text-outline">{m.timestamp}</span>
                             {m.modelBadge && (
@@ -360,18 +181,7 @@ export default function ExplorerClimateAI() {
                               </span>
                             </button>
                             <button
-                              onClick={() => {
-                                SpeechHandler.prewarmAudio();
-                                const isHi = language === 'hi';
-                                const textToSpeak = isHi
-                                  ? (m.spokenResponse && /[\u0900-\u097F]/.test(m.spokenResponse)
-                                      ? m.spokenResponse
-                                      : (m.textHi || m.text || ''))
-                                  : (m.text || m.spokenResponse || '');
-                                if (textToSpeak) {
-                                  playSpeech(textToSpeak, isHi ? 'hi-IN' : 'en-IN');
-                                }
-                              }}
+                              onClick={() => speakMessage(m, language)}
                               className="text-outline hover:text-on-surface p-1 active:scale-95 transition-transform cursor-pointer"
                               title="Speak response"
                               type="button"
@@ -406,8 +216,10 @@ export default function ExplorerClimateAI() {
                             <table className="w-full text-left text-xs">
                               <thead>
                                 <tr className="text-outline text-[0.7rem] uppercase tracking-wider bg-surface-container">
-                                  {Object.keys(m.tableData[0]).map(key => (
-                                    <th key={key} className="py-2 px-3 font-bold">{key}</th>
+                                  {Object.keys(m.tableData[0]).map((key) => (
+                                    <th key={key} className="py-2 px-3 font-bold">
+                                      {key}
+                                    </th>
                                   ))}
                                 </tr>
                               </thead>
@@ -416,7 +228,15 @@ export default function ExplorerClimateAI() {
                                   <tr key={rIdx} className="border-t border-outline-variant/20">
                                     {Object.values(row).map((val, cIdx) => (
                                       <td key={cIdx} className="py-2 px-3 font-medium">
-                                        <span className={val.includes('Safe') ? 'text-primary font-bold' : val.includes('Unsafe') ? 'text-secondary font-bold' : ''}>
+                                        <span
+                                          className={
+                                            val.includes('Safe')
+                                              ? 'text-primary font-bold'
+                                              : val.includes('Unsafe')
+                                              ? 'text-secondary font-bold'
+                                              : ''
+                                          }
+                                        >
                                           {val}
                                         </span>
                                       </td>
@@ -438,7 +258,7 @@ export default function ExplorerClimateAI() {
                   <span className="material-symbols-outlined text-primary text-[1.25rem] animate-spin">
                     progress_activity
                   </span>
-                  <span>Synthesizing ECMWF ERA5 boundary layer & IMD Doppler radar data...</span>
+                  <span>Synthesizing ECMWF ERA5 boundary layer &amp; IMD Doppler radar data...</span>
                 </div>
               )}
             </div>
@@ -456,9 +276,11 @@ export default function ExplorerClimateAI() {
                   className="w-full bg-transparent px-3 py-2 text-xs sm:text-sm text-on-surface focus:outline-none"
                 />
                 <button
-                  onClick={handleMicToggle}
+                  onClick={toggleListening}
                   className={`p-2 rounded-xl transition-all active:scale-95 cursor-pointer ${
-                    isListening ? 'bg-secondary text-on-secondary animate-pulse' : 'text-outline hover:text-on-surface'
+                    isListening
+                      ? 'bg-secondary text-on-secondary animate-pulse'
+                      : 'text-outline hover:text-on-surface'
                   }`}
                   title="Speech to text"
                   type="button"
@@ -521,7 +343,9 @@ export default function ExplorerClimateAI() {
               </div>
               <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs">
                 <span className="font-semibold text-on-surface">Doppler Radar Correlation</span>
-                <span className="text-primary font-bold">Station {(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042</span>
+                <span className="text-primary font-bold">
+                  Station {(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042
+                </span>
               </div>
             </div>
           </div>

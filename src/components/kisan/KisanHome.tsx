@@ -1,10 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Image from 'next/image';
 import { useApp } from '@/context/AppContext';
 import { translations } from '@/lib/translations';
-import { SpeechHandler } from '@/lib/speechService';
 import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
 import FarmActionCalendar from './FarmActionCalendar';
 import MyPlotsBar from './MyPlotsBar';
@@ -17,17 +16,12 @@ export default function KisanHome() {
     location,
     soilConfig,
     setActiveKisanTab,
-    playSpeech,
-    stopSpeech,
     isPlayingAudio,
     speechRate,
     setSpeechRate,
-    networkMode,
   } = useApp();
 
   const t = translations[language];
-  const [voiceQueryText, setVoiceQueryText] = useState('');
-  const [quickResponse, setQuickResponse] = useState<string | null>(null);
 
   const locDisplayHi = location.district || location.nameHi || location.name || 'आपके क्षेत्र';
   const locDisplayEn = location.district || location.name || 'your region';
@@ -51,84 +45,34 @@ export default function KisanHome() {
     ? `नमस्ते किसान साथी! आज ${locDisplayHi} में तापमान ${temp} डिग्री सेल्सियस है और ${conditionHi} का मौसम है। हवा ${wind} किलोमीटर प्रति घंटा की रफ्तार से चल रही है। खेत में मिट्टी की नमी ${soilMoist} प्रतिशत है। ${rainAdvisoryHi}`
     : `Namaste! Today in ${locDisplayEn}, the temperature is ${temp} degrees Celsius with ${conditionEn} conditions. Surface wind speed is ${wind} kilometers per hour, and soil moisture is at ${soilMoist} percent. ${rainAdvisoryEn}`;
 
-  const toggleAudioReadout = () => {
-    SpeechHandler.prewarmAudio();
-    if (isPlayingAudio || SpeechHandler.isCurrentlySpeaking()) {
-      stopSpeech();
-    } else {
-      playSpeech(fullWeatherSpokenScript, language === 'hi' ? 'hi-IN' : 'en-IN');
-    }
-  };
-
   const {
+    draftText: voiceQueryText,
+    setDraftText: setVoiceQueryText,
+    latestExchange,
     isListening: isRecording,
     isProcessing,
     toggleListening: handleMicClick,
     submitTextQuery,
+    speakText,
+    toggleSpeakText,
   } = useVoiceCopilot({
-    language,
-    location,
-    weatherCurrent: weather.current,
-    networkMode,
+    clearDraftOnSubmit: false,
+    autoSpeak: 'always',
+    emptySpeechBehavior: 'advisory',
+    fallbackOnVoiceError: true,
+    permissionErrorMode: 'draft',
     listeningPlaceholder:
       language === 'hi' ? 'सुन रहा है... कृपया बोलिए' : 'Listening... please speak now',
-    onListeningStart: (placeholder) => {
-      setVoiceQueryText(placeholder);
-    },
-    onInterim: (interim) => {
-      setVoiceQueryText(interim);
-    },
-    onTextTranscribed: (cleanText) => {
-      setVoiceQueryText(cleanText);
-    },
-    onAudioAnalyzing: () => {
-      setVoiceQueryText(
-        language === 'hi' ? 'आवाज़ का विश्लेषण हो रहा है...' : 'Processing spoken query...'
-      );
-    },
-    onResponse: ({ query, isHi, displayReply, spokenReply, fromAudio }) => {
-      if (fromAudio && query) {
-        setVoiceQueryText(query);
-      }
-      setQuickResponse(displayReply);
-      playSpeech(spokenReply, isHi ? 'hi-IN' : 'en-IN');
-    },
-    onEmptySpeech: () => {
-      const queryLang = language === 'hi' ? 'hi' : 'en';
-      const advisory =
-        queryLang === 'hi'
-          ? `आज आपके क्षेत्र में तापमान ${weather?.current?.temperature || 31}°C और आर्द्रता ${weather?.current?.relativeHumidity || 65}% है। सामान्य कृषि कार्य कर सकते हैं।`
-          : `Today in your area temperature is ${weather?.current?.temperature || 31}°C with ${weather?.current?.relativeHumidity || 65}% humidity. Normal field activities can proceed.`;
-      setVoiceQueryText(
-        queryLang === 'hi'
-          ? 'मौसम सलाह (आवाज़ नहीं सुनी गई)'
-          : 'Weather Advisory (No speech detected)'
-      );
-      setQuickResponse(advisory);
-      playSpeech(advisory, queryLang === 'hi' ? 'hi-IN' : 'en-IN');
-    },
-    onError: (_err, isPermissionError) => {
-      if (isPermissionError) {
-        setVoiceQueryText(
-          language === 'hi'
-            ? 'कृपया माइक्रोफ़ोन की अनुमति प्रदान करें।'
-            : 'Please allow microphone access in your browser settings.'
-        );
-        return;
-      }
-      const isEn = language === 'en';
-      const fallback = isEn
-        ? `Today temperature is ${weather?.current?.temperature || 31}°C, winds are normal, and soil moisture is ideal.`
-        : `आज का तापमान ${weather?.current?.temperature || 31} डिग्री है, हवा सामान्य है और खेत में नमी बुवाई के लिए पर्याप्त है।`;
-      setQuickResponse(fallback);
-      playSpeech(fallback, isEn ? 'en-IN' : 'hi-IN');
-    },
   });
 
+  const quickResponse = latestExchange?.displayReply ?? null;
+
+  const toggleAudioReadout = () => {
+    toggleSpeakText(fullWeatherSpokenScript, language === 'hi' ? 'hi-IN' : 'en-IN');
+  };
+
   const handleQuickQuestion = async (question: string) => {
-    SpeechHandler.prewarmAudio();
     setVoiceQueryText(question);
-    setQuickResponse(null);
     await submitTextQuery(question);
   };
 
@@ -333,9 +277,8 @@ export default function KisanHome() {
               <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-outline-variant/30">
                 <button
                   onClick={() => {
-                    SpeechHandler.prewarmAudio();
                     const isHi = /[\u0900-\u097F]/.test(quickResponse || '') || language === 'hi';
-                    playSpeech(quickResponse, isHi ? 'hi-IN' : 'en-IN');
+                    speakText(quickResponse, isHi ? 'hi-IN' : 'en-IN');
                   }}
                   className="px-3 py-1.5 rounded-xl bg-primary text-on-primary hover:bg-primary-container font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs"
                   title="Hear again"
