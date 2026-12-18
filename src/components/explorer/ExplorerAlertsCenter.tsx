@@ -1,15 +1,20 @@
 'use client';
 
 import React, { useMemo, useState } from 'react';
+import dynamic from 'next/dynamic';
 import { useApp } from '@/context/AppContext';
 import { buildCap12Xml } from '@/lib/capBuilder';
 import { GovernmentAlert } from '@/types';
-import EarlyWarningSimulatorModal from './EarlyWarningSimulatorModal';
 import CropStageRiskMatrix from './CropStageRiskMatrix';
 import ShareableAdvisoryBar from '../ShareableAdvisoryBar';
 
+// Load simulator modal chunk only when ?demo=1 is active
+const EarlyWarningSimulatorModal = dynamic(() => import('./EarlyWarningSimulatorModal'), {
+  ssr: false,
+});
+
 export default function ExplorerAlertsCenter() {
-  const { alerts, nationalCapAlerts, capFeedMetadata, refreshAlerts, location } = useApp();
+  const { alerts, nationalCapAlerts, capFeedMetadata, refreshAlerts, location, isDemoMode } = useApp();
 
   const [feedTab, setFeedTab] = useState<'regional' | 'national'>('regional');
   const [activeFilter, setActiveFilter] = useState('all');
@@ -426,21 +431,23 @@ export default function ExplorerAlertsCenter() {
                   </button>
 
                   <div className="flex items-center gap-2 flex-wrap">
-                    <button
-                      type="button"
-                      onClick={() => openEwsModal(alert.id)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all active:scale-95 cursor-pointer ${
-                        alert.severity === 'red'
-                          ? 'bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-200'
-                          : alert.severity === 'orange'
-                          ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-200'
-                          : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
-                      }`}
-                      title="Open EWS SMS / IVR / CAP 1.2 Gateway Console"
-                    >
-                      <span className="material-symbols-outlined text-[1rem]">cell_tower</span>
-                      <span>EWS Dispatch</span>
-                    </button>
+                    {isDemoMode && (
+                      <button
+                        type="button"
+                        onClick={() => openEwsModal(alert.id)}
+                        className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl font-bold transition-all active:scale-95 cursor-pointer ${
+                          alert.severity === 'red'
+                            ? 'bg-red-500/10 hover:bg-red-500/20 text-red-700 border border-red-200'
+                            : alert.severity === 'orange'
+                            ? 'bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 border border-amber-200'
+                            : 'bg-surface-container hover:bg-surface-container-high text-on-surface'
+                        }`}
+                        title="Open EWS SMS / IVR / CAP 1.2 Gateway Console"
+                      >
+                        <span className="material-symbols-outlined text-[1rem]">cell_tower</span>
+                        <span>EWS Dispatch</span>
+                      </button>
+                    )}
 
                     <button
                       type="button"
@@ -512,32 +519,36 @@ export default function ExplorerAlertsCenter() {
             </div>
           </div>
 
-          <div className="p-space-sm bg-surface-container-low rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm">
-            <div className="flex items-center gap-space-sm">
-              <span className="material-symbols-outlined text-primary text-[1.5rem]">shield</span>
-              <div className="flex flex-col text-xs">
-                <span className="font-bold text-on-surface">CAP 1.2 Gateway Dispatch Console</span>
-                <span className="text-on-surface-variant">Dispatch via SMS (MSG91/Twilio), Voice IVR, or CAP 1.2 HTTP Gateway.</span>
+          {isDemoMode && (
+            <div className="p-space-sm bg-surface-container-low rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm">
+              <div className="flex items-center gap-space-sm">
+                <span className="material-symbols-outlined text-primary text-[1.5rem]">shield</span>
+                <div className="flex flex-col text-xs">
+                  <span className="font-bold text-on-surface">CAP 1.2 Gateway Dispatch Console</span>
+                  <span className="text-on-surface-variant">Dispatch via SMS (MSG91/Twilio), Voice IVR, or CAP 1.2 HTTP Gateway.</span>
+                </div>
               </div>
+              <button
+                type="button"
+                onClick={() => openEwsModal()}
+                className="px-3 py-1.5 rounded-xl bg-secondary text-on-secondary font-bold text-xs hover:bg-secondary-container transition-all active:scale-95 cursor-pointer shrink-0 shadow-xs"
+              >
+                Open EWS Gateway
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={() => openEwsModal()}
-              className="px-3 py-1.5 rounded-xl bg-secondary text-on-secondary font-bold text-xs hover:bg-secondary-container transition-all active:scale-95 cursor-pointer shrink-0 shadow-xs"
-            >
-              Open EWS Gateway
-            </button>
-          </div>
+          )}
         </div>
       </div>
 
-      <EarlyWarningSimulatorModal
-        isOpen={showSimulatorModal}
-        onClose={() => setShowSimulatorModal(false)}
-        alerts={modalAlerts}
-        initialAlertId={simulatorAlertId}
-        location={location}
-      />
+      {isDemoMode && showSimulatorModal && (
+        <EarlyWarningSimulatorModal
+          isOpen={showSimulatorModal}
+          onClose={() => setShowSimulatorModal(false)}
+          alerts={modalAlerts}
+          initialAlertId={simulatorAlertId}
+          location={location}
+        />
+      )}
     </div>
   );
 }

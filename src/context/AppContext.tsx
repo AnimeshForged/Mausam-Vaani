@@ -26,6 +26,7 @@ export type ExplorerTab = 'current-weather' | 'trends' | 'alerts-center' | 'jour
 interface AppContextType {
   mode: AppMode;
   setMode: (mode: AppMode) => void;
+  isDemoMode: boolean;
   language: Language;
   setLanguage: (lang: Language) => void;
   toggleLanguage: () => void;
@@ -84,21 +85,23 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 
 export function AppProvider({ children }: { children: React.ReactNode }) {
   const [mode, setModeState] = useState<AppMode>('kisan');
+  const [isDemoMode, setIsDemoMode] = useState<boolean>(false);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const syncModeFromUrl = () => {
+    const syncFromUrl = () => {
       const params = new URLSearchParams(window.location.search);
       const urlMode = params.get('mode');
       if (urlMode === 'kisan' || urlMode === 'explorer') {
         setModeState(urlMode);
       }
+      setIsDemoMode(params.get('demo') === '1');
     };
 
-    syncModeFromUrl();
-    window.addEventListener('popstate', syncModeFromUrl);
-    return () => window.removeEventListener('popstate', syncModeFromUrl);
+    syncFromUrl();
+    window.addEventListener('popstate', syncFromUrl);
+    return () => window.removeEventListener('popstate', syncFromUrl);
   }, []);
 
   const setMode = (newMode: AppMode) => {
@@ -921,6 +924,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       value={{
         mode,
         setMode,
+        isDemoMode,
         language,
         setLanguage: handleSetLanguage,
         toggleLanguage,

@@ -107,6 +107,7 @@ export default function EarlyWarningSimulatorModal({
 
     return () => {
       cancelled = true;
+      SpeechHandler.stopSpeaking();
     };
   }, [isOpen]);
 

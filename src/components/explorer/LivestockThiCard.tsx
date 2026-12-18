@@ -1,8 +1,14 @@
 'use client';
 
 import React, { useState } from 'react';
+import dynamic from 'next/dynamic';
 import { Language } from '@/types';
-import ThiScenarioSimulator from './ThiScenarioSimulator';
+import { useApp } from '@/context/AppContext';
+
+// Load THI scenario simulator chunk only when ?demo=1 is active
+const ThiScenarioSimulator = dynamic(() => import('./ThiScenarioSimulator'), {
+  ssr: false,
+});
 
 export type LivestockSpecies = 'hf-cow' | 'murrah-buffalo' | 'desi-cow' | 'sheep-goat' | 'poultry';
 
@@ -257,6 +263,7 @@ export default function LivestockThiCard({
   currentTemp = 28,
   currentHumidity = 65,
 }: LivestockThiCardProps) {
+  const { isDemoMode } = useApp();
   const [selectedSpecies, setSelectedSpecies] = useState<LivestockSpecies>('hf-cow');
   const currentSpecies = SPECIES_DATA[selectedSpecies];
 
@@ -473,11 +480,55 @@ export default function LivestockThiCard({
         </div>
       </div>
 
-      <ThiScenarioSimulator
-        language={language}
-        defaultTemp={currentTemp}
-        defaultHumidity={currentHumidity}
-      />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-space-md">
+        {isDemoMode && (
+          <div className="lg:col-span-7">
+            <ThiScenarioSimulator
+              language={language}
+              defaultTemp={currentTemp}
+              defaultHumidity={currentHumidity}
+            />
+          </div>
+        )}
+
+        <div
+          className={`${
+            isDemoMode ? 'lg:col-span-5' : 'lg:col-span-12'
+          } bg-surface-container-lowest rounded-2xl p-space-md border border-rose-500/30 flex flex-col justify-between gap-3`}
+        >
+          <div className="flex items-center gap-2 text-rose-600 font-bold text-xs sm:text-sm">
+            <span className="material-symbols-outlined text-[1.25rem]">emergency</span>
+            <span>{language === 'hi' ? 'पशु हीटस्ट्रोक (Heat Apoplexy) आपातकाल' : 'Acute Cattle Heat Stroke Protocol'}</span>
+          </div>
+
+          <div className="flex flex-col gap-1.5 text-xs text-on-surface leading-relaxed">
+            <p>
+              {language === 'hi'
+                ? 'यदि पशु गिर पड़े, मुंह से झाग आए या गुदा का तापमान 41°C से ऊपर हो, तो यह जानलेवा स्थिति है।'
+                : 'If an animal collapses with open-mouth panting, foaming, or rectal temp >41°C, act immediately:'}
+            </p>
+            <div className="bg-rose-500/10 p-2.5 rounded-xl border border-rose-500/20 text-[0.72rem] flex flex-col gap-1">
+              <span>
+                1. {language === 'hi' ? 'पशु के सिर व माथे पर लगातार ठंडा पानी डालें (फेफड़ों पर न डालें)।' : 'Pour continuous cold water on forehead & poll (avoid lungs).'}
+              </span>
+              <span>
+                2. {language === 'hi' ? 'सींगों के बीच बर्फ की थैली रखें और तुरंत छाया में खींचें।' : 'Apply ice packs between horns; move to open breezeway.'}
+              </span>
+              <span>
+                3. {language === 'hi' ? 'पशु चिकित्सक को बुलाकर नसों में ठंडी सलाइन (IV Fluid) लगवाएं।' : 'Call local veterinary surgeon for immediate chilled IV therapy.'}
+              </span>
+            </div>
+          </div>
+
+          <a
+            href="tel:18001801551"
+            className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
+          >
+            <span className="material-symbols-outlined text-[1.125rem]">phone_in_talk</span>
+            <span>{language === 'hi' ? 'पशु चिकित्सा हेल्पलाइन: 1800-180-1551' : 'Call Veterinary Helpline: 1800-180-1551'}</span>
+          </a>
+        </div>
+      </div>
     </section>
   );
 }
