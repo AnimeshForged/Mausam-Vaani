@@ -15,11 +15,43 @@ export default function KisanHome() {
     weather,
     location,
     soilConfig,
+    user,
     setActiveKisanTab,
     isPlayingAudio,
     speechRate,
     setSpeechRate,
   } = useApp();
+
+  const [avatarError, setAvatarError] = React.useState(false);
+
+  const userAvatarUrl =
+    (user?.user_metadata?.avatar_url as string | undefined) ||
+    (user?.user_metadata?.picture as string | undefined) ||
+    '';
+  const userFullName =
+    (user?.user_metadata?.full_name as string | undefined) ||
+    (user?.user_metadata?.name as string | undefined) ||
+    '';
+  const userDisplayName = userFullName || user?.email?.split('@')[0] || '';
+  const userInitials = userDisplayName
+    ? userDisplayName
+        .split(/[\s@._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || '')
+        .join('')
+    : '';
+  const profileAlt = userDisplayName
+    ? language === 'hi'
+      ? `${userDisplayName} की प्रोफ़ाइल`
+      : `${userDisplayName} Profile`
+    : language === 'hi'
+    ? 'किसान साथी प्रोफ़ाइल'
+    : 'Farmer Profile';
+
+  React.useEffect(() => {
+    setAvatarError(false);
+  }, [userAvatarUrl]);
 
   const t = translations[language];
 
@@ -83,13 +115,38 @@ export default function KisanHome() {
       <section className="relative bg-surface-container-lowest rounded-2xl p-space-md md:p-space-lg shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md border border-surface-container-high">
         <div className="flex items-center gap-space-md min-w-0">
           <div className="relative shrink-0">
-            <Image
-              alt="Ramesh Patel Profile"
-              className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full object-cover shadow-md ring-4 ring-primary-fixed"
-              src="/images/farmer-ramesh.png"
-              width={80}
-              height={80}
-            />
+            {user && userAvatarUrl && !avatarError ? (
+              <Image
+                alt={profileAlt}
+                className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full object-cover shadow-md ring-4 ring-primary-fixed"
+                src={userAvatarUrl}
+                width={80}
+                height={80}
+                unoptimized
+                onError={() => setAvatarError(true)}
+              />
+            ) : user ? (
+              <div
+                role="img"
+                aria-label={profileAlt}
+                title={userDisplayName || undefined}
+                className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-md text-xl sm:text-2xl font-extrabold shadow-md ring-4 ring-primary-fixed"
+              >
+                {userInitials || (
+                  <span className="material-symbols-outlined text-[2rem] sm:text-[2.25rem]">
+                    person
+                  </span>
+                )}
+              </div>
+            ) : (
+              <Image
+                alt={profileAlt}
+                className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full object-cover shadow-md ring-4 ring-primary-fixed"
+                src="/images/farmer-ramesh.png"
+                width={80}
+                height={80}
+              />
+            )}
             <span className="absolute bottom-0 right-0 w-5 h-5 sm:w-6 sm:h-6 bg-primary-container rounded-full flex items-center justify-center text-on-primary shadow-sm ring-2 ring-surface-container-lowest">
               <span className="material-symbols-outlined text-[0.875rem] sm:text-[1rem]">check</span>
             </span>
@@ -109,9 +166,15 @@ export default function KisanHome() {
             </div>
             <h1 className="font-headline-md text-lg sm:text-xl lg:text-2xl text-primary font-extrabold tracking-tight mt-1 break-words">
               {language === 'hi' ? (
-                <>नमस्ते किसान साथी! <span className="text-on-surface font-semibold">आज मौसम कैसा है, पूछिए।</span></>
+                <>
+                  {userDisplayName ? `नमस्ते ${userDisplayName}!` : 'नमस्ते किसान साथी!'}{' '}
+                  <span className="text-on-surface font-semibold">आज मौसम कैसा है, पूछिए।</span>
+                </>
               ) : (
-                <>Namaste Farmer Friend! <span className="text-on-surface font-semibold">Ask your weather question.</span></>
+                <>
+                  {userDisplayName ? `Namaste ${userDisplayName}!` : 'Namaste Farmer Friend!'}{' '}
+                  <span className="text-on-surface font-semibold">Ask your weather question.</span>
+                </>
               )}
             </h1>
             <p className="font-body-sm text-xs sm:text-sm text-on-surface-variant">
