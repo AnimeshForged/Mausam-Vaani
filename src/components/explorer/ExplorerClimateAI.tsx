@@ -1,14 +1,33 @@
 'use client';
 
 import React, { useState } from 'react';
+import { useApp } from '@/context/AppContext';
 import { useVoiceCopilot } from '@/lib/useVoiceCopilot';
 
+const FOLLOW_UP_PROMPTS = {
+  en: [
+    'What about tomorrow?',
+    'Is it safe to spray fungicide?',
+    'How does this compare to last year?',
+    'Soil moisture forecast for Friday',
+  ],
+  hi: [
+    'कल का मौसम कैसा रहेगा?',
+    'क्या अभी फफूंदनाशक का छिड़काव सुरक्षित है?',
+    'पिछले वर्ष की तुलना में इस बार कैसा मौसम है?',
+    'शुक्रवार के लिए मिट्टी की नमी का पूर्वानुमान',
+  ],
+};
+
 export default function ExplorerClimateAI() {
+  const { language: appLanguage } = useApp();
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [lastLatencyMs, setLastLatencyMs] = useState<number | null>(null);
 
   const {
     language,
     location,
+    weather,
     user,
     messages,
     historySyncedToCloud,
@@ -28,14 +47,56 @@ export default function ExplorerClimateAI() {
     fallbackOnVoiceError: false,
     permissionErrorMode: 'alert',
     minAudioBytes: 1500,
-    degradedAlertText: 'Voice input paused in 2G mode to save bandwidth. Please type query.',
+    degradedAlertText:
+      appLanguage === 'hi'
+        ? 'डेटा बचाने के लिए 2G मोड में वॉइस इनपुट रोका गया है। कृपया अपना प्रश्न टाइप करें।'
+        : 'Voice input paused in 2G mode to save bandwidth. Please type query.',
   });
+
+  const isHi = language === 'hi';
+  const locationLabel = isHi
+    ? location.nameHi || location.name
+    : location.district || location.name;
+  const coordLabel = `${location.lat.toFixed(2)}°N, ${location.lng.toFixed(2)}°E`;
+  const primaryModel = weather?.consensus?.primarySource || 'ECMWF IFS';
+  const secondaryModel = weather?.consensus?.secondarySource || 'NOAA GFS';
+  const confidenceScore = weather?.consensus?.confidenceScore;
+
+  const userDisplayName =
+    (user?.user_metadata?.full_name as string | undefined) ||
+    user?.email ||
+    '';
+  const userInitials = userDisplayName
+    ? userDisplayName
+        .split(/[\s@._-]+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase() || '')
+        .join('')
+    : 'U';
 
   const handleSend = async (queryText?: string) => {
     const q = (queryText ?? inputQuery).trim();
     if (!q) return;
-    await submitTextQuery(q, language);
+    const startedAt = performance.now();
+    const ok = await submitTextQuery(q, language);
+    if (ok) {
+      setLastLatencyMs(Math.max(1, Math.round(performance.now() - startedAt)));
+    }
   };
+
+  const followUps = isHi ? FOLLOW_UP_PROMPTS.hi : FOLLOW_UP_PROMPTS.en;
+  const syncLabel = user
+    ? historySyncedToCloud
+      ? isHi
+        ? 'क्लाउड सिंक्ड'
+        : 'Cloud Synced'
+      : isHi
+      ? 'सहेजा गया'
+      : 'Saved'
+    : isHi
+    ? 'लोकल सेव्ड'
+    : 'Saved Locally';
 
   return (
     <div className="flex flex-col w-full max-w-7xl mx-auto gap-space-lg">
@@ -44,30 +105,41 @@ export default function ExplorerClimateAI() {
           <div className="flex flex-wrap items-center gap-space-xs text-xs">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary font-semibold">
               <span className="w-2 h-2 rounded-full bg-primary animate-pulse"></span>
-              Autonomous Co-Pilot Live
+              {isHi ? 'एआई को-पायलट सक्रिय' : 'Climate Co-Pilot Live'}
             </span>
             <span className="text-outline">•</span>
-            <span className="font-semibold text-on-surface-variant">ECMWF-IFS v48r1</span>
+            <span className="font-semibold text-on-surface-variant">{primaryModel}</span>
             <span className="text-outline">•</span>
-            <span className="font-semibold text-on-surface-variant">IMD Doppler MP-04</span>
+            <span className="font-semibold text-on-surface-variant">{secondaryModel}</span>
             <span className="text-outline">•</span>
-            <span className="font-semibold text-on-surface-variant">Copernicus CDS ERA5</span>
+            <span className="font-semibold text-on-surface-variant">{locationLabel}</span>
           </div>
 
           <h1 className="font-headline-md text-xl sm:text-2xl font-extrabold text-on-surface tracking-tight">
-            Climate AI Research &amp; Conversational Assistant
+            {isHi
+              ? 'क्लाइमेट AI शोध और संवादात्मक सहायक'
+              : 'Climate AI Research & Conversational Assistant'}
           </h1>
-          <p className="font-body-sm text-xs text-on-surface-variant flex items-center gap-space-xs">
+          <p className="font-body-sm text-xs text-on-surface-variant flex flex-wrap items-center gap-space-xs">
             <span className="material-symbols-outlined text-[1rem] text-primary">speed</span>
             <span>
-              Inference Latency: <strong className="text-on-surface font-bold">41.8 ms (Semantic Cache Active)</strong>
+              {isHi ? 'प्रतिक्रिया समय:' : 'Response Time:'}{' '}
+              <strong className="text-on-surface font-bold">
+                {lastLatencyMs !== null
+                  ? isHi
+                    ? `${lastLatencyMs} मिसे (अंतिम उत्तर)`
+                    : `${lastLatencyMs} ms (last query)`
+                  : isHi
+                  ? 'तैयार (लोकल कैश सक्रिय)'
+                  : 'Ready (local cache enabled)'}
+              </strong>
             </span>
             <span className="text-outline mx-1">|</span>
             <span className="material-symbols-outlined text-[1rem] text-primary">pin_drop</span>
             <span>
-              Grid Resolution:{' '}
+              {isHi ? 'स्थान ग्रिड:' : 'Location Grid:'}{' '}
               <strong className="text-on-surface font-bold">
-                0.05° (~5.5km) • {location.district || location.name} Grid
+                {coordLabel} • {locationLabel}
               </strong>
             </span>
           </p>
@@ -76,8 +148,18 @@ export default function ExplorerClimateAI() {
         <div className="flex items-center gap-space-sm self-start lg:self-auto">
           <div className="flex items-center bg-surface-container-low px-3 py-1.5 rounded-xl gap-2 border border-primary/20 text-xs">
             <div className="flex flex-col text-right">
-              <span className="text-[0.65rem] uppercase tracking-wider text-outline">Consensus State</span>
-              <span className="font-bold text-primary">96.4% Coherent</span>
+              <span className="text-[0.65rem] uppercase tracking-wider text-outline">
+                {isHi ? 'मॉडल सहमति' : 'Consensus State'}
+              </span>
+              <span className="font-bold text-primary">
+                {typeof confidenceScore === 'number'
+                  ? isHi
+                    ? `${confidenceScore}% विश्वसनीय`
+                    : `${confidenceScore}% Coherent`
+                  : isHi
+                  ? 'उपलब्ध नहीं'
+                  : 'Pending'}
+              </span>
             </div>
             <span className="material-symbols-outlined text-primary text-[1.25rem]">verified</span>
           </div>
@@ -92,10 +174,12 @@ export default function ExplorerClimateAI() {
                 <span className="material-symbols-outlined text-primary text-[1.25rem]">topic</span>
                 <div className="flex flex-col">
                   <span className="text-[0.65rem] uppercase text-outline font-bold tracking-wider">
-                    Active Session Topic
+                    {isHi ? 'सक्रिय सत्र विषय' : 'Active Session Topic'}
                   </span>
                   <span className="font-bold text-xs text-on-surface">
-                    {location.district || location.name} Agronomic Boundary Conditions &amp; Weather Advisory
+                    {isHi
+                      ? `${locationLabel} कृषि-मौसम स्थितियां एवं सलाह`
+                      : `${locationLabel} Agronomic Boundary Conditions & Weather Advisory`}
                   </span>
                 </div>
               </div>
@@ -103,162 +187,180 @@ export default function ExplorerClimateAI() {
                 <button
                   type="button"
                   onClick={exportTranscript}
-                  title="Export session transcript"
+                  title={isHi ? 'सत्र विवरण निर्यात करें' : 'Export session transcript'}
                   className="px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs"
                 >
                   <span className="material-symbols-outlined text-[0.875rem]">download</span>
-                  <span>Export</span>
+                  <span>{isHi ? 'निर्यात' : 'Export'}</span>
                 </button>
                 <button
                   type="button"
                   onClick={clearHistory}
-                  title="Reset conversation"
+                  title={isHi ? 'बातचीत रीसेट करें' : 'Reset conversation'}
                   className="px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-secondary text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs"
                 >
                   <span className="material-symbols-outlined text-[0.875rem]">restart_alt</span>
-                  <span>Reset</span>
+                  <span>{isHi ? 'रीसेट' : 'Reset'}</span>
                 </button>
                 <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center gap-1">
                   <span className="material-symbols-outlined text-[0.85rem]">
                     {user ? (historySyncedToCloud ? 'cloud_done' : 'cloud_upload') : 'save'}
                   </span>
-                  <span>
-                    {user ? (historySyncedToCloud ? 'Cloud Synced' : 'Saved') : 'Saved Locally'}
-                  </span>
+                  <span>{syncLabel}</span>
                 </span>
               </div>
             </div>
 
             <div className="flex flex-col gap-space-md flex-1 overflow-y-auto">
-              {messages.map((m) => (
-                <div key={m.id} className="flex flex-col gap-1">
-                  {m.sender === 'user' ? (
-                    <div className="flex gap-space-sm items-start justify-end ml-space-lg">
-                      <div className="flex flex-col gap-1 items-end max-w-xl">
-                        <span className="text-[0.7rem] text-outline font-semibold">
-                          User • {m.timestamp}
-                        </span>
-                        <div className="bg-primary text-on-primary p-space-md rounded-2xl rounded-tr-xs shadow-xs text-xs sm:text-sm leading-relaxed font-medium">
-                          {m.text}
-                        </div>
-                      </div>
-                      <div className="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                        AG
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="flex gap-space-sm items-start mr-space-md">
-                      <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-xs mt-1">
-                        <span className="material-symbols-outlined text-[1.125rem]">cognition</span>
-                      </div>
-                      <div className="flex flex-col gap-space-xs w-full min-w-0">
-                        <div className="flex items-center justify-between text-xs">
-                          <div className="flex items-center gap-space-xs">
-                            <span className="font-bold text-primary">
-                              Mausam Vaani Atmospheric Engine
-                            </span>
-                            <span className="text-outline">•</span>
-                            <span className="text-outline">{m.timestamp}</span>
-                            {m.modelBadge && (
-                              <span className="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant text-[0.65rem] font-bold">
-                                {m.modelBadge}
-                              </span>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <button
-                              onClick={() => {
-                                navigator.clipboard.writeText(m.text);
-                                setCopiedId(m.id);
-                                setTimeout(() => setCopiedId(null), 2000);
-                              }}
-                              className="text-outline hover:text-on-surface p-1 active:scale-95 transition-transform cursor-pointer"
-                              title="Copy response"
-                              type="button"
-                            >
-                              <span className="material-symbols-outlined text-[1.125rem]">
-                                {copiedId === m.id ? 'check' : 'content_copy'}
-                              </span>
-                            </button>
-                            <button
-                              onClick={() => speakMessage(m, language)}
-                              className="text-outline hover:text-on-surface p-1 active:scale-95 transition-transform cursor-pointer"
-                              title="Speak response"
-                              type="button"
-                            >
-                              <span className="material-symbols-outlined text-[1.125rem]">volume_up</span>
-                            </button>
-                          </div>
-                        </div>
+              {messages.map((m) => {
+                const displayText = isHi && m.textHi ? m.textHi : m.text;
+                const calloutTitle = m.verdictCallout
+                  ? isHi
+                    ? m.verdictCallout.titleHi || m.verdictCallout.title
+                    : m.verdictCallout.titleEn || m.verdictCallout.title
+                  : '';
+                const calloutDescription = m.verdictCallout
+                  ? isHi
+                    ? m.verdictCallout.descriptionHi || m.verdictCallout.description
+                    : m.verdictCallout.descriptionEn || m.verdictCallout.description
+                  : '';
 
-                        {m.verdictCallout && (
-                          <div className="bg-secondary-container/20 rounded-2xl p-space-sm flex items-start gap-space-sm border border-secondary/20">
-                            <span className="material-symbols-outlined text-secondary text-[1.25rem] shrink-0 mt-0.5">
-                              warning_amber
-                            </span>
-                            <div className="flex flex-col">
-                              <span className="text-[0.7rem] font-bold uppercase tracking-wider text-secondary">
-                                {m.verdictCallout.title}
+                return (
+                  <div key={m.id} className="flex flex-col gap-1">
+                    {m.sender === 'user' ? (
+                      <div className="flex gap-space-sm items-start justify-end ml-space-lg">
+                        <div className="flex flex-col gap-1 items-end max-w-xl">
+                          <span className="text-[0.7rem] text-outline font-semibold">
+                            {isHi ? 'उपयोगकर्ता' : 'User'} • {m.timestamp}
+                          </span>
+                          <div className="bg-primary text-on-primary p-space-md rounded-2xl rounded-tr-xs shadow-xs text-xs sm:text-sm leading-relaxed font-medium">
+                            {m.text}
+                          </div>
+                        </div>
+                        <div className="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                          {userInitials}
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex gap-space-sm items-start mr-space-md">
+                        <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-xs mt-1">
+                          <span className="material-symbols-outlined text-[1.125rem]">cognition</span>
+                        </div>
+                        <div className="flex flex-col gap-space-xs w-full min-w-0">
+                          <div className="flex items-center justify-between text-xs">
+                            <div className="flex flex-wrap items-center gap-space-xs">
+                              <span className="font-bold text-primary">
+                                {isHi
+                                  ? 'मौसम वाणी वायुमंडलीय इंजन'
+                                  : 'Mausam Vaani Atmospheric Engine'}
                               </span>
-                              <p className="text-xs text-on-surface font-semibold mt-0.5">
-                                {m.verdictCallout.description}
-                              </p>
+                              <span className="text-outline">•</span>
+                              <span className="text-outline">{m.timestamp}</span>
+                              {m.modelBadge && (
+                                <span className="px-2 py-0.5 rounded bg-surface-container-highest text-on-surface-variant text-[0.65rem] font-bold">
+                                  {m.modelBadge.replace(/\s*•\s*IMD Doppler Station\s+\S+/i, '')}
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-1">
+                              <button
+                                onClick={() => {
+                                  navigator.clipboard.writeText(displayText);
+                                  setCopiedId(m.id);
+                                  setTimeout(() => setCopiedId(null), 2000);
+                                }}
+                                className="text-outline hover:text-on-surface p-1 active:scale-95 transition-transform cursor-pointer"
+                                title={isHi ? 'उत्तर कॉपी करें' : 'Copy response'}
+                                type="button"
+                              >
+                                <span className="material-symbols-outlined text-[1.125rem]">
+                                  {copiedId === m.id ? 'check' : 'content_copy'}
+                                </span>
+                              </button>
+                              <button
+                                onClick={() => speakMessage(m, language)}
+                                className="text-outline hover:text-on-surface p-1 active:scale-95 transition-transform cursor-pointer"
+                                title={isHi ? 'उत्तर सुनें' : 'Speak response'}
+                                type="button"
+                              >
+                                <span className="material-symbols-outlined text-[1.125rem]">volume_up</span>
+                              </button>
                             </div>
                           </div>
-                        )}
 
-                        <div className="bg-surface-container-low p-space-md rounded-2xl text-xs sm:text-sm text-on-surface leading-relaxed border border-outline-variant/20 whitespace-pre-line">
-                          {language === 'hi' && m.textHi ? m.textHi : m.text}
-                        </div>
+                          {m.verdictCallout && (
+                            <div className="bg-secondary-container/20 rounded-2xl p-space-sm flex items-start gap-space-sm border border-secondary/20">
+                              <span className="material-symbols-outlined text-secondary text-[1.25rem] shrink-0 mt-0.5">
+                                warning_amber
+                              </span>
+                              <div className="flex flex-col">
+                                <span className="text-[0.7rem] font-bold uppercase tracking-wider text-secondary">
+                                  {calloutTitle}
+                                </span>
+                                <p className="text-xs text-on-surface font-semibold mt-0.5">
+                                  {calloutDescription}
+                                </p>
+                              </div>
+                            </div>
+                          )}
 
-                        {m.tableData && (
-                          <div className="overflow-x-auto bg-surface-container-low rounded-2xl p-space-xs border border-outline-variant/30">
-                            <table className="w-full text-left text-xs">
-                              <thead>
-                                <tr className="text-outline text-[0.7rem] uppercase tracking-wider bg-surface-container">
-                                  {Object.keys(m.tableData[0]).map((key) => (
-                                    <th key={key} className="py-2 px-3 font-bold">
-                                      {key}
-                                    </th>
-                                  ))}
-                                </tr>
-                              </thead>
-                              <tbody>
-                                {m.tableData.map((row, rIdx) => (
-                                  <tr key={rIdx} className="border-t border-outline-variant/20">
-                                    {Object.values(row).map((val, cIdx) => (
-                                      <td key={cIdx} className="py-2 px-3 font-medium">
-                                        <span
-                                          className={
-                                            val.includes('Safe')
-                                              ? 'text-primary font-bold'
-                                              : val.includes('Unsafe')
-                                              ? 'text-secondary font-bold'
-                                              : ''
-                                          }
-                                        >
-                                          {val}
-                                        </span>
-                                      </td>
+                          <div className="bg-surface-container-low p-space-md rounded-2xl text-xs sm:text-sm text-on-surface leading-relaxed border border-outline-variant/20 whitespace-pre-line">
+                            {displayText}
+                          </div>
+
+                          {m.tableData && (
+                            <div className="overflow-x-auto bg-surface-container-low rounded-2xl p-space-xs border border-outline-variant/30">
+                              <table className="w-full text-left text-xs">
+                                <thead>
+                                  <tr className="text-outline text-[0.7rem] uppercase tracking-wider bg-surface-container">
+                                    {Object.keys(m.tableData[0]).map((key) => (
+                                      <th key={key} className="py-2 px-3 font-bold">
+                                        {key}
+                                      </th>
                                     ))}
                                   </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                        )}
+                                </thead>
+                                <tbody>
+                                  {m.tableData.map((row, rIdx) => (
+                                    <tr key={rIdx} className="border-t border-outline-variant/20">
+                                      {Object.values(row).map((val, cIdx) => (
+                                        <td key={cIdx} className="py-2 px-3 font-medium">
+                                          <span
+                                            className={
+                                              val.includes('Safe')
+                                                ? 'text-primary font-bold'
+                                                : val.includes('Unsafe')
+                                                ? 'text-secondary font-bold'
+                                                : ''
+                                            }
+                                          >
+                                            {val}
+                                          </span>
+                                        </td>
+                                      ))}
+                                    </tr>
+                                  ))}
+                                </tbody>
+                              </table>
+                            </div>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              ))}
+                    )}
+                  </div>
+                );
+              })}
 
               {isLoading && (
                 <div className="flex items-center gap-space-sm text-xs text-on-surface-variant animate-pulse p-space-sm">
                   <span className="material-symbols-outlined text-primary text-[1.25rem] animate-spin">
                     progress_activity
                   </span>
-                  <span>Synthesizing ECMWF ERA5 boundary layer &amp; IMD Doppler radar data...</span>
+                  <span>
+                    {isHi
+                      ? 'मौसम पूर्वानुमान और स्थानीय कृषि सलाह तैयार की जा रही है...'
+                      : 'Synthesizing live forecast data and localized advisory...'}
+                  </span>
                 </div>
               )}
             </div>
@@ -267,7 +369,11 @@ export default function ExplorerClimateAI() {
               <div className="flex items-center gap-space-xs bg-surface-container-low rounded-2xl p-space-xs border border-outline-variant/30 focus-within:ring-2 focus-within:ring-primary">
                 <input
                   type="text"
-                  placeholder="Ask a meteorological query or tap mic..."
+                  placeholder={
+                    isHi
+                      ? 'मौसम से जुड़ा प्रश्न पूछें या माइक दबाएं...'
+                      : 'Ask a meteorological query or tap mic...'
+                  }
                   value={inputQuery}
                   onChange={(e) => setInputQuery(e.target.value)}
                   onKeyDown={(e) => {
@@ -282,7 +388,7 @@ export default function ExplorerClimateAI() {
                       ? 'bg-secondary text-on-secondary animate-pulse'
                       : 'text-outline hover:text-on-surface'
                   }`}
-                  title="Speech to text"
+                  title={isHi ? 'बोलकर टाइप करें' : 'Speech to text'}
                   type="button"
                 >
                   <span className="material-symbols-outlined text-[1.25rem]">mic</span>
@@ -293,18 +399,15 @@ export default function ExplorerClimateAI() {
                   className="px-3 sm:px-4 py-2 bg-primary text-on-primary rounded-xl font-bold text-xs hover:bg-primary-container disabled:opacity-50 transition-all active:scale-95 cursor-pointer shrink-0"
                   type="button"
                 >
-                  Send
+                  {isHi ? 'भेजें' : 'Send'}
                 </button>
               </div>
 
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1 text-xs">
-                <span className="text-[0.7rem] text-outline font-bold shrink-0">Follow-ups:</span>
-                {[
-                  'What about tomorrow?',
-                  'Can I spray fungicide JS 20-34?',
-                  'How does this compare to last year?',
-                  'Soil moisture forecast for Friday',
-                ].map((s, idx) => (
+                <span className="text-[0.7rem] text-outline font-bold shrink-0">
+                  {isHi ? 'सुझावित प्रश्न:' : 'Follow-ups:'}
+                </span>
+                {followUps.map((s, idx) => (
                   <button
                     key={idx}
                     onClick={() => handleSend(s)}
@@ -323,29 +426,47 @@ export default function ExplorerClimateAI() {
         <div className="lg:col-span-4 flex flex-col gap-space-md">
           <div className="bg-surface-container-lowest rounded-3xl p-space-lg shadow-sm border border-surface-container-high flex flex-col gap-space-sm">
             <span className="text-xs font-bold text-primary uppercase tracking-wider">
-              Copilot Grounding Architecture
+              {isHi ? 'को-पायलट आधार संरचना' : 'Copilot Grounding Architecture'}
             </span>
             <h3 className="font-headline-sm text-sm font-bold text-on-surface">
-              Multi-Agent Meteorological Verification
+              {isHi ? 'मल्टी-मॉडल मौसम सत्यापन' : 'Multi-Model Meteorological Verification'}
             </h3>
             <p className="text-xs text-on-surface-variant leading-relaxed">
-              Every inference query cross-references numerical boundary data against localized agronomist heuristics before response delivery.
+              {isHi
+                ? 'प्रत्येक उत्तर देने से पहले लाइव मौसम डेटा का स्थानीय कृषि नियमों के साथ मिलान किया जाता है।'
+                : 'Every query cross-references live numerical weather data against localized agronomic heuristics before response delivery.'}
             </p>
 
             <div className="space-y-2 mt-2">
-              <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs">
-                <span className="font-semibold text-on-surface">Conversational Session Memory</span>
-                <span className="text-primary font-bold">Active (FR-5.3)</span>
-              </div>
-              <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs">
-                <span className="font-semibold text-on-surface">Normalized Semantic Cache</span>
-                <span className="text-primary font-bold">&lt;50ms (FR-8.3)</span>
-              </div>
-              <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs">
-                <span className="font-semibold text-on-surface">Doppler Radar Correlation</span>
-                <span className="text-primary font-bold">
-                  Station {(location?.name || 'IND').replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'IND'}-042
+              <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs gap-2">
+                <span className="font-semibold text-on-surface">
+                  {isHi ? 'सत्र संवाद मेमोरी' : 'Session Conversation Memory'}
                 </span>
+                <span className="text-primary font-bold text-right">
+                  {isHi
+                    ? `${messages.length} संदेश • ${syncLabel}`
+                    : `${messages.length} msgs • ${syncLabel}`}
+                </span>
+              </div>
+              <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs gap-2">
+                <span className="font-semibold text-on-surface">
+                  {isHi ? 'लोकल प्रतिक्रिया कैश' : 'Local Response Cache'}
+                </span>
+                <span className="text-primary font-bold text-right">
+                  {lastLatencyMs !== null
+                    ? isHi
+                      ? `${lastLatencyMs} मिसे`
+                      : `${lastLatencyMs} ms`
+                    : isHi
+                    ? 'तैयार'
+                    : 'Ready'}
+                </span>
+              </div>
+              <div className="p-2.5 bg-surface-container-low rounded-xl flex items-center justify-between text-xs gap-2">
+                <span className="font-semibold text-on-surface">
+                  {isHi ? 'सक्रिय स्थान फ़ीड' : 'Active Location Feed'}
+                </span>
+                <span className="text-primary font-bold text-right">{coordLabel}</span>
               </div>
             </div>
           </div>
