@@ -1,28 +1,29 @@
 # Mausam Vaani
 
-**Hyperlocal Multimodal Weather Intelligence & Agricultural Advisory Platform**
+**Hyperlocal Weather Intelligence & Agricultural Advisory Platform**
 
-An enterprise-grade, voice-first agricultural and meteorological web application designed to bridge the gap between high-precision atmospheric telemetry and field-level agrarian decision-making. Built with Next.js 14 (App Router), TypeScript, Google Gemini Multimodal AI, and multi-model weather ensembles (ECMWF IFS & NOAA GFS).
+A bilingual (Hindi & English), voice-first weather and farming web app built to turn raw forecast telemetry into practical field decisions. Powered by Next.js 14 (App Router), TypeScript, Google Gemini, Supabase (optional), and multi-model weather data (ECMWF IFS & NOAA GFS via Open-Meteo).
 
 [![Next.js](https://img.shields.io/badge/Next.js-14.2-black?logo=next.js)](https://nextjs.org/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-blue?logo=typescript)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/TailwindCSS-3.4_MD3-38bdf8?logo=tailwind-css)](https://tailwindcss.com/)
 [![Gemini Multimodal AI](https://img.shields.io/badge/Google_Gemini-2.5_%2F_2.0_%2F_1.5_Flash-8E75B2?logo=google)](https://ai.google.dev/)
 [![Open-Meteo](https://img.shields.io/badge/Weather_Data-ECMWF_IFS_%2B_GFS-orange)](https://open-meteo.com/)
+[![Tests](https://img.shields.io/badge/Tests-Vitest-6E9F18?logo=vitest)](./tests)
 [![Architecture](https://img.shields.io/badge/Architecture-Dual--Persona_System-green)](#system-architecture)
 
 ---
 
-## Executive Summary & Problem Statement
+## Why I Built This
 
-Conventional weather applications are built for urban users with high-speed internet connectivity and desktop or smartphone literacy. Smallholder agricultural producers operate under fundamentally different constraints:
-1. **Connectivity Constraints**: Unstable edge networks (2G/3G) with intermittent packet loss.
-2. **Interaction Bottlenecks**: Complex text tables and graphs fail to support hands-free, voice-oriented operational environments.
-3. **Actionability Gap**: Raw weather metrics (e.g., atmospheric pressure, dew point) do not directly translate into immediate field actions (e.g., irrigation scheduling, pesticide spraying windows, harvest safety).
+Most weather apps are built for city users on fast Wi-Fi who just want to know whether to carry an umbrella. Farmers deal with very different constraints:
+1. **Patchy networks**: Edge 2G/3G connections drop packets and stall on heavy external assets.
+2. **Hands-free field use**: Tiny tables and menus don't work well outdoors in bright sunlight.
+3. **Actionability**: Raw metrics like vapor pressure deficit or pressure trends don't answer "should I spray today?" or "should I irrigate this plot?"
 
-**Mausam Vaani** addresses these challenges through a **dual-persona decoupled architecture**:
-- **Farmer Portal**: A high-contrast, voice-first interface delivering immediate, actionable agro-meteorological advisories, soil health visual diagnostics, and emergency alerts.
-- **Agronomy & Research Workspace**: An advanced meteorological telemetry dashboard enabling agronomists, researchers, and disaster response teams to analyze multi-model ensemble consensus, Doppler radar reflectivity, livestock heat stress, and agricultural transit corridor risks.
+**Mausam Vaani** splits the experience into two modes inside one app:
+- **Farmer Portal (`?mode=kisan`)**: High-contrast, voice-first UI for day-to-day field actions, saved farm plots, crop pest & soil photo checks, WhatsApp/SMS alert signups, and local emergency warnings.
+- **Agronomy Workspace (`?mode=explorer`)**: Denser telemetry view for researchers and officers — multi-model forecast agreement, Doppler radar, soil water balance, district benchmarking, livestock heat stress, and transit corridor weather.
 
 ---
 
@@ -159,24 +160,36 @@ An intelligent local caching layer stores location telemetry and model queries w
 
 ## Repository Structure
 
-```
+```text
 Mausam-Vaani/
-├── public/                     # Static assets (icons, images)
+├── public/
+│   ├── fonts/
+│   │   └── material-symbols-outlined.woff2  # Self-hosted icon font (works offline / on 2G)
+│   └── images/                              # Crop, soil, satellite fallback & branding assets
 ├── src/
-│   ├── app/                    # Next.js App Router architecture
-│   │   ├── api/                # Serverless API endpoints
-│   │   │   ├── copilot/        # Climate research copilot endpoint
-│   │   │   ├── diagnose-soil/  # Soil image computer vision analysis
-│   │   │   ├── reverse-geocode/# Reverse geolocation resolution
-│   │   │   ├── tts/            # Neural text-to-speech synthesis pipeline
-│   │   │   └── voice-query/    # Audio query transcription & dispatch
-│   │   ├── globals.css         # Tailwind base styles and UI variables
-│   │   ├── layout.tsx          # Root application layout and font bindings
-│   │   └── page.tsx            # Root view orchestrating persona views
-│   ├── components/             # Decoupled UI components
-│   │   ├── explorer/           # Agronomy & meteorological workspace components
+│   ├── app/                                 # Next.js App Router
+│   │   ├── api/
+│   │   │   ├── alerts/
+│   │   │   │   ├── cap/                     # Live NDMA SACHET CAP 1.2 + optional IMD feed
+│   │   │   │   └── subscribe/               # Phone validation & alert subscription endpoint
+│   │   │   ├── copilot/                     # Climate research copilot endpoint
+│   │   │   ├── crop-recommendations/        # ICAR-grounded crop advisory endpoint
+│   │   │   ├── diagnose-crop/               # Crop pest/disease image diagnosis
+│   │   │   ├── diagnose-soil/               # Soil photo classification
+│   │   │   ├── ews/
+│   │   │   │   └── broadcast/               # EWS dispatch (WhatsApp/SMS/IVR/CAP webhook)
+│   │   │   ├── reverse-geocode/             # GPS to district/locality lookup
+│   │   │   ├── tts/                         # Server-side TTS synthesis & caching
+│   │   │   └── voice-query/                 # Audio query transcription & routing
+│   │   ├── globals.css                      # Tailwind base, @font-face, and UI styles
+│   │   ├── layout.tsx                       # Root layout, fonts, and OpenGraph metadata
+│   │   └── page.tsx                         # Main entry switching Farmer / Explorer modes
+│   ├── components/
+│   │   ├── explorer/                        # Agronomy & telemetry workspace
 │   │   │   ├── AgrometBulletinModal.tsx
-│   │   │   ├── EarlyWarningSimulatorModal.tsx
+│   │   │   ├── CropStageRiskMatrix.tsx
+│   │   │   ├── DistrictBenchmarkPanel.tsx
+│   │   │   ├── EarlyWarningSimulatorModal.tsx # Loaded only when ?demo=1 is active
 │   │   │   ├── ExplorerAlertsCenter.tsx
 │   │   │   ├── ExplorerClimateAI.tsx
 │   │   │   ├── ExplorerClimateAnalytics.tsx
@@ -184,39 +197,74 @@ Mausam-Vaani/
 │   │   │   ├── ExplorerWeatherDashboard.tsx
 │   │   │   ├── ExplorerWorkSafety.tsx
 │   │   │   ├── InteractiveRadarMap.tsx
+│   │   │   ├── LaborWorkWindows.tsx
 │   │   │   ├── LivestockThiCard.tsx
 │   │   │   ├── MonsoonDeficitTracker.tsx
+│   │   │   ├── RouteCorridorPresets.tsx
+│   │   │   ├── RouteMapOverview.tsx
+│   │   │   ├── SoilWaterBalanceTracker.tsx
+│   │   │   ├── ThiScenarioSimulator.tsx
 │   │   │   └── WaypointWeatherTable.tsx
-│   │   ├── kisan/              # Farmer portal components
+│   │   ├── kisan/                           # Farmer portal
+│   │   │   ├── CropPestDiagnosisCard.tsx
+│   │   │   ├── FarmActionCalendar.tsx
 │   │   │   ├── KisanAlerts.tsx
 │   │   │   ├── KisanCropAdvisory.tsx
 │   │   │   ├── KisanHome.tsx
 │   │   │   ├── KisanLandSetup.tsx
-│   │   │   └── KisanVoiceAssistant.tsx
-│   │   ├── Header.tsx          # Global header with persona switcher & location search
-│   │   ├── MobileNavDrawer.tsx # Mobile drawer navigation
-│   │   ├── NetworkBanner.tsx   # Offline and network status monitoring banner
-│   │   └── Sidebar.tsx         # Desktop navigation sidebar
+│   │   │   ├── KisanVoiceAssistant.tsx
+│   │   │   ├── MyPlotsBar.tsx
+│   │   │   └── WhatsAppAlertSubscriptionCard.tsx
+│   │   ├── AuthModal.tsx                    # Optional Supabase sign-in modal
+│   │   ├── Header.tsx                       # Persona switcher & location search
+│   │   ├── MobileNavDrawer.tsx              # Mobile drawer navigation
+│   │   ├── NetworkBanner.tsx                # Offline / degraded network banner
+│   │   ├── ShareableAdvisoryBar.tsx         # Quick advisory sharing controls
+│   │   ├── ShareableAdvisoryModal.tsx       # PNG / text advisory card generator modal
+│   │   ├── Sidebar.tsx                      # Desktop navigation sidebar
+│   │   └── WhatIfYieldWaterCalculator.tsx   # Irrigation & crop switch calculator
 │   ├── context/
-│   │   └── AppContext.tsx      # Global state provider (weather, mode, location, alerts)
-│   ├── lib/                    # Core business logic and service integrations
-│   │   ├── agrometBulletinGenerator.ts # Advisory bulletin document generator
-│   │   ├── aiCopilotService.ts         # Multimodal reasoning client
-│   │   ├── alertService.ts             # CAP alert evaluation and notification rules
-│   │   ├── apiFallbackHelper.ts        # Resilient network fetch and retry utilities
-│   │   ├── cacheService.ts             # Multi-tier TTL cache management
-│   │   ├── cropAdvisorService.ts       # Agronomic crop advisory rule engine
-│   │   ├── geminiHelper.ts             # Model fallback state machine
-│   │   ├── indiaLocations.ts           # District database and geographic indexing
-│   │   ├── speechService.ts            # Speech-to-text and voice layer management
-│   │   ├── translations.ts             # Internationalized strings and labels
-│   │   └── weatherService.ts           # Ensemble weather normalization & consensus
+│   │   └── AppContext.tsx                   # Global state (weather, mode, plots, alerts, demo flag)
+│   ├── lib/
+│   │   ├── advisoryCardGenerator.ts         # Shareable WhatsApp/PNG advisory cards
+│   │   ├── agrometBulletinGenerator.ts      # Printable district agromet bulletin
+│   │   ├── aiCopilotService.ts              # Copilot query orchestration
+│   │   ├── alertService.ts                  # Heat stress (THI/WBGT) & alert rules
+│   │   ├── alertSubscriptionService.ts      # Phone normalization & subscription sync
+│   │   ├── apiFallbackHelper.ts             # Resilient fetch & fallback helpers
+│   │   ├── cacheService.ts                  # TTL caching layer
+│   │   ├── capBuilder.ts                    # Bilingual CAP 1.2 XML generator
+│   │   ├── climateAnalyticsService.ts       # Historical archive, GDD, consensus & benchmarks
+│   │   ├── cropAdvisorService.ts            # ICAR baseline crop recommendations
+│   │   ├── cropStageRiskService.ts          # Crop stage weather risk matrix
+│   │   ├── evapotranspirationService.ts     # FAO-56 Penman-Monteith & Hargreaves ET0
+│   │   ├── farmCalendarService.ts           # 7-day spray / irrigation / fertilizer / harvest guide
+│   │   ├── geminiHelper.ts                  # Gemini model fallback chain
+│   │   ├── imageUtils.ts                    # Client-side image compression
+│   │   ├── indiaLocations.ts                # Indian district & station index
+│   │   ├── journeyWeatherService.ts         # Route corridor weather calculation
+│   │   ├── persistenceService.ts            # Local + Supabase persistence for plots/settings
+│   │   ├── rateLimit.ts                     # In-memory API rate limiter
+│   │   ├── speechService.ts                 # Speech recognition & TTS playback helpers
+│   │   ├── supabaseClient.ts                # Optional Supabase browser client
+│   │   ├── translations.ts                  # EN / HI UI strings
+│   │   ├── ttsProvider.ts                   # TTS provider selection (Google / Bhashini)
+│   │   ├── useVoiceCopilot.ts               # Voice copilot React hook
+│   │   ├── weatherService.ts                # Open-Meteo ensemble fetch & normalization
+│   │   └── whatIfCalculatorService.ts       # What-if irrigation & crop economics math
 │   └── types/
-│       └── index.ts            # Shared TypeScript type definitions and interfaces
-├── next.config.mjs             # Next.js build configuration and path aliases
-├── package.json                # Project dependencies and operational scripts
-├── tailwind.config.js          # Material Design 3 theme extensions and tokens
-└── tsconfig.json               # TypeScript compiler configuration
+│       └── index.ts                         # Shared TypeScript interfaces
+├── supabase/
+│   └── schema.sql                           # Optional Postgres schema & RLS policies
+├── tests/
+│   ├── api/
+│   │   └── routes.test.ts                   # Integration tests for API routes
+│   └── lib/                                 # Unit tests for pure calculation services
+├── next.config.mjs
+├── package.json
+├── tailwind.config.js
+├── tsconfig.json
+└── vitest.config.mts
 ```
 
 ---
@@ -224,44 +272,42 @@ Mausam-Vaani/
 ## Getting Started
 
 ### Prerequisites
-- **Node.js**: Version 18.17.0 or higher
-- **Package Manager**: npm (v9+) or yarn
+- **Node.js** 18.17+
+- **npm** 9+
 
-### Installation
-1. Clone the repository:
+### Run locally
+1. Clone and install:
    ```bash
    git clone https://github.com/AnimeshForged/Mausam-Vaani.git
    cd Mausam-Vaani
-   ```
-
-2. Install dependencies:
-   ```bash
    npm install
    ```
 
-3. Configure environment variables:
-   Create a `.env.local` file in the project root:
-   ```bash
-   # Optional: Google Gemini API Key for live AI reasoning
-   # (The platform includes deterministic offline rule engines if omitted)
-   GEMINI_API_KEY=your_gemini_api_key_here
-   ```
+2. Optional `.env.local` setup:
+   The app runs fine out of the box with Open-Meteo data and built-in rule-based fallbacks. If you want live AI, cloud sync, or real alert dispatch, add only the keys you plan to use to `.env.local`:
+   - **AI**: `GEMINI_API_KEY` (and optional `GEMINI_MODEL`)
+   - **Supabase sync & auth**: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` (apply [`supabase/schema.sql`](./supabase/schema.sql) in your Supabase SQL editor)
+   - **Alerts & TTS**: `IMD_API_KEY`, `TTS_PROVIDER` (with Google Cloud TTS or Bhashini keys), and any EWS provider keys you want (`MSG91_*`, `TWILIO_*`, `FAST2SMS_API_KEY`, `WHATSAPP_CLOUD_*`, `EXOTEL_*`, or webhook URLs + optional `EWS_ADMIN_KEY`)
+   - **Site URL (for OpenGraph tags)**: `NEXT_PUBLIC_SITE_URL`
 
-4. Start the development server:
+3. Start the dev server:
    ```bash
    npm run dev
    ```
 
-5. Access the application:
-   - Primary Entry: [http://localhost:3000](http://localhost:3000)
+4. Useful URLs:
+   - Default entry: [http://localhost:3000](http://localhost:3000)
    - Farmer Portal: [http://localhost:3000/?mode=kisan](http://localhost:3000/?mode=kisan)
    - Agronomy Workspace: [http://localhost:3000/?mode=explorer](http://localhost:3000/?mode=explorer)
+   - **Demo Simulator Mode**: [http://localhost:3000/?mode=explorer&demo=1](http://localhost:3000/?mode=explorer&demo=1) — unlocks the Early Warning Broadcast Simulator modal inside the Alerts Center (kept hidden and lazily loaded unless `?demo=1` is set).
 
-### Production Build
-Compile and verify the optimized production build:
+### Scripts
 ```bash
-npm run build
-npm run start
+npm test            # Run Vitest unit and API route tests
+npm run test:watch  # Run tests in watch mode
+npm run lint        # ESLint check
+npm run build       # Production build
+npm start           # Serve production build
 ```
 
 ---
