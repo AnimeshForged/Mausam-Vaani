@@ -39,11 +39,60 @@ export const viewport: Viewport = {
   viewportFit: 'cover',
 };
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() ||
+  (process.env.VERCEL_URL
+    ? `https://${process.env.VERCEL_URL}`
+    : 'https://mausam-vaani.vercel.app');
+
+const siteTitle = 'Mausam Vaani — Multimodal Weather & Agri-Advisory Platform';
+const siteDescription =
+  'Hyperlocal bilingual (Hindi & English) weather forecasting, ICAR-grounded crop advisory, soil water balance, voice copilot, and NDMA CAP early-warning platform for Indian agriculture.';
+
 export const metadata: Metadata = {
-  title: 'Mausam Vaani — Multimodal Weather & Agri-Advisory Platform',
-  description: 'Multimodal Weather & Agri-Advisory Platform',
+  metadataBase: new URL(siteUrl),
+  title: {
+    default: siteTitle,
+    template: '%s | Mausam Vaani',
+  },
+  description: siteDescription,
+  applicationName: 'Mausam Vaani',
+  keywords: [
+    'Mausam Vaani',
+    'Indian agriculture',
+    'weather advisory',
+    'agromet',
+    'NDMA CAP alerts',
+    'soil water balance',
+    'crop advisory',
+    'Hindi weather app',
+  ],
   icons: {
     icon: '/images/logo.png',
+    apple: '/images/logo.png',
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    alternateLocale: ['hi_IN'],
+    url: '/',
+    siteName: 'Mausam Vaani',
+    title: siteTitle,
+    description: siteDescription,
+    images: [
+      {
+        url: '/images/logo.png',
+        width: 320,
+        height: 96,
+        alt: siteTitle,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary',
+    title: siteTitle,
+    description: siteDescription,
+    images: ['/images/logo.png'],
   },
 };
 
