@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { DEFAULT_SOIL_RESPONSE } from '@/lib/apiFallbackHelper';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { validateImageUpload } from '@/lib/mediaValidation';
 
 export async function POST(req: NextRequest) {
   const rl = checkRateLimit(req, 'diagnose-soil', { limit: 15 });
@@ -19,7 +20,16 @@ export async function POST(req: NextRequest) {
     const { imageBase64 } = body;
     const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey || !imageBase64 || imageBase64 === 'sample_soil_image_data') {
+    if (!imageBase64 || imageBase64 === 'sample_soil_image_data') {
+      return NextResponse.json(DEFAULT_SOIL_RESPONSE);
+    }
+
+    const media = validateImageUpload(imageBase64);
+    if (!media.ok) {
+      return NextResponse.json({ error: media.error }, { status: media.status });
+    }
+
+    if (!apiKey) {
       return NextResponse.json(DEFAULT_SOIL_RESPONSE);
     }
 
@@ -49,21 +59,12 @@ Return ONLY valid JSON matching this format:
   "recommendationNote": "Ideal for Soybean (JS 20-34), Bt Cotton, and Hybrid Maize"
 }`;
 
-    const dataUrlMatch =
-      typeof imageBase64 === 'string'
-        ? imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]*)$/)
-        : null;
-    const mimeType = dataUrlMatch?.[1] || 'image/jpeg';
-    const cleanBase64 = dataUrlMatch
-      ? dataUrlMatch[2]
-      : String(imageBase64).replace(/^data:[^;]+;base64,/, '');
-
     const { result } = await generateContentWithFallback(genAI, [
       prompt,
       {
         inlineData: {
-          data: cleanBase64,
-          mimeType,
+          data: media.base64,
+          mimeType: media.mimeType,
         },
       },
     ]);

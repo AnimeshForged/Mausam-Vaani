@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { DEFAULT_CROP_PEST_RESPONSE } from '@/lib/apiFallbackHelper';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { validateImageUpload } from '@/lib/mediaValidation';
 
 export async function POST(req: NextRequest) {
   const rl = checkRateLimit(req, 'diagnose-crop', { limit: 15 });
@@ -19,7 +20,16 @@ export async function POST(req: NextRequest) {
     const { imageBase64, cropHint, location, weather } = body;
     const apiKey = process.env.GEMINI_API_KEY;
 
-    if (!apiKey || !imageBase64 || imageBase64 === 'sample_crop_image_data') {
+    if (!imageBase64 || imageBase64 === 'sample_crop_image_data') {
+      return NextResponse.json(DEFAULT_CROP_PEST_RESPONSE);
+    }
+
+    const media = validateImageUpload(imageBase64);
+    if (!media.ok) {
+      return NextResponse.json({ error: media.error }, { status: media.status });
+    }
+
+    if (!apiKey) {
       return NextResponse.json(DEFAULT_CROP_PEST_RESPONSE);
     }
 
@@ -64,21 +74,12 @@ Return ONLY valid JSON matching this exact structure:
   "preventiveTipHi": "..."
 }`;
 
-    const dataUrlMatch =
-      typeof imageBase64 === 'string'
-        ? imageBase64.match(/^data:(image\/[a-zA-Z0-9.+-]+);base64,([\s\S]*)$/)
-        : null;
-    const mimeType = dataUrlMatch?.[1] || 'image/jpeg';
-    const cleanBase64 = dataUrlMatch
-      ? dataUrlMatch[2]
-      : String(imageBase64).replace(/^data:[^;]+;base64,/, '');
-
     const { result } = await generateContentWithFallback(genAI, [
       prompt,
       {
         inlineData: {
-          data: cleanBase64,
-          mimeType,
+          data: media.base64,
+          mimeType: media.mimeType,
         },
       },
     ]);

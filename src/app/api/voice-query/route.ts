@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
-import { buildVoiceQueryFallback, normalizeAudioMimeType } from '@/lib/apiFallbackHelper';
+import { buildVoiceQueryFallback } from '@/lib/apiFallbackHelper';
 import { detectQueryLanguage } from '@/lib/speechService';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { validateAudioUpload } from '@/lib/mediaValidation';
 
 export async function POST(req: NextRequest) {
   const rl = checkRateLimit(req, 'voice-query', { limit: 20 });
@@ -22,6 +23,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json(buildVoiceQueryFallback(location, weather, language));
   }
 
+  const media = validateAudioUpload(audioBase64, mimeType);
+  if (!media.ok) {
+    return NextResponse.json({ error: media.error }, { status: media.status });
+  }
+
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     return NextResponse.json(buildVoiceQueryFallback(location, weather, language));
@@ -29,7 +35,6 @@ export async function POST(req: NextRequest) {
 
   try {
     const genAI = new GoogleGenerativeAI(apiKey);
-    const normalizedMime = normalizeAudioMimeType(mimeType);
 
     const locName = location?.name ? `${location.name}${location.state ? ', ' + location.state : ''}` : 'India';
     const systemGrounding = `You are Mausam Vaani (मौसम-वाणी) Climate Copilot & Senior Agronomist AI serving agricultural communities across India.
@@ -71,8 +76,8 @@ Respond ONLY with a valid JSON object matching:
 
     const audioPart = {
       inlineData: {
-        mimeType: normalizedMime,
-        data: audioBase64,
+        mimeType: media.mimeType,
+        data: media.base64,
       },
     };
 
