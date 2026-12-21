@@ -61,15 +61,18 @@ export async function GET(req: NextRequest) {
   const latStr = searchParams.get('lat');
   const lngStr = searchParams.get('lng');
 
-  if (!latStr || !lngStr) {
+  if (!latStr?.trim() || !lngStr?.trim()) {
     return NextResponse.json({ error: 'lat and lng parameters are required' }, { status: 400 });
   }
 
-  const lat = parseFloat(latStr);
-  const lng = parseFloat(lngStr);
+  const lat = Number(latStr);
+  const lng = Number(lngStr);
 
-  if (isNaN(lat) || isNaN(lng)) {
-    return NextResponse.json({ error: 'Invalid coordinates' }, { status: 400 });
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return NextResponse.json(
+      { error: 'Invalid coordinates: lat must be between -90 and 90, lng between -180 and 180' },
+      { status: 400 }
+    );
   }
 
   const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
