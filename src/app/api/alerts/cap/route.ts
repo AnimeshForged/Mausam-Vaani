@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AlertOriginType, GovernmentAlert } from '@/types';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const SACHET_ALERTS_URL = 'https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails';
 const SACHET_XML_URL = 'https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile';
@@ -609,6 +610,9 @@ function matchAlertsToLocation(
 }
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(req, 'alerts-cap', { limit: 30 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const { searchParams } = new URL(req.url);
   const identifier = searchParams.get('identifier');
 
