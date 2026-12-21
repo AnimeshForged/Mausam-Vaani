@@ -1,8 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 const geoCache = new Map<string, any>();
 
 export async function GET(req: NextRequest) {
+  const rl = checkRateLimit(req, 'reverse-geocode', { limit: 30 });
+  if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
+
   const { searchParams } = new URL(req.url);
   const latStr = searchParams.get('lat');
   const lngStr = searchParams.get('lng');
