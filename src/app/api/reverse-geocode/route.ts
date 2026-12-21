@@ -1,7 +1,57 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
-const geoCache = new Map<string, any>();
+interface GeoResult {
+  name: string;
+  nameHi: string;
+  locality: string;
+  city: string;
+  district: string;
+  state: string;
+  postcode?: string;
+  lat: number;
+  lng: number;
+  elevation: number;
+}
+
+interface CachedGeoEntry {
+  data: GeoResult;
+  expiresAt: number;
+}
+
+const GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
+const MAX_GEO_CACHE_ENTRIES = 500;
+const geoCache = new Map<string, CachedGeoEntry>();
+
+function getCachedGeo(key: string): GeoResult | null {
+  const entry = geoCache.get(key);
+  if (!entry) return null;
+  if (entry.expiresAt <= Date.now()) {
+    geoCache.delete(key);
+    return null;
+  }
+  geoCache.delete(key);
+  geoCache.set(key, entry);
+  return entry.data;
+}
+
+function setCachedGeo(key: string, data: GeoResult): void {
+  const now = Date.now();
+  geoCache.delete(key);
+  if (geoCache.size >= MAX_GEO_CACHE_ENTRIES) {
+    for (const [k, v] of geoCache.entries()) {
+      if (v.expiresAt <= now) {
+        geoCache.delete(k);
+      }
+    }
+    while (geoCache.size >= MAX_GEO_CACHE_ENTRIES) {
+      const oldestKey = geoCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      geoCache.delete(oldestKey);
+    }
+  }
+  geoCache.set(key, { data, expiresAt: now + GEO_CACHE_TTL_MS });
+}
 
 export async function GET(req: NextRequest) {
   const rl = checkRateLimit(req, 'reverse-geocode', { limit: 30 });
@@ -23,8 +73,9 @@ export async function GET(req: NextRequest) {
   }
 
   const cacheKey = `${lat.toFixed(3)},${lng.toFixed(3)}`;
-  if (geoCache.has(cacheKey)) {
-    return NextResponse.json(geoCache.get(cacheKey));
+  const cached = getCachedGeo(cacheKey);
+  if (cached) {
+    return NextResponse.json(cached);
   }
 
   try {
@@ -68,7 +119,7 @@ export async function GET(req: NextRequest) {
         formattedName = `${city}, ${state}`;
       }
 
-      const result = {
+      const result: GeoResult = {
         name: formattedName,
         nameHi: formattedName,
         locality: locality || city,
@@ -81,7 +132,7 @@ export async function GET(req: NextRequest) {
         elevation: 120,
       };
 
-      geoCache.set(cacheKey, result);
+      setCachedGeo(cacheKey, result);
       return NextResponse.json(result);
     }
   } catch (nomErr) {
@@ -98,7 +149,7 @@ export async function GET(req: NextRequest) {
       const state = data.principalSubdivision || 'India';
 
       const formattedName = locality && locality !== city ? `${locality}, ${city}` : `${city}, ${state}`;
-      const result = {
+      const result: GeoResult = {
         name: formattedName,
         nameHi: formattedName,
         locality: locality || city,
@@ -110,7 +161,7 @@ export async function GET(req: NextRequest) {
         elevation: 150,
       };
 
-      geoCache.set(cacheKey, result);
+      setCachedGeo(cacheKey, result);
       return NextResponse.json(result);
     }
   } catch (bdcErr) {
