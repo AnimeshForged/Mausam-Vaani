@@ -81,18 +81,18 @@ export const metadata: Metadata = {
     description: siteDescription,
     images: [
       {
-        url: '/images/logo.png',
-        width: 320,
-        height: 96,
+        url: '/images/og-preview.jpg',
+        width: 1200,
+        height: 630,
         alt: siteTitle,
       },
     ],
   },
   twitter: {
-    card: 'summary',
+    card: 'summary_large_image',
     title: siteTitle,
     description: siteDescription,
-    images: ['/images/logo.png'],
+    images: ['/images/og-preview.jpg'],
   },
 };
 
