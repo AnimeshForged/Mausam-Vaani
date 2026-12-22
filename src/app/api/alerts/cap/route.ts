@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { AlertOriginType, GovernmentAlert } from '@/types';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 
 const SACHET_ALERTS_URL = 'https://sachet.ndma.gov.in/cap_public_website/FetchAllAlertDetails';
 const SACHET_XML_URL = 'https://sachet.ndma.gov.in/cap_public_website/FetchXMLFile';
@@ -442,18 +443,18 @@ async function fetchImdOptionalWarnings(): Promise<GovernmentAlert[]> {
   if (!apiKey) return [];
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 5000);
-    const res = await fetch(IMD_DISTRICT_WARNING_URL, {
-      headers: {
-        'x-api-key': apiKey,
-        Authorization: `Bearer ${apiKey}`,
-        Accept: 'application/json',
+    const res = await fetchWithTimeout(
+      IMD_DISTRICT_WARNING_URL,
+      {
+        headers: {
+          'x-api-key': apiKey,
+          Authorization: `Bearer ${apiKey}`,
+          Accept: 'application/json',
+        },
+        cache: 'no-store',
       },
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-    clearTimeout(timer);
+      5000
+    );
     if (!res.ok) return [];
     const data = await res.json();
     const rows = Array.isArray(data) ? data : Array.isArray(data?.data) ? data.data : [];
@@ -493,14 +494,14 @@ async function getLiveCapAlerts(): Promise<{ alerts: GovernmentAlert[]; source: 
   let lastError: string | undefined;
 
   try {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 8000);
-    const res = await fetch(SACHET_ALERTS_URL, {
-      headers: { Accept: 'application/json' },
-      signal: controller.signal,
-      cache: 'no-store',
-    });
-    clearTimeout(timer);
+    const res = await fetchWithTimeout(
+      SACHET_ALERTS_URL,
+      {
+        headers: { Accept: 'application/json' },
+        cache: 'no-store',
+      },
+      8000
+    );
 
     if (res.ok) {
       const raw = await res.json();
@@ -516,13 +517,13 @@ async function getLiveCapAlerts(): Promise<{ alerts: GovernmentAlert[]; source: 
 
   if (sachetAlerts.length === 0) {
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      const res = await fetch(SACHET_RSS_URL, {
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-      clearTimeout(timer);
+      const res = await fetchWithTimeout(
+        SACHET_RSS_URL,
+        {
+          cache: 'no-store',
+        },
+        8000
+      );
       if (res.ok) {
         const body = await res.text();
         sachetAlerts = parseRssFallbackHtml(body);
@@ -618,13 +619,13 @@ export async function GET(req: NextRequest) {
 
   if (identifier) {
     try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 8000);
-      const xmlRes = await fetch(`${SACHET_XML_URL}?identifier=${encodeURIComponent(identifier)}`, {
-        signal: controller.signal,
-        cache: 'no-store',
-      });
-      clearTimeout(timer);
+      const xmlRes = await fetchWithTimeout(
+        `${SACHET_XML_URL}?identifier=${encodeURIComponent(identifier)}`,
+        {
+          cache: 'no-store',
+        },
+        8000
+      );
 
       if (xmlRes.ok) {
         const xmlText = await xmlRes.text();

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
 
 interface GeoResult {
   name: string;
@@ -23,20 +24,6 @@ const GEO_CACHE_TTL_MS = 24 * 60 * 60 * 1000;
 const MAX_GEO_CACHE_ENTRIES = 500;
 const FETCH_TIMEOUT_MS = 5000;
 const geoCache = new Map<string, CachedGeoEntry>();
-
-async function fetchWithTimeout(
-  url: string,
-  init: RequestInit = {},
-  timeoutMs: number = FETCH_TIMEOUT_MS
-): Promise<Response> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    return await fetch(url, { ...init, signal: controller.signal });
-  } finally {
-    clearTimeout(timer);
-  }
-}
 
 function getCachedGeo(key: string): GeoResult | null {
   const entry = geoCache.get(key);
@@ -98,12 +85,16 @@ export async function GET(req: NextRequest) {
 
   try {
     const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=en&addressdetails=1`;
-    const res = await fetchWithTimeout(nominatimUrl, {
-      headers: {
-        'User-Agent': 'MausamVaaniApp/1.0 (DisasterManagementAgroClimaticPlatform; contact: support@mausamvaani.in)',
+    const res = await fetchWithTimeout(
+      nominatimUrl,
+      {
+        headers: {
+          'User-Agent': 'MausamVaaniApp/1.0 (DisasterManagementAgroClimaticPlatform; contact: support@mausamvaani.in)',
+        },
+        next: { revalidate: 86400 },
       },
-      next: { revalidate: 86400 },
-    });
+      FETCH_TIMEOUT_MS
+    );
 
     if (res.ok) {
       const data = await res.json();
@@ -159,7 +150,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const bdcUrl = `https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lng}&localityLanguage=en`;
-    const res = await fetchWithTimeout(bdcUrl);
+    const res = await fetchWithTimeout(bdcUrl, {}, FETCH_TIMEOUT_MS);
     if (res.ok) {
       const data = await res.json();
       const locality = data.locality || '';
