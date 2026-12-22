@@ -83,7 +83,7 @@ export const STANDARD_SOIL_TYPES = [
   },
 ];
 
-export const MOCK_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
+export const BASELINE_RECOMMENDATIONS: Record<string, CropRecommendation[]> = {
   black: [
     {
       id: 'soybean-js2034',
@@ -376,7 +376,7 @@ export async function getCropRecommendations(
   options?: { signal?: AbortSignal }
 ): Promise<CropRecommendation[]> {
   const soilKey = soil.soilType || 'black';
-  const baseline = MOCK_RECOMMENDATIONS[soilKey] || MOCK_RECOMMENDATIONS.black;
+  const baseline = BASELINE_RECOMMENDATIONS[soilKey] || BASELINE_RECOMMENDATIONS.black;
 
   const cacheKey = JSON.stringify({
     soilType: soilKey,

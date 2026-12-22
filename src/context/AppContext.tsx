@@ -5,7 +5,7 @@ import type { User } from '@supabase/supabase-js';
 import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, FarmPlot, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, SyncStatus, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
 import { DEFAULT_LOCATION, fetchWeatherData, getFallbackWeatherData } from '@/lib/weatherService';
 import { fetchLiveCapAlerts, getAlertsForLocation } from '@/lib/alertService';
-import { getCropRecommendations, MOCK_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
+import { getCropRecommendations, BASELINE_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
 import { SpeechHandler } from '@/lib/speechService';
 import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import {
@@ -188,7 +188,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     regionalMatchedCount: 0,
     localAdvisoryCount: 0,
   });
-  const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>(MOCK_RECOMMENDATIONS.black);
+  const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>(BASELINE_RECOMMENDATIONS.black);
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured());
   const [syncStatus, setSyncStatus] = useState<SyncStatus>(isSupabaseConfigured() ? 'local-only' : 'local-only');

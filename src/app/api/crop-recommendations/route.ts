@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
-import { MOCK_RECOMMENDATIONS, resolveLocalCropImage } from '@/lib/cropAdvisorService';
+import { BASELINE_RECOMMENDATIONS, resolveLocalCropImage } from '@/lib/cropAdvisorService';
 import { CropRecommendation, SoilConfig } from '@/types';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
   const soil = body.soil || {};
   const locationName = body.locationName || 'Indore';
   const soilKey = soil.soilType || 'black';
-  const baseline = MOCK_RECOMMENDATIONS[soilKey] || MOCK_RECOMMENDATIONS.black;
+  const baseline = BASELINE_RECOMMENDATIONS[soilKey] || BASELINE_RECOMMENDATIONS.black;
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
