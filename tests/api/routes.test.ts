@@ -112,6 +112,7 @@ describe('API route integration tests', () => {
     });
 
     it('falls back to GPS label when both upstream providers fail', async () => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
       vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')));
 
       const res = await reverseGeocodeGet(
