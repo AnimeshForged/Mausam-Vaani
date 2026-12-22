@@ -1,6 +1,6 @@
 import { GovernmentAlert, LocationInfo } from '@/types';
 
-function escapeXml(value: string): string {
+export function escapeXml(value: string): string {
   return String(value || '')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')

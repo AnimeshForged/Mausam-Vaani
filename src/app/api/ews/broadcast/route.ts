@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { EwsGatewayCapabilities, GovernmentAlert, LocationInfo } from '@/types';
-import { buildCap12Xml } from '@/lib/capBuilder';
+import { buildCap12Xml, escapeXml } from '@/lib/capBuilder';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 
 type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr' | 'whatsapp';
@@ -203,15 +203,6 @@ function verifyEwsAdminAuth(req: NextRequest): boolean {
   const a = Buffer.from(candidate);
   const b = Buffer.from(configuredKey);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
-}
-
-function escapeXml(value: string): string {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&apos;');
 }
 
 function buildSmsText(alert: GovernmentAlert, lang: 'hi' | 'en'): string {
