@@ -230,7 +230,6 @@ export class SpeechHandler {
 
     this.maxDurationTimer = setTimeout(() => {
       if (this.isListeningActive) {
-        console.log('[SpeechHandler] Max duration reached, finalizing.');
         this.finalizeAndSubmit();
       }
     }, opts.maxDurationMs || 45000);
@@ -271,7 +270,6 @@ export class SpeechHandler {
           if (this.silenceTimer) clearTimeout(this.silenceTimer);
           this.silenceTimer = setTimeout(() => {
             if (this.isListeningActive && this.accumulatedTranscript.trim()) {
-              console.log('[SpeechHandler] Natural pause detected, finalizing query:', this.accumulatedTranscript);
               this.finalizeAndSubmit();
             }
           }, opts.pauseTimeoutMs || 3000);
@@ -279,14 +277,11 @@ export class SpeechHandler {
       };
 
       recognition.onerror = (event: any) => {
-        console.log('[SpeechHandler] recognition.onerror:', event.error);
-
         if (event.error === 'no-speech' || event.error === 'aborted') {
           return;
         }
 
         if (event.error === 'network') {
-          console.log('[SpeechHandler] Cloud STT offline or restricted. Continuing in direct audio recorder mode.');
           this.isCloudSttBlocked = true;
           if (this.onInterimCallback && !this.accumulatedTranscript) {
             this.onInterimCallback(
@@ -311,15 +306,13 @@ export class SpeechHandler {
       };
 
       recognition.onend = () => {
-        console.log('[SpeechHandler] recognition.onend. isListeningActive:', this.isListeningActive, 'cloudBlocked:', this.isCloudSttBlocked);
-
         if (this.isListeningActive && !this.isCloudSttBlocked) {
           setTimeout(() => {
             if (this.isListeningActive && this.recognitionInstance && !this.isCloudSttBlocked) {
               try {
                 this.recognitionInstance.start();
-              } catch (restartErr) {
-                console.log('[SpeechHandler] Seamless restart deferred:', restartErr);
+              } catch {
+                // Recognition restart can throw if already starting or stopped mid-tick.
               }
             }
           }, 200);
@@ -332,7 +325,6 @@ export class SpeechHandler {
         console.warn('[SpeechHandler] Recognition start notice:', startErr);
       }
     } else {
-      console.log('[SpeechHandler] Web Speech API recognition not available in this browser; using MediaRecorder.');
       if (this.onInterimCallback) {
         this.onInterimCallback(
           opts.lang === 'hi-IN'
