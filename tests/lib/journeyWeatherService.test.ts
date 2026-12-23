@@ -88,18 +88,24 @@ describe('journeyWeatherService', () => {
       language: 'en',
       fallbackCurrentWeather: {
         temperature: 26,
-        feelsLike: 26,
-        humidity: 60,
-        windSpeed: 10,
-        windDirection: 90, // aligned with bearing => zero crosswind
+        apparentTemperature: 26,
+        relativeHumidity: 60,
+        precipitation: 0.8,
         weatherCode: 2,
         conditionEn: 'Partly Cloudy',
         conditionHi: 'आंशिक बादल',
         icon: 'partly_cloudy_day',
-        isDay: true,
-        precipitation: 0.8,
+        windSpeed: 10,
+        windDirection: 90, // aligned with bearing => zero crosswind
+        windCompass: 'E',
+        surfacePressure: 1012,
         uvIndex: 4,
-        pressure: 1012,
+        uvLabel: 'Moderate',
+        soilMoisture: 60,
+        solarIrradiance: 360,
+        evapotranspiration: 2.9,
+        vaporPressureDeficit: 0.9,
+        updatedAt: '2026-04-10T08:00:00.000Z',
       },
     });
 
