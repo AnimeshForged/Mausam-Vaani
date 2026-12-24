@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { printAgrometBulletin, downloadTextBulletin, generateAgrometBulletinHtml } from '@/lib/agrometBulletinGenerator';
 
@@ -13,6 +13,15 @@ export default function AgrometBulletinModal({ isOpen, onClose }: AgrometBulleti
   const { weather, location, language: defaultLanguage } = useApp();
   const [docLang, setDocLang] = useState<'en' | 'hi'>(defaultLanguage);
   const [isPrinting, setIsPrinting] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 

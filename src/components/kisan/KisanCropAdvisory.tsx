@@ -51,6 +51,15 @@ export default function KisanCropAdvisory() {
     };
   }, [stopSpeech]);
 
+  useEffect(() => {
+    if (!selectedCrop) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSelectedCrop(null);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [selectedCrop]);
+
   const filteredCrops = cropRecommendations.filter(c => {
     if (categoryFilter === 'seasonal') {
       return c.category === 'primary' || c.sowingWindowEn.toLowerCase().includes(currentSeasonCode) || (currentSeasonCode === 'kharif' && c.sowingWindowEn.toLowerCase().includes('june'));

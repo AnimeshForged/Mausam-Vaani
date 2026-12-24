@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { useApp } from '@/context/AppContext';
 import { searchIndiaLocations } from '@/lib/indiaLocations';
@@ -48,6 +48,15 @@ export default function Header() {
   const [isMobileDrawerOpen, setIsMobileDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [isLocating, setIsLocating] = useState(false);
+
+  useEffect(() => {
+    if (!showLocationModal) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setShowLocationModal(false);
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [showLocationModal]);
 
   const handleUseCurrentLocation = () => {
     if (!navigator.geolocation) {
