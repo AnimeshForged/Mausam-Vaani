@@ -55,7 +55,7 @@ export default function MyPlotsBar({ compact = false }: MyPlotsBarProps) {
       <section className="bg-surface-container-lowest rounded-2xl px-space-md py-3 shadow-xs border border-surface-container-high flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2 min-w-0">
           <span className="inline-flex items-center gap-1 text-xs font-extrabold text-primary shrink-0">
-            <span className="material-symbols-outlined text-[1.15rem]">grid_view</span>
+            <span className="material-symbols-outlined text-[1.15rem]" aria-hidden="true">grid_view</span>
             <span>{language === 'hi' ? 'मेरे खेत:' : 'My Plots:'}</span>
           </span>
 
@@ -74,7 +74,7 @@ export default function MyPlotsBar({ compact = false }: MyPlotsBarProps) {
                   }`}
                 >
                   {plot.isPrimary && (
-                    <span className="material-symbols-outlined text-[0.85rem]">star</span>
+                    <span className="material-symbols-outlined text-[0.85rem]" aria-hidden="true">star</span>
                   )}
                   <span>{plot.name}</span>
                   <span className={`text-[10px] ${isActive ? 'opacity-90' : 'text-on-surface-variant'}`}>
@@ -97,7 +97,7 @@ export default function MyPlotsBar({ compact = false }: MyPlotsBarProps) {
           onClick={() => setActiveKisanTab('land')}
           className="px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold flex items-center gap-1 transition-colors cursor-pointer shrink-0"
         >
-          <span className="material-symbols-outlined text-[0.95rem]">add_location_alt</span>
+          <span className="material-symbols-outlined text-[0.95rem]" aria-hidden="true">add_location_alt</span>
           <span>
             {language === 'hi'
               ? farmPlots.length > 1
@@ -117,7 +117,7 @@ export default function MyPlotsBar({ compact = false }: MyPlotsBarProps) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2.5">
           <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[1.4rem]">layers</span>
+            <span className="material-symbols-outlined text-[1.4rem]" aria-hidden="true">layers</span>
           </div>
           <div>
             <h2 className="font-headline-sm text-sm sm:text-base font-extrabold text-on-surface">
@@ -138,7 +138,7 @@ export default function MyPlotsBar({ compact = false }: MyPlotsBarProps) {
           onClick={() => setShowAddForm((prev) => !prev)}
           className="h-10 px-4 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 hover:bg-primary-container transition-all active:scale-95 cursor-pointer shadow-xs"
         >
-          <span className="material-symbols-outlined text-[1.1rem]">
+          <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
             {showAddForm ? 'close' : 'add'}
           </span>
           <span>

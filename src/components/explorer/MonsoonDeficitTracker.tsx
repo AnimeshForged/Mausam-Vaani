@@ -237,7 +237,7 @@ export default function MonsoonDeficitTracker() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
         <div className="flex flex-col">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[1.375rem]">water</span>
+            <span className="material-symbols-outlined text-primary text-[1.375rem]" aria-hidden="true">water</span>
             <h2 className="font-headline-sm text-lg sm:text-xl font-extrabold text-on-surface">
               {language === 'hi'
                 ? 'ऐतिहासिक जलवायु तुलना एवं मानसून घाटा ट्रैकर'
@@ -316,7 +316,7 @@ export default function MonsoonDeficitTracker() {
         <div className="bg-surface-container-low p-space-md rounded-2xl flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant">
             <span className="text-xs font-semibold uppercase tracking-wider">Cumulative Monsoon Rain</span>
-            <span className="material-symbols-outlined text-primary text-[1.125rem]">rainy</span>
+            <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">rainy</span>
           </div>
           <div className="mt-space-xs">
             <div className="flex items-baseline gap-1">
@@ -372,7 +372,7 @@ export default function MonsoonDeficitTracker() {
         <div className="bg-surface-container-low p-space-md rounded-2xl flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant">
             <span className="text-xs font-semibold uppercase tracking-wider">Dry Spell Streak</span>
-            <span className="material-symbols-outlined text-amber-600 text-[1.125rem]">wb_sunny</span>
+            <span className="material-symbols-outlined text-amber-600 text-[1.125rem]" aria-hidden="true">wb_sunny</span>
           </div>
           <div className="mt-space-xs">
             <div className="flex items-baseline gap-1">
@@ -394,7 +394,7 @@ export default function MonsoonDeficitTracker() {
         <div className="bg-surface-container-low p-space-md rounded-2xl flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant">
             <span className="text-xs font-semibold uppercase tracking-wider">Root-Zone Moisture Depletion</span>
-            <span className="material-symbols-outlined text-secondary text-[1.125rem]">psychology_alt</span>
+            <span className="material-symbols-outlined text-secondary text-[1.125rem]" aria-hidden="true">psychology_alt</span>
           </div>
           <div className="mt-space-xs">
             <div className="text-base font-black text-on-surface">

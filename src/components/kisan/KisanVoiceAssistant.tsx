@@ -125,7 +125,7 @@ export default function KisanVoiceAssistant() {
 
           <div className="flex flex-wrap items-center gap-space-xs">
             <div className="flex items-center gap-1 rounded-full bg-surface-container-lowest px-space-md py-1 shadow-xs text-xs font-bold text-on-surface">
-              <span className="material-symbols-outlined text-primary text-[1.125rem]">location_on</span>
+              <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">location_on</span>
               <span>{location.name}</span>
             </div>
             <button
@@ -133,7 +133,7 @@ export default function KisanVoiceAssistant() {
               onClick={() => setActiveKisanTab('home')}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">arrow_back</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">arrow_back</span>
               <span>{language === 'hi' ? 'मुख्य पृष्ठ' : 'Home'}</span>
             </button>
           </div>
@@ -144,7 +144,7 @@ export default function KisanVoiceAssistant() {
         <section className="flex flex-col justify-between rounded-3xl bg-surface-container-lowest p-space-md md:p-space-lg shadow-sm border border-surface-container-high lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="inline-flex items-center gap-space-xs rounded-full bg-primary/10 px-space-md py-1 text-primary text-xs font-bold">
-              <span className="material-symbols-outlined text-[1.125rem] animate-pulse">mic</span>
+              <span className="material-symbols-outlined text-[1.125rem] animate-pulse" aria-hidden="true">mic</span>
               <span>
                 {isListening
                   ? queryLanguage === 'hi'
@@ -191,7 +191,7 @@ export default function KisanVoiceAssistant() {
               </div>
 
               <div className="flex items-center bg-surface-container p-0.5 rounded-full border border-outline-variant/30">
-                <span className="material-symbols-outlined text-[1rem] text-primary ml-2 mr-1">speed</span>
+                <span className="material-symbols-outlined text-[1rem] text-primary ml-2 mr-1" aria-hidden="true">speed</span>
                 <span className="text-[0.65rem] font-bold text-on-surface-variant mr-1.5 hidden sm:inline">
                   {queryLanguage === 'hi' ? 'गति:' : 'Speed:'}
                 </span>
@@ -233,7 +233,7 @@ export default function KisanVoiceAssistant() {
                 type="button"
                 aria-label="Toggle Microphone"
               >
-                <span className="material-symbols-outlined text-[3rem]">
+                <span className="material-symbols-outlined text-[3rem]" aria-hidden="true">
                   {isListening ? 'stop' : 'mic'}
                 </span>
               </button>
@@ -280,7 +280,7 @@ export default function KisanVoiceAssistant() {
           <div className="rounded-2xl bg-surface-container-low p-space-md border border-outline-variant/30">
             <div className="flex items-center justify-between text-outline">
               <div className="flex items-center gap-1">
-                <span className="material-symbols-outlined text-[1rem]">graphic_eq</span>
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">graphic_eq</span>
                 <span className="font-label-sm text-[0.7rem] font-bold uppercase tracking-wider text-primary">
                   {language === 'hi' ? 'आप बोल रहे हैं • Spoken Query' : 'Live Transcript'}
                 </span>
@@ -344,7 +344,7 @@ export default function KisanVoiceAssistant() {
               disabled={isProcessing}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">check_circle</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">check_circle</span>
               <span>
                 {isProcessing
                   ? language === 'hi'
@@ -364,7 +364,7 @@ export default function KisanVoiceAssistant() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">refresh</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">refresh</span>
               <span>{language === 'hi' ? 'फिर से बोलें (Reset)' : 'Reset'}</span>
             </button>
           </div>
@@ -374,7 +374,7 @@ export default function KisanVoiceAssistant() {
           <div className="overflow-hidden rounded-3xl bg-surface-container-lowest p-space-md md:p-space-lg shadow-sm border border-surface-container-high">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-1">
-                <span className="material-symbols-outlined text-primary text-[1.25rem]">psychology_alt</span>
+                <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">psychology_alt</span>
                 <span className="font-label-md text-xs font-bold text-primary uppercase tracking-wide">
                   {language === 'hi' ? 'मौसम वाणी त्वरित समाधान' : 'Instant AI Solution'}
                 </span>
@@ -387,7 +387,7 @@ export default function KisanVoiceAssistant() {
             <div className="mt-space-sm rounded-2xl bg-secondary-container/20 p-space-md border border-secondary/20">
               <div className="flex items-start gap-space-sm">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-secondary text-on-secondary shadow-sm">
-                  <span className="material-symbols-outlined text-[1.5rem]">block</span>
+                  <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">block</span>
                 </div>
                 <div className="flex flex-col">
                   <span className="font-headline-sm text-sm sm:text-base font-extrabold text-secondary">
@@ -402,7 +402,7 @@ export default function KisanVoiceAssistant() {
 
             <div className="mt-space-sm flex flex-col gap-space-xs">
               <div className="flex items-start gap-space-sm rounded-xl bg-primary-fixed/30 p-space-sm border border-primary/20">
-                <span className="material-symbols-outlined text-primary text-[1.25rem] mt-0.5">schedule</span>
+                <span className="material-symbols-outlined text-primary text-[1.25rem] mt-0.5" aria-hidden="true">schedule</span>
                 <div className="flex flex-col">
                   <span className="font-label-md text-xs font-bold text-primary">
                     {queryLanguage === 'en'
@@ -431,7 +431,7 @@ export default function KisanVoiceAssistant() {
                   type="button"
                   aria-label="Listen Solution Audio"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">
                     {isPlayingAudio ? 'stop' : 'volume_up'}
                   </span>
                 </button>
@@ -469,7 +469,7 @@ export default function KisanVoiceAssistant() {
                 }}
                 className="w-full py-2 bg-[#25D366] text-white font-bold text-xs rounded-xl flex items-center justify-center gap-1.5 hover:bg-[#1EBE5D] transition-all active:scale-95 cursor-pointer shadow-xs"
               >
-                <span className="material-symbols-outlined text-[1.125rem]">share</span>
+                <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">share</span>
                 <span>
                   {language === 'hi' ? 'सलाह WhatsApp पर साझा करें' : 'Share Solution on WhatsApp'}
                 </span>
@@ -480,7 +480,7 @@ export default function KisanVoiceAssistant() {
           <div className="overflow-hidden rounded-3xl bg-surface-container-lowest p-space-md md:p-space-lg shadow-sm border border-surface-container-high">
             <div className="flex items-center justify-between gap-2 mb-space-sm">
               <div className="flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-primary text-[1.2rem]">history</span>
+                <span className="material-symbols-outlined text-primary text-[1.2rem]" aria-hidden="true">history</span>
                 <span className="font-label-md text-xs font-bold text-on-surface uppercase tracking-wide">
                   {language === 'hi' ? 'सहेजा गया आवाज़ इतिहास' : 'Saved Voice History'}
                 </span>
@@ -548,7 +548,7 @@ export default function KisanVoiceAssistant() {
                         }}
                         className="px-2.5 py-1 rounded-lg bg-primary/10 hover:bg-primary/20 text-primary text-[0.7rem] font-bold flex items-center gap-1 cursor-pointer"
                       >
-                        <span className="material-symbols-outlined text-[0.9rem]">volume_up</span>
+                        <span className="material-symbols-outlined text-[0.9rem]" aria-hidden="true">volume_up</span>
                         <span>{language === 'hi' ? 'सुनें' : 'Listen'}</span>
                       </button>
                     </div>

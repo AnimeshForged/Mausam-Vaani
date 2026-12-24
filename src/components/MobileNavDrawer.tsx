@@ -71,7 +71,12 @@ export default function MobileNavDrawer({
         aria-hidden="true"
       />
 
-      <div className="relative w-[85%] max-w-sm bg-surface-container-lowest h-full shadow-2xl flex flex-col justify-between overflow-y-auto z-10 border-r border-surface-container-high">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label={language === 'hi' ? 'नेविगेशन मेनू' : 'Navigation menu'}
+        className="relative w-[85%] max-w-sm bg-surface-container-lowest h-full shadow-2xl flex flex-col justify-between overflow-y-auto z-10 border-r border-surface-container-high"
+      >
         <div className="p-4 border-b border-surface-container-high flex items-center justify-between bg-surface-container-low/50">
           <div className="flex items-center gap-2">
             <div className="flex flex-col">
@@ -91,7 +96,7 @@ export default function MobileNavDrawer({
             type="button"
             aria-label="Close menu"
           >
-            <span className="material-symbols-outlined text-[1.25rem]">close</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">close</span>
           </button>
         </div>
 
@@ -107,7 +112,7 @@ export default function MobileNavDrawer({
             </div>
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 min-w-0">
-                <span className="material-symbols-outlined text-primary text-[1.25rem] shrink-0">location_on</span>
+                <span className="material-symbols-outlined text-primary text-[1.25rem] shrink-0" aria-hidden="true">location_on</span>
                 <span className="text-xs font-bold text-on-surface truncate">
                   {language === 'hi' ? location.nameHi || location.name : location.name}
                 </span>
@@ -135,7 +140,7 @@ export default function MobileNavDrawer({
               onClick={() => setMode('kisan')}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.1rem]">agriculture</span>
+              <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">agriculture</span>
               <span>{language === 'hi' ? 'किसान मोड' : 'Kisan'}</span>
             </button>
             <button
@@ -147,7 +152,7 @@ export default function MobileNavDrawer({
               onClick={() => setMode('explorer')}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.1rem]">insights</span>
+              <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">insights</span>
               <span>{language === 'hi' ? 'एक्सप्लोरर' : 'Explorer'}</span>
             </button>
           </div>
@@ -168,7 +173,7 @@ export default function MobileNavDrawer({
               className="w-full py-2 bg-primary text-on-primary rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs active:scale-95 transition-all cursor-pointer"
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.15rem]">mic</span>
+              <span className="material-symbols-outlined text-[1.15rem]" aria-hidden="true">mic</span>
               <span>{language === 'hi' ? 'आवाज़ से पूछें' : 'Voice Query'}</span>
             </button>
           </div>
@@ -193,7 +198,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">partly_cloudy_day</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">partly_cloudy_day</span>
                   <span>{language === 'hi' ? 'आज का मौसम (Home)' : "Today's Weather"}</span>
                 </button>
 
@@ -206,7 +211,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">landscape</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">landscape</span>
                   <span>{language === 'hi' ? 'मेरी ज़मीन (Land Setup)' : 'My Land Setup'}</span>
                 </button>
 
@@ -219,7 +224,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">potted_plant</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">potted_plant</span>
                   <span>{language === 'hi' ? 'फसल सलाह (Crop Advisory)' : 'Crop Advisory'}</span>
                 </button>
 
@@ -233,7 +238,7 @@ export default function MobileNavDrawer({
                   type="button"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="material-symbols-outlined text-[1.25rem]">warning</span>
+                    <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">warning</span>
                     <span>{language === 'hi' ? 'मौसम चेतावनी (Alerts)' : 'Weather Alerts'}</span>
                   </div>
                   {alerts.length > 0 && (
@@ -252,7 +257,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">record_voice_over</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">record_voice_over</span>
                   <span>{language === 'hi' ? 'आवाज़ सहायक (Voice)' : 'Voice Assistant'}</span>
                 </button>
               </div>
@@ -267,7 +272,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">thermostat</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">thermostat</span>
                   <span>{t.currentWeather}</span>
                 </button>
 
@@ -280,7 +285,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">monitoring</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">monitoring</span>
                   <span>{t.detailedTrends}</span>
                 </button>
 
@@ -294,7 +299,7 @@ export default function MobileNavDrawer({
                   type="button"
                 >
                   <div className="flex items-center gap-2.5">
-                    <span className="material-symbols-outlined text-[1.25rem]">notifications_active</span>
+                    <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">notifications_active</span>
                     <span>{t.alertsCenter}</span>
                   </div>
                   {alerts.length > 0 && (
@@ -313,7 +318,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">route</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">route</span>
                   <span>{t.journeyPlanner}</span>
                 </button>
 
@@ -326,7 +331,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">health_and_safety</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">health_and_safety</span>
                   <span>{t.workSafety}</span>
                 </button>
 
@@ -339,7 +344,7 @@ export default function MobileNavDrawer({
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">psychology</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">psychology</span>
                   <span>{t.climateAI}</span>
                 </button>
               </div>
@@ -386,7 +391,7 @@ export default function MobileNavDrawer({
                 }`}
                 type="button"
               >
-                <span className="material-symbols-outlined text-[1rem]">
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                   {networkMode === 'degraded' ? 'signal_cellular_alt_1_bar' : 'network_check'}
                 </span>
                 <span>{networkMode === 'degraded' ? '2G Mode' : '4G/5G Live'}</span>
@@ -404,7 +409,7 @@ export default function MobileNavDrawer({
                 className="px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-bold flex items-center gap-1 cursor-pointer"
                 type="button"
               >
-                <span className="material-symbols-outlined text-[1rem]">
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                   {user && syncStatus === 'synced' ? 'cloud_done' : 'account_circle'}
                 </span>
                 <span>
@@ -421,7 +426,7 @@ export default function MobileNavDrawer({
 
         <div className="p-4 border-t border-surface-container-high bg-surface-container-low/60">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-[1.25rem]">verified_user</span>
+            <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">verified_user</span>
             <div className="flex flex-col">
               <span className="text-xs font-bold text-on-surface">
                 {t.consensusEngine}

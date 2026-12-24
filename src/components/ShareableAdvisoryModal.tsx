@@ -154,7 +154,7 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
         <div className="px-5 py-4 bg-surface-container-low border-b border-surface-container-high flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
             <div className="w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[1.4rem]">share</span>
+              <span className="material-symbols-outlined text-[1.4rem]" aria-hidden="true">share</span>
             </div>
             <div className="min-w-0">
               <h2 className="font-headline-sm text-sm sm:text-base font-extrabold text-on-surface truncate">
@@ -174,7 +174,7 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
             className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high cursor-pointer shrink-0"
             aria-label="Close"
           >
-            <span className="material-symbols-outlined text-[1.2rem]">close</span>
+            <span className="material-symbols-outlined text-[1.2rem]" aria-hidden="true">close</span>
           </button>
         </div>
 
@@ -248,7 +248,7 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
                 disabled={isRendering}
                 className="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer disabled:opacity-50"
               >
-                <span className="material-symbols-outlined text-[1.25rem]">send</span>
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">send</span>
                 <span>
                   {language === 'hi'
                     ? 'WhatsApp ग्रुप में भेजें (Image + Text)'
@@ -263,7 +263,7 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
                   disabled={!pngBlob || isRendering}
                   className="py-2.5 px-3 rounded-xl bg-primary text-on-primary font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-primary-container transition-all active:scale-95 cursor-pointer disabled:opacity-50"
                 >
-                  <span className="material-symbols-outlined text-[1.1rem]">image</span>
+                  <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">image</span>
                   <span>{language === 'hi' ? 'PNG डाउनलोड' : 'Download PNG'}</span>
                 </button>
 
@@ -272,7 +272,7 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
                   onClick={handlePrintPdf}
                   className="py-2.5 px-3 rounded-xl bg-surface-container-high hover:bg-surface-container text-on-surface font-bold text-xs flex items-center justify-center gap-1.5 transition-all active:scale-95 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[1.1rem] text-secondary">picture_as_pdf</span>
+                  <span className="material-symbols-outlined text-[1.1rem] text-secondary" aria-hidden="true">picture_as_pdf</span>
                   <span>{language === 'hi' ? 'PDF सहेजें' : 'Save / Print PDF'}</span>
                 </button>
               </div>
@@ -282,14 +282,14 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
                 onClick={handleCopyText}
                 className="w-full py-2 px-3 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant/30 text-on-surface-variant font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[1rem]">content_copy</span>
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">content_copy</span>
                 <span>{language === 'hi' ? 'WhatsApp टेक्स्ट कॉपी करें' : 'Copy Formatted WhatsApp Text'}</span>
               </button>
             </div>
 
             {actionNotice && (
               <div className="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-3 py-2 text-xs font-bold flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-[16px] text-emerald-700">check_circle</span>
+                <span className="material-symbols-outlined text-[16px] text-emerald-700" aria-hidden="true">check_circle</span>
                 <span>{actionNotice}</span>
               </div>
             )}
@@ -299,7 +299,7 @@ export default function ShareableAdvisoryModal({ isOpen, onClose }: ShareableAdv
           <div className="lg:col-span-7 bg-surface-container-low rounded-2xl p-3 sm:p-4 border border-surface-container-high flex flex-col items-center justify-center">
             {isRendering || !previewUrl ? (
               <div className="h-80 w-full flex flex-col items-center justify-center gap-2 text-xs text-outline">
-                <span className="material-symbols-outlined animate-spin text-primary text-2xl">progress_activity</span>
+                <span className="material-symbols-outlined animate-spin text-primary text-2xl" aria-hidden="true">progress_activity</span>
                 <span>{language === 'hi' ? 'सलाह कार्ड तैयार हो रहा है...' : 'Rendering advisory card...'}</span>
               </div>
             ) : (

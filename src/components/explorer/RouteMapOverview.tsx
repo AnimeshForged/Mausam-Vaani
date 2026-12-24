@@ -38,7 +38,7 @@ export default function RouteMapOverview({
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between min-w-0">
           <span className="text-xs text-on-surface-variant font-bold flex items-center justify-between gap-1">
             <span className="truncate">{language === 'hi' ? 'कुल दूरी' : 'Total Distance'}</span>
-            <span className="material-symbols-outlined text-primary text-[1.125rem] shrink-0">straighten</span>
+            <span className="material-symbols-outlined text-primary text-[1.125rem] shrink-0" aria-hidden="true">straighten</span>
           </span>
           <div className="text-2xl font-extrabold text-on-surface my-1">{totalDistance} km</div>
           <span className="text-[0.7rem] text-on-surface-variant truncate">
@@ -49,7 +49,7 @@ export default function RouteMapOverview({
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between min-w-0">
           <span className="text-xs text-on-surface-variant font-bold flex items-center justify-between gap-1">
             <span className="truncate">{language === 'hi' ? 'अनुमानित यात्रा समय' : 'Estimated Time'}</span>
-            <span className="material-symbols-outlined text-primary text-[1.125rem] shrink-0">schedule</span>
+            <span className="material-symbols-outlined text-primary text-[1.125rem] shrink-0" aria-hidden="true">schedule</span>
           </span>
           <div className="text-2xl font-extrabold text-on-surface my-1">
             {totalHours}h {totalMinutesRemain}m
@@ -62,7 +62,7 @@ export default function RouteMapOverview({
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between min-w-0">
           <span className="text-xs text-on-surface-variant font-bold flex items-center justify-between gap-1">
             <span className="truncate">{language === 'hi' ? 'अधिकतम हवा का झोंका' : 'Max Crosswinds'}</span>
-            <span className="material-symbols-outlined text-tertiary text-[1.125rem] shrink-0">air</span>
+            <span className="material-symbols-outlined text-tertiary text-[1.125rem] shrink-0" aria-hidden="true">air</span>
           </span>
           <div className={`text-2xl font-extrabold my-1 ${maxWindGust > 40 ? 'text-secondary' : 'text-on-surface'}`}>
             {maxWindGust} km/h
@@ -81,7 +81,7 @@ export default function RouteMapOverview({
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between min-w-0">
           <span className="text-xs text-on-surface-variant font-bold flex items-center justify-between gap-1">
             <span className="truncate">{language === 'hi' ? 'न्यूनतम दृश्यता' : 'Lowest Visibility'}</span>
-            <span className="material-symbols-outlined text-primary text-[1.125rem] shrink-0">visibility</span>
+            <span className="material-symbols-outlined text-primary text-[1.125rem] shrink-0" aria-hidden="true">visibility</span>
           </span>
           <div className={`text-2xl font-extrabold my-1 ${minVisibility < 3 ? 'text-secondary' : 'text-on-surface'}`}>
             {minVisibility} km
@@ -145,7 +145,7 @@ export default function RouteMapOverview({
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-xs text-primary">{seg.eta}</span>
                   <div className="flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[1.25rem] text-on-surface">
+                    <span className="material-symbols-outlined text-[1.25rem] text-on-surface" aria-hidden="true">
                       {seg.icon}
                     </span>
                     <span
@@ -198,7 +198,7 @@ export default function RouteMapOverview({
           <div className="p-space-md rounded-2xl bg-surface-container-low border border-primary/30 flex flex-col gap-2 animate-fadeIn">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="material-symbols-outlined text-primary text-[1.25rem]">info</span>
+                <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">info</span>
                 <span className="font-bold text-xs text-on-surface">
                   {language === 'hi' ? 'खंड विस्तृत विवरण:' : 'Corridor Segment Telemetry:'}{' '}
                   {dynamicSegments[selectedSegmentIdx].name} ({dynamicSegments[selectedSegmentIdx].eta})
@@ -209,7 +209,7 @@ export default function RouteMapOverview({
                 onClick={() => onSelectSegment(null)}
                 className="text-outline hover:text-on-surface p-1 cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[1rem]">close</span>
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">close</span>
               </button>
             </div>
             <p className="text-xs text-on-surface-variant leading-relaxed">

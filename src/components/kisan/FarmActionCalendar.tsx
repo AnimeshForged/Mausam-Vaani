@@ -92,7 +92,7 @@ export default function FarmActionCalendar() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-sm">
           <div className="w-11 h-11 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[1.6rem]">calendar_month</span>
+            <span className="material-symbols-outlined text-[1.6rem]" aria-hidden="true">calendar_month</span>
           </div>
           <div className="flex flex-col">
             <h2 className="font-headline-md text-base sm:text-lg font-extrabold text-on-surface">
@@ -129,7 +129,7 @@ export default function FarmActionCalendar() {
                   : 'bg-surface-container-low text-on-surface-variant border-surface-container-high hover:bg-surface-container'
               }`}
             >
-              <span className="material-symbols-outlined text-[0.95rem]">{pill.icon}</span>
+              <span className="material-symbols-outlined text-[0.95rem]" aria-hidden="true">{pill.icon}</span>
               <span>{language === 'hi' ? pill.labelHi : pill.labelEn}</span>
             </button>
           ))}
@@ -192,7 +192,7 @@ export default function FarmActionCalendar() {
                     {day.shortDate}
                   </span>
                 </div>
-                <span className="material-symbols-outlined text-[1.25rem] text-primary">
+                <span className="material-symbols-outlined text-[1.25rem] text-primary" aria-hidden="true">
                   {day.icon}
                 </span>
               </div>
@@ -232,7 +232,7 @@ export default function FarmActionCalendar() {
             onClick={toggleDayAudio}
             className="px-3.5 py-1.5 rounded-full bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 hover:bg-primary-container transition-colors cursor-pointer active:scale-95"
           >
-            <span className="material-symbols-outlined text-[1rem]">
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
               {isSpeakingCalendar && isPlayingAudio ? 'stop' : 'volume_up'}
             </span>
             <span>
@@ -266,7 +266,7 @@ export default function FarmActionCalendar() {
                 >
                   <div className="flex items-center justify-between gap-2">
                     <div className="flex items-center gap-1.5 min-w-0">
-                      <span className="material-symbols-outlined text-[1.15rem] text-primary">
+                      <span className="material-symbols-outlined text-[1.15rem] text-primary" aria-hidden="true">
                         {meta.icon}
                       </span>
                       <span className="text-xs font-extrabold text-on-surface truncate">

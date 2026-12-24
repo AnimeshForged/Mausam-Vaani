@@ -68,7 +68,7 @@ export default function WaypointWeatherTable({
                     </td>
                     <td className="py-3 px-3 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
-                        <span className="material-symbols-outlined text-[1.125rem] text-primary">
+                        <span className="material-symbols-outlined text-[1.125rem] text-primary" aria-hidden="true">
                           {seg.icon}
                         </span>
                         <span className="text-on-surface font-medium">{seg.condition}</span>
@@ -128,7 +128,7 @@ export default function WaypointWeatherTable({
       <section className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col gap-2">
           <div className="flex items-center gap-2 text-primary">
-            <span className="material-symbols-outlined text-[1.25rem]">local_shipping</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">local_shipping</span>
             <span className="font-bold text-xs text-on-surface">
               {language === 'hi' ? 'कृषि उपज व अनाज परिवहन' : 'Agricultural Cargo Directives'}
             </span>
@@ -142,7 +142,7 @@ export default function WaypointWeatherTable({
 
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col gap-2">
           <div className="flex items-center gap-2 text-tertiary">
-            <span className="material-symbols-outlined text-[1.25rem]">warning_amber</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">warning_amber</span>
             <span className="font-bold text-xs text-on-surface">
               {language === 'hi' ? 'हाइवे सुरक्षा व ब्रेक नियम' : 'High-Speed Brake & Wet Tarmac'}
             </span>
@@ -156,7 +156,7 @@ export default function WaypointWeatherTable({
 
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col gap-2">
           <div className="flex items-center gap-2 text-secondary">
-            <span className="material-symbols-outlined text-[1.25rem]">emergency</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">emergency</span>
             <span className="font-bold text-xs text-on-surface">
               {language === 'hi' ? 'आपातकालीन हाइवे सहायता' : 'Corridor Emergency Assistance'}
             </span>

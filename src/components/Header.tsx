@@ -124,7 +124,7 @@ export default function Header() {
               aria-label="Open navigation menu"
               title="Open menu"
             >
-              <span className="material-symbols-outlined text-[1.5rem] sm:text-[1.6rem]">menu</span>
+              <span className="material-symbols-outlined text-[1.5rem] sm:text-[1.6rem]" aria-hidden="true">menu</span>
               {alerts && alerts.length > 0 && (
                 <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
                   <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-secondary opacity-75"></span>
@@ -161,7 +161,7 @@ export default function Header() {
               onClick={() => setMode('kisan')}
               type="button"
             >
-              <span className="material-symbols-outlined text-[0.95rem] sm:text-[1.125rem]">agriculture</span>
+              <span className="material-symbols-outlined text-[0.95rem] sm:text-[1.125rem]" aria-hidden="true">agriculture</span>
               <span className="font-label-md font-bold whitespace-nowrap">
                 <span className="inline lg:hidden">किसान</span>
                 <span className="hidden lg:inline">किसान मोड (Kisan)</span>
@@ -176,7 +176,7 @@ export default function Header() {
               onClick={() => setMode('explorer')}
               type="button"
             >
-              <span className="material-symbols-outlined text-[0.95rem] sm:text-[1.125rem]">insights</span>
+              <span className="material-symbols-outlined text-[0.95rem] sm:text-[1.125rem]" aria-hidden="true">insights</span>
               <span className="font-label-md font-bold whitespace-nowrap">
                 <span className="inline lg:hidden">Explorer</span>
                 <span className="hidden lg:inline">Explorer Mode</span>
@@ -191,7 +191,7 @@ export default function Header() {
               type="button"
               title="Click to change location"
             >
-              <span className="material-symbols-outlined text-primary text-[1rem] sm:text-[1.2rem]">location_on</span>
+              <span className="material-symbols-outlined text-primary text-[1rem] sm:text-[1.2rem]" aria-hidden="true">location_on</span>
               <span className="font-label-sm text-[0.68rem] sm:text-xs lg:text-label-sm font-semibold max-w-[60px] min-[390px]:max-w-[85px] sm:max-w-[120px] xl:max-w-[160px] truncate">
                 {language === 'hi' ? location.nameHi || location.name : location.name}
               </span>
@@ -211,7 +211,7 @@ export default function Header() {
               title="Toggle to simulate 2G / EDGE low-bandwidth conditions"
               type="button"
             >
-              <span className="material-symbols-outlined text-[0.95rem] lg:text-[1rem]">
+              <span className="material-symbols-outlined text-[0.95rem] lg:text-[1rem]" aria-hidden="true">
                 {networkMode === 'degraded' ? 'signal_cellular_alt_1_bar' : 'network_check'}
               </span>
               <span className="hidden xl:inline">
@@ -254,7 +254,7 @@ export default function Header() {
               type="button"
               aria-label="View Active Alerts"
             >
-              <span className="material-symbols-outlined text-[1.2rem] sm:text-[1.4rem]">notifications</span>
+              <span className="material-symbols-outlined text-[1.2rem] sm:text-[1.4rem]" aria-hidden="true">notifications</span>
               {alerts.length > 0 && (
                 <span className="absolute top-1 sm:top-1.5 right-1 sm:right-1.5 w-2 sm:w-2.5 h-2 sm:h-2.5 rounded-full bg-secondary animate-ping"></span>
               )}
@@ -290,7 +290,7 @@ export default function Header() {
                 className={`material-symbols-outlined text-[1rem] ${
                   user && syncStatus === 'synced' ? 'text-primary' : 'text-outline'
                 }`}
-              >
+              aria-hidden="true" >
                 {user && syncStatus === 'synced' ? 'cloud_done' : 'account_circle'}
               </span>
             </button>
@@ -303,7 +303,7 @@ export default function Header() {
           <div className="bg-surface-container-lowest rounded-2xl shadow-2xl p-space-lg w-full max-w-md border border-outline-variant">
             <div className="flex items-center justify-between mb-space-md">
               <div className="flex items-center gap-space-xs">
-                <span className="material-symbols-outlined text-primary text-[1.5rem]">location_on</span>
+                <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">location_on</span>
                 <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface">
                   {language === 'hi' ? 'स्थान चुनें' : 'Choose Location'}
                 </h3>
@@ -313,7 +313,7 @@ export default function Header() {
                 className="text-outline hover:text-on-surface p-1 rounded-full"
                 type="button"
               >
-                <span className="material-symbols-outlined">close</span>
+                <span className="material-symbols-outlined" aria-hidden="true">close</span>
               </button>
             </div>
 
@@ -324,7 +324,7 @@ export default function Header() {
                 className="w-full py-space-sm px-space-md bg-primary-fixed text-on-primary-fixed font-bold rounded-xl flex items-center justify-center gap-space-xs hover:bg-primary-fixed-dim transition-colors"
                 type="button"
               >
-                <span className="material-symbols-outlined text-[1.25rem]">my_location</span>
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">my_location</span>
                 <span>
                   {isLocating
                     ? language === 'hi'
@@ -337,7 +337,7 @@ export default function Header() {
               </button>
 
               <div className="relative">
-                <span className="material-symbols-outlined absolute left-3 top-3 text-outline text-[1.25rem]">search</span>
+                <span className="material-symbols-outlined absolute left-3 top-3 text-outline text-[1.25rem]" aria-hidden="true">search</span>
                 <input
                   type="text"
                   placeholder={language === 'hi' ? 'शहर या जिला खोजें...' : 'Search city or district...'}

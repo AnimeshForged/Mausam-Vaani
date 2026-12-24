@@ -116,7 +116,7 @@ export default function KisanCropAdvisory() {
       <section className="relative overflow-hidden rounded-3xl bg-surface-container-lowest shadow-sm p-space-lg md:p-space-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md border border-surface-container-high">
         <div className="flex flex-col gap-space-xs relative z-10 max-w-2xl min-w-0">
           <div className="inline-flex items-center gap-space-xs px-space-sm py-1 rounded-full bg-primary-fixed text-on-primary-fixed self-start font-bold text-xs">
-            <span className="material-symbols-outlined text-[1.125rem]">verified</span>
+            <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">verified</span>
             <span>{language === 'hi' ? 'कृषि वैज्ञानिक अनुशंसा • Kisan AI Verified' : 'Agronomist Consensus • Kisan AI Verified'}</span>
           </div>
           <h1 className="font-headline-lg text-2xl sm:text-3xl text-primary tracking-tight font-extrabold mt-1">
@@ -139,7 +139,7 @@ export default function KisanCropAdvisory() {
             onClick={toggleFullVoice}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.75rem]">
+            <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">
               {isFullVoicePlaying ? 'stop_circle' : 'volume_up'}
             </span>
             <div className="flex flex-col text-left">
@@ -159,7 +159,7 @@ export default function KisanCropAdvisory() {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-xs mb-space-sm">
             <div className="flex items-center gap-space-sm">
               <div className="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed">
-                <span className="material-symbols-outlined text-[1.5rem]">grass</span>
+                <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">grass</span>
               </div>
               <div className="flex flex-col">
                 <span className="font-label-sm text-xs text-outline font-semibold uppercase tracking-wider">
@@ -175,7 +175,7 @@ export default function KisanCropAdvisory() {
               onClick={() => setActiveKisanTab('land')}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">photo_camera</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">photo_camera</span>
               <span>{language === 'hi' ? 'ज़मीन बदलें (Edit Land)' : 'Change Land'}</span>
             </button>
           </div>
@@ -271,7 +271,7 @@ export default function KisanCropAdvisory() {
         <div className="flex items-center justify-between">
           <div className="flex flex-col">
             <div className="flex items-center gap-space-xs">
-              <span className="material-symbols-outlined text-primary text-[1.5rem]">recommend</span>
+              <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">recommend</span>
               <h2 className="font-headline-md text-xl font-extrabold text-on-surface">
                 {language === 'hi' ? 'सुझाई गई प्रमुख फसलें (Recommended Crops)' : 'Recommended Crops'}
               </h2>
@@ -312,7 +312,7 @@ export default function KisanCropAdvisory() {
               type="button"
               aria-label="Previous Crop"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">arrow_back</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">arrow_back</span>
             </button>
             <button
               onClick={() => scrollCrops(1)}
@@ -320,7 +320,7 @@ export default function KisanCropAdvisory() {
               type="button"
               aria-label="Next Crop"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">arrow_forward</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">arrow_forward</span>
             </button>
           </div>
         </div>
@@ -339,7 +339,7 @@ export default function KisanCropAdvisory() {
               <div className="flex flex-col">
                 <div className="flex items-start justify-between gap-space-xs mb-space-xs">
                   <div className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed text-xs font-bold">
-                    <span className="material-symbols-outlined text-[1rem]">check_circle</span>
+                    <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">check_circle</span>
                     <span>{language === 'hi' ? crop.riskBadgeHi : crop.riskBadgeEn}</span>
                   </div>
                   <span className="text-[0.7rem] font-bold text-primary bg-primary/10 px-2 py-0.5 rounded-full">
@@ -370,7 +370,7 @@ export default function KisanCropAdvisory() {
                 <div className="space-y-2 bg-surface-container-low rounded-2xl p-space-sm mt-space-sm">
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[1.125rem] text-primary">event_available</span>
+                      <span className="material-symbols-outlined text-[1.125rem] text-primary" aria-hidden="true">event_available</span>
                       {language === 'hi' ? 'बुवाई का समय' : 'Sowing Window'}
                     </span>
                     <span className="font-bold text-primary">
@@ -380,7 +380,7 @@ export default function KisanCropAdvisory() {
 
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[1.125rem] text-primary-container">water_drop</span>
+                      <span className="material-symbols-outlined text-[1.125rem] text-primary-container" aria-hidden="true">water_drop</span>
                       {language === 'hi' ? 'पानी की आवश्यकता' : 'Water Demand'}
                     </span>
                     <div className="flex items-center gap-0.5">
@@ -390,7 +390,7 @@ export default function KisanCropAdvisory() {
                           className={`material-symbols-outlined text-[1rem] ${
                             dot <= crop.waterDemandLevel ? 'text-primary' : 'text-outline-variant'
                           }`}
-                        >
+                        aria-hidden="true" >
                           water_drop
                         </span>
                       ))}
@@ -399,7 +399,7 @@ export default function KisanCropAdvisory() {
 
                   <div className="flex items-center justify-between text-xs">
                     <span className="text-on-surface-variant flex items-center gap-1">
-                      <span className="material-symbols-outlined text-[1.125rem] text-tertiary">trending_up</span>
+                      <span className="material-symbols-outlined text-[1.125rem] text-tertiary" aria-hidden="true">trending_up</span>
                       {language === 'hi' ? 'अनुमानित पैदावार' : 'Expected Yield'}
                     </span>
                     <span className="font-bold text-on-surface">
@@ -427,7 +427,7 @@ export default function KisanCropAdvisory() {
                   }}
                   type="button"
                 >
-                  <span className={`material-symbols-outlined text-[1.25rem] ${playingCropId === crop.id && (isPlayingAudio || SpeechHandler.isCurrentlySpeaking()) ? 'text-white' : 'text-primary'}`}>
+                  <span className={`material-symbols-outlined text-[1.25rem] ${playingCropId === crop.id && (isPlayingAudio || SpeechHandler.isCurrentlySpeaking()) ? 'text-white' : 'text-primary'}`} aria-hidden="true">
                     {playingCropId === crop.id && (isPlayingAudio || SpeechHandler.isCurrentlySpeaking()) ? 'stop_circle' : 'play_circle'}
                   </span>
                   <span>
@@ -442,7 +442,7 @@ export default function KisanCropAdvisory() {
                   type="button"
                   title="View Full Package"
                 >
-                  <span className="material-symbols-outlined">chevron_right</span>
+                  <span className="material-symbols-outlined" aria-hidden="true">chevron_right</span>
                 </button>
               </div>
             </div>
@@ -474,7 +474,7 @@ export default function KisanCropAdvisory() {
                 className="p-1 rounded-full text-outline hover:text-on-surface"
                 type="button"
               >
-                <span className="material-symbols-outlined">close</span>
+                <span className="material-symbols-outlined" aria-hidden="true">close</span>
               </button>
             </div>
 
@@ -509,7 +509,7 @@ export default function KisanCropAdvisory() {
               {selectedCrop.icarNorms && (
                 <div className="bg-primary/5 border border-primary/20 p-space-md rounded-2xl flex flex-col gap-2">
                   <div className="flex items-center gap-1 text-xs font-bold text-primary uppercase">
-                    <span className="material-symbols-outlined text-[1rem]">science</span>
+                    <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">science</span>
                     <span>{language === 'hi' ? 'ICAR पैकेज ऑफ प्रैक्टिसेज एवं उर्वरक अनुशंसा' : 'ICAR Package of Practices & Fertilizer Norms'}</span>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
@@ -523,7 +523,7 @@ export default function KisanCropAdvisory() {
                     </div>
                   </div>
                   <div className="text-[0.72rem] text-primary font-medium mt-1 flex items-center gap-1">
-                    <span className="material-symbols-outlined text-[0.875rem]">verified</span>
+                    <span className="material-symbols-outlined text-[0.875rem]" aria-hidden="true">verified</span>
                     <span>{language === 'hi' ? selectedCrop.icarNorms.shcComplianceHi : selectedCrop.icarNorms.shcCompliance}</span>
                   </div>
                 </div>
@@ -547,7 +547,7 @@ export default function KisanCropAdvisory() {
                   }`}
                   type="button"
                 >
-                  <span className="material-symbols-outlined">
+                  <span className="material-symbols-outlined" aria-hidden="true">
                     {playingCropId === selectedCrop.id && (isPlayingAudio || SpeechHandler.isCurrentlySpeaking()) ? 'stop_circle' : 'volume_up'}
                   </span>
                   <span>
@@ -566,7 +566,7 @@ export default function KisanCropAdvisory() {
                     className="py-2.5 px-3 bg-secondary-fixed text-on-secondary-fixed rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-secondary-fixed-dim transition-all active:scale-95 cursor-pointer shadow-xs"
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-[1.125rem]">psychology_alt</span>
+                    <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">psychology_alt</span>
                     <span>{language === 'hi' ? 'AI से इस फसल की सलाह लें' : 'Ask AI Copilot'}</span>
                   </button>
 
@@ -583,7 +583,7 @@ export default function KisanCropAdvisory() {
                     className="py-2.5 px-3 bg-surface-container-high text-on-surface rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 hover:bg-surface-container-highest transition-all active:scale-95 cursor-pointer shadow-xs"
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-[1.125rem] text-primary">share</span>
+                    <span className="material-symbols-outlined text-[1.125rem] text-primary" aria-hidden="true">share</span>
                     <span>{language === 'hi' ? 'WhatsApp पर शेयर' : 'Share WhatsApp'}</span>
                   </button>
                 </div>

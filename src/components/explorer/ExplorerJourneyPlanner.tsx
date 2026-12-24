@@ -199,7 +199,7 @@ export default function ExplorerJourneyPlanner() {
           <div>
             <div className="flex items-center gap-2 flex-wrap">
               <div className="flex items-center gap-space-xs text-primary text-xs font-bold uppercase tracking-wider">
-                <span className="material-symbols-outlined text-[1.25rem]">route</span>
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">route</span>
                 <span>Agricultural Transit & Highway Corridor Weather</span>
               </div>
               <span
@@ -242,7 +242,7 @@ export default function ExplorerJourneyPlanner() {
           <div className="lg:col-span-4 flex flex-col gap-1.5 relative">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-on-surface flex items-center gap-1">
-                <span className="material-symbols-outlined text-primary text-[1.125rem]">trip_origin</span>
+                <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">trip_origin</span>
                 <span>{language === 'hi' ? 'प्रस्थान स्थान (स्थान A)' : 'Origin Location (Point A)'}</span>
               </label>
               <button
@@ -255,7 +255,7 @@ export default function ExplorerJourneyPlanner() {
                 className="text-[0.7rem] font-bold text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
                 title="Use Current Selected District"
               >
-                <span className="material-symbols-outlined text-[0.875rem]">my_location</span>
+                <span className="material-symbols-outlined text-[0.875rem]" aria-hidden="true">my_location</span>
                 <span>{language === 'hi' ? 'मेरा स्थान' : 'Current'}</span>
               </button>
             </div>
@@ -346,14 +346,14 @@ export default function ExplorerJourneyPlanner() {
               className="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/40 hover:bg-primary hover:text-on-primary text-on-surface flex items-center justify-center transition-all shadow-xs active:scale-90 cursor-pointer"
               title="Swap Origin and Destination"
             >
-              <span className="material-symbols-outlined text-[1.25rem] lg:rotate-90">swap_calls</span>
+              <span className="material-symbols-outlined text-[1.25rem] lg:rotate-90" aria-hidden="true">swap_calls</span>
             </button>
           </div>
 
           <div className="lg:col-span-4 flex flex-col gap-1.5 relative">
             <div className="flex items-center justify-between">
               <label className="text-xs font-bold text-on-surface flex items-center gap-1">
-                <span className="material-symbols-outlined text-secondary text-[1.125rem]">location_pin</span>
+                <span className="material-symbols-outlined text-secondary text-[1.125rem]" aria-hidden="true">location_pin</span>
                 <span>{language === 'hi' ? 'गंतव्य स्थान (स्थान B)' : 'Destination (Point B)'}</span>
               </label>
               <span className="text-[0.65rem] text-on-surface-variant font-medium">
@@ -447,7 +447,7 @@ export default function ExplorerJourneyPlanner() {
               disabled={isCalculating}
               className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-xs sm:text-sm flex items-center justify-center gap-2 hover:bg-primary-container hover:text-on-primary transition-all shadow-xs cursor-pointer active:scale-95"
             >
-              <span className={`material-symbols-outlined text-[1.125rem] ${isCalculating ? 'animate-spin' : ''}`}>
+              <span className={`material-symbols-outlined text-[1.125rem] ${isCalculating ? 'animate-spin' : ''}`} aria-hidden="true">
                 alt_route
               </span>
               <span>
@@ -466,7 +466,7 @@ export default function ExplorerJourneyPlanner() {
         <div className="flex flex-col gap-2 bg-surface-container-lowest p-space-sm rounded-2xl border border-surface-container-high">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-tertiary text-[1.125rem]">add_location_alt</span>
+              <span className="material-symbols-outlined text-tertiary text-[1.125rem]" aria-hidden="true">add_location_alt</span>
               <span className="text-xs font-bold text-on-surface">
                 {language === 'hi' ? 'मध्यवर्ती पड़ाव व चेकपॉइंट (Waypoints):' : 'Intermediate Waypoints & Checkpoints:'}
               </span>
@@ -486,7 +486,7 @@ export default function ExplorerJourneyPlanner() {
                   className="text-xs font-bold flex items-center gap-1 px-2.5 py-1 rounded-xl bg-error/10 text-error hover:bg-error hover:text-on-error transition-all cursor-pointer"
                   title="Clear all intermediate stops"
                 >
-                  <span className="material-symbols-outlined text-[1rem]">delete_sweep</span>
+                  <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">delete_sweep</span>
                   <span>{language === 'hi' ? 'पड़ाव हटाएं' : 'Clear Stops'}</span>
                 </button>
               )}
@@ -501,7 +501,7 @@ export default function ExplorerJourneyPlanner() {
                     : 'bg-primary/10 text-primary hover:bg-primary hover:text-on-primary'
                 }`}
               >
-                <span className="material-symbols-outlined text-[1rem]">add</span>
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">add</span>
                 <span>{language === 'hi' ? '+ पड़ाव जोड़ें' : '+ Add Stop'}</span>
               </button>
             </div>
@@ -520,7 +520,7 @@ export default function ExplorerJourneyPlanner() {
                   key={idx}
                   className="flex items-center gap-1.5 bg-surface-container-low px-3 py-1.5 rounded-xl border border-outline-variant/30"
                 >
-                  <span className="material-symbols-outlined text-tertiary text-[1rem] shrink-0">pin_drop</span>
+                  <span className="material-symbols-outlined text-tertiary text-[1rem] shrink-0" aria-hidden="true">pin_drop</span>
                   <input
                     type="text"
                     value={wp}
@@ -545,7 +545,7 @@ export default function ExplorerJourneyPlanner() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-space-sm bg-surface-container-high/30 p-space-sm rounded-2xl">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface-container-lowest p-2.5 rounded-xl border border-outline-variant/30">
             <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
-              <span className="material-symbols-outlined text-primary text-[1.125rem]">directions_car</span>
+              <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">directions_car</span>
               <span>{language === 'hi' ? 'वाहन प्रकार:' : 'Transit Vehicle:'}</span>
             </div>
             <div className="flex items-center gap-1">
@@ -564,7 +564,7 @@ export default function ExplorerJourneyPlanner() {
                       : 'bg-surface-container hover:bg-surface-container-high text-on-surface-variant'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[0.875rem]">{v.icon}</span>
+                  <span className="material-symbols-outlined text-[0.875rem]" aria-hidden="true">{v.icon}</span>
                   <span>{language === 'hi' ? v.labelHi : v.labelEn}</span>
                 </button>
               ))}
@@ -573,7 +573,7 @@ export default function ExplorerJourneyPlanner() {
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-surface-container-lowest p-2.5 rounded-xl border border-outline-variant/30">
             <div className="flex items-center gap-2 text-xs font-bold text-on-surface">
-              <span className="material-symbols-outlined text-primary text-[1.125rem]">schedule</span>
+              <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">schedule</span>
               <span>{language === 'hi' ? 'प्रस्थान समय:' : 'Departure Simulation:'}</span>
             </div>
             <div className="flex items-center gap-1">

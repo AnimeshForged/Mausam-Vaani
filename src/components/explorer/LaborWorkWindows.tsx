@@ -87,7 +87,7 @@ export default function LaborWorkWindows({
                       : 'bg-secondary text-on-secondary'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[1rem]">
+                  <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                     {slot.safetyStatus === 'safe'
                       ? 'check_circle'
                       : slot.safetyStatus === 'caution'
@@ -117,7 +117,7 @@ export default function LaborWorkWindows({
                     {slot.rainChance}%
                   </strong>
                 </span>
-                <span className="material-symbols-outlined text-outline text-[1.125rem]">
+                <span className="material-symbols-outlined text-outline text-[1.125rem]" aria-hidden="true">
                   {isSelected ? 'expand_less' : 'expand_more'}
                 </span>
               </div>
@@ -130,7 +130,7 @@ export default function LaborWorkWindows({
         <div className="p-space-md rounded-2xl bg-surface-container-low border border-primary/30 flex flex-col gap-2 animate-fadeIn">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-[1.25rem]">info</span>
+              <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">info</span>
               <span className="font-bold text-xs text-on-surface">
                 {language === 'hi'
                   ? `${selectedSlot.hour} बजे हेतु विस्तृत खेत कार्य सुरक्षा निर्देश:`
@@ -142,7 +142,7 @@ export default function LaborWorkWindows({
               onClick={() => setSelectedSlot(null)}
               className="text-outline hover:text-on-surface p-1 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[1rem]">close</span>
+              <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">close</span>
             </button>
           </div>
           <p className="text-xs text-on-surface-variant leading-relaxed">

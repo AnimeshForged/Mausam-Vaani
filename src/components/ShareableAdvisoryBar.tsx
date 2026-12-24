@@ -64,7 +64,7 @@ export default function ShareableAdvisoryBar() {
       <section className="rounded-3xl bg-gradient-to-r from-primary/10 via-surface-container-lowest to-emerald-50/80 p-space-md sm:p-space-lg border border-primary/25 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
         <div className="flex items-start gap-space-sm min-w-0">
           <div className="w-11 h-11 rounded-2xl bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-xs">
-            <span className="material-symbols-outlined text-[1.5rem]">forward_to_inbox</span>
+            <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">forward_to_inbox</span>
           </div>
           <div className="flex flex-col gap-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -94,7 +94,7 @@ export default function ShareableAdvisoryBar() {
             onClick={() => setIsModalOpen(true)}
             className="px-3.5 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 hover:bg-primary-container transition-all active:scale-95 cursor-pointer shadow-xs"
           >
-            <span className="material-symbols-outlined text-[16px]">preview</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">preview</span>
             <span>{language === 'hi' ? 'कार्ड देखें व भेजें' : 'Preview & Share Card'}</span>
           </button>
 
@@ -103,7 +103,7 @@ export default function ShareableAdvisoryBar() {
             onClick={handleQuickWhatsApp}
             className="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 transition-all active:scale-95 cursor-pointer shadow-xs"
           >
-            <span className="material-symbols-outlined text-[16px]">chat</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">chat</span>
             <span>WhatsApp</span>
           </button>
 
@@ -113,7 +113,7 @@ export default function ShareableAdvisoryBar() {
             disabled={isGeneratingPng}
             className="px-3 py-2 rounded-xl bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/40 text-on-surface text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer disabled:opacity-50"
           >
-            <span className="material-symbols-outlined text-[16px] text-primary">image</span>
+            <span className="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">image</span>
             <span>{isGeneratingPng ? '...' : 'PNG'}</span>
           </button>
 
@@ -122,7 +122,7 @@ export default function ShareableAdvisoryBar() {
             onClick={() => printAdvisoryCardPdf(advisoryData, 'bilingual')}
             className="px-3 py-2 rounded-xl bg-surface-container-lowest hover:bg-surface-container border border-outline-variant/40 text-on-surface text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[16px] text-secondary">picture_as_pdf</span>
+            <span className="material-symbols-outlined text-[16px] text-secondary" aria-hidden="true">picture_as_pdf</span>
             <span>PDF</span>
           </button>
         </div>

@@ -38,7 +38,7 @@ export default function AgrometBulletinModal({ isOpen, onClose }: AgrometBulleti
         <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-surface-container-low border-b border-surface-container-high">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
-              <span className="material-symbols-outlined text-[1.25rem]">picture_as_pdf</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">picture_as_pdf</span>
             </div>
             <div>
               <h2 className="text-sm sm:text-base font-extrabold text-on-surface leading-tight">
@@ -82,7 +82,7 @@ export default function AgrometBulletinModal({ isOpen, onClose }: AgrometBulleti
               className="flex items-center gap-1 px-3 py-1.5 rounded-full border border-surface-container-highest text-on-surface text-xs font-bold hover:bg-surface-container transition-all active:scale-95"
               title="Download as Plain Text (.txt)"
             >
-              <span className="material-symbols-outlined text-[1.1rem] text-secondary">description</span>
+              <span className="material-symbols-outlined text-[1.1rem] text-secondary" aria-hidden="true">description</span>
               <span className="hidden sm:inline">Download .TXT</span>
             </button>
 
@@ -92,7 +92,7 @@ export default function AgrometBulletinModal({ isOpen, onClose }: AgrometBulleti
               disabled={isPrinting}
               className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary text-on-primary text-xs font-bold shadow-md hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50"
             >
-              <span className="material-symbols-outlined text-[1.1rem]">print</span>
+              <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">print</span>
               <span>{isPrinting ? 'Preparing...' : 'Print / Save PDF'}</span>
             </button>
 
@@ -102,7 +102,7 @@ export default function AgrometBulletinModal({ isOpen, onClose }: AgrometBulleti
               className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
               aria-label="Close"
             >
-              <span className="material-symbols-outlined text-[1.2rem]">close</span>
+              <span className="material-symbols-outlined text-[1.2rem]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>

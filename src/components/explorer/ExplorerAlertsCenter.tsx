@@ -194,7 +194,7 @@ export default function ExplorerAlertsCenter() {
                 disabled={isRefreshing}
                 className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high hover:bg-surface-container text-on-surface font-bold text-[11px] transition-all cursor-pointer disabled:opacity-50"
               >
-                <span className={`material-symbols-outlined text-[14px] ${isRefreshing ? 'animate-spin' : ''}`}>
+                <span className={`material-symbols-outlined text-[14px] ${isRefreshing ? 'animate-spin' : ''}`} aria-hidden="true">
                   refresh
                 </span>
                 <span>{isRefreshing ? 'Refreshing...' : 'Refresh CAP Feed'}</span>
@@ -246,7 +246,7 @@ export default function ExplorerAlertsCenter() {
                 <span className="text-[0.65rem] text-on-surface-variant truncate">Immediate hazard alerts</span>
               </div>
               <div className="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed shrink-0">
-                <span className="material-symbols-outlined text-[1.5rem]">bolt</span>
+                <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">bolt</span>
               </div>
             </div>
 
@@ -257,7 +257,7 @@ export default function ExplorerAlertsCenter() {
                 <span className="text-[0.65rem] text-on-surface-variant truncate">Active alerts & agromet risks</span>
               </div>
               <div className="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center text-on-tertiary-fixed shrink-0">
-                <span className="material-symbols-outlined text-[1.5rem]">warning</span>
+                <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">warning</span>
               </div>
             </div>
 
@@ -268,7 +268,7 @@ export default function ExplorerAlertsCenter() {
                 <span className="text-[0.65rem] text-on-surface-variant truncate">Yellow watches & monitoring</span>
               </div>
               <div className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center text-outline shrink-0">
-                <span className="material-symbols-outlined text-[1.5rem]">visibility</span>
+                <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">visibility</span>
               </div>
             </div>
 
@@ -281,7 +281,7 @@ export default function ExplorerAlertsCenter() {
                 </span>
               </div>
               <div className="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-on-primary-fixed shrink-0">
-                <span className="material-symbols-outlined text-[1.5rem]">verified</span>
+                <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">verified</span>
               </div>
             </div>
           </div>
@@ -403,7 +403,7 @@ export default function ExplorerAlertsCenter() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   {alert.farmerDirectives.slice(0, 2).map(dir => (
                     <div key={dir.step} className="bg-surface-container-lowest p-2.5 rounded-xl flex items-start gap-2 border border-outline-variant/30">
-                      <span className="material-symbols-outlined text-secondary text-[1.25rem] mt-0.5">
+                      <span className="material-symbols-outlined text-secondary text-[1.25rem] mt-0.5" aria-hidden="true">
                         {dir.icon}
                       </span>
                       <div className="flex flex-col">
@@ -424,7 +424,7 @@ export default function ExplorerAlertsCenter() {
                         : 'bg-surface-container-highest hover:bg-surface-container text-on-surface'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[1rem]">
+                    <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                       {acknowledgedAlerts.includes(alert.id) ? 'task_alt' : 'radio_button_unchecked'}
                     </span>
                     <span>{acknowledgedAlerts.includes(alert.id) ? 'Acknowledged' : 'Acknowledge'}</span>
@@ -444,7 +444,7 @@ export default function ExplorerAlertsCenter() {
                         }`}
                         title="Open EWS SMS / IVR / CAP 1.2 Gateway Console"
                       >
-                        <span className="material-symbols-outlined text-[1rem]">cell_tower</span>
+                        <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">cell_tower</span>
                         <span>EWS Dispatch</span>
                       </button>
                     )}
@@ -454,7 +454,7 @@ export default function ExplorerAlertsCenter() {
                       onClick={() => exportCapXml(alert)}
                       className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-bold transition-all active:scale-95 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[1rem]">code</span>
+                      <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">code</span>
                       <span>{alert.isLiveCap ? 'Official CAP XML' : 'Export CAP XML'}</span>
                     </button>
                   </div>
@@ -522,7 +522,7 @@ export default function ExplorerAlertsCenter() {
           {isDemoMode && (
             <div className="p-space-sm bg-surface-container-low rounded-2xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-space-sm">
               <div className="flex items-center gap-space-sm">
-                <span className="material-symbols-outlined text-primary text-[1.5rem]">shield</span>
+                <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">shield</span>
                 <div className="flex flex-col text-xs">
                   <span className="font-bold text-on-surface">CAP 1.2 Gateway Dispatch Console</span>
                   <span className="text-on-surface-variant">Dispatch via SMS (MSG91/Twilio), Voice IVR, or CAP 1.2 HTTP Gateway.</span>

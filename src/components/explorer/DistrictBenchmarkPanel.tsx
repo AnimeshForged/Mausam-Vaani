@@ -224,7 +224,7 @@ export default function DistrictBenchmarkPanel() {
         <div className="flex flex-col gap-1 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[14px]">push_pin</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">push_pin</span>
               {language === 'hi' ? 'सहेजे गए तुलना जिले' : 'Saved Compare Locations'}
             </span>
             <span className="text-[11px] font-semibold text-on-surface-variant">
@@ -256,7 +256,7 @@ export default function DistrictBenchmarkPanel() {
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">{tab.icon}</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">{tab.icon}</span>
               <span>{language === 'hi' ? tab.labelHi : tab.labelEn}</span>
             </button>
           ))}
@@ -293,7 +293,7 @@ export default function DistrictBenchmarkPanel() {
                 }
                 className="p-0.5 rounded-full hover:bg-surface-container-highest text-outline hover:text-secondary transition-colors cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
               >
-                <span className="material-symbols-outlined text-[15px]">close</span>
+                <span className="material-symbols-outlined text-[15px]" aria-hidden="true">close</span>
               </button>
             </div>
           ))}
@@ -304,7 +304,7 @@ export default function DistrictBenchmarkPanel() {
               onClick={() => pinDistrict(currentLocationTarget)}
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold transition-colors cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">my_location</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">my_location</span>
               <span>
                 {language === 'hi'
                   ? `वर्तमान पिन करें (${location.district || location.name})`
@@ -321,7 +321,7 @@ export default function DistrictBenchmarkPanel() {
             disabled={pinnedDistricts.length >= MAX_PINNED}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-container transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
           >
-            <span className="material-symbols-outlined text-[16px]">add_location_alt</span>
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">add_location_alt</span>
             <span>
               {pinnedDistricts.length >= MAX_PINNED
                 ? language === 'hi'
@@ -345,7 +345,7 @@ export default function DistrictBenchmarkPanel() {
           {showPicker && pinnedDistricts.length < MAX_PINNED && (
             <div className="absolute right-0 top-10 z-30 w-72 sm:w-80 bg-surface-container-lowest rounded-2xl shadow-xl border border-surface-container-high p-3 flex flex-col gap-2">
               <div className="flex items-center gap-2 bg-surface-container-low px-2.5 py-1.5 rounded-xl border border-outline-variant/30">
-                <span className="material-symbols-outlined text-outline text-[18px]">search</span>
+                <span className="material-symbols-outlined text-outline text-[18px]" aria-hidden="true">search</span>
                 <input
                   type="text"
                   value={searchQuery}
@@ -374,7 +374,7 @@ export default function DistrictBenchmarkPanel() {
                         </span>
                         <span className="text-[10px] text-outline truncate">{item.state}</span>
                       </div>
-                      <span className="material-symbols-outlined text-primary text-[16px] shrink-0">
+                      <span className="material-symbols-outlined text-primary text-[16px] shrink-0" aria-hidden="true">
                         add_circle
                       </span>
                     </button>
@@ -391,7 +391,7 @@ export default function DistrictBenchmarkPanel() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-space-xs bg-surface-container-low rounded-2xl p-space-sm border border-outline-variant/20 text-xs">
           {driestDistrict && (
             <div className="flex items-center gap-2 px-2 py-1">
-              <span className="material-symbols-outlined text-amber-700 text-[1.15rem]">water_loss</span>
+              <span className="material-symbols-outlined text-amber-700 text-[1.15rem]" aria-hidden="true">water_loss</span>
               <div className="flex flex-col min-w-0">
                 <span className="text-[10px] uppercase font-bold text-outline">
                   {language === 'hi' ? 'सर्वाधिक मानसून कमी' : 'Highest Monsoon Deficit'}
@@ -406,7 +406,7 @@ export default function DistrictBenchmarkPanel() {
           )}
           {highestGddDistrict && (
             <div className="flex items-center gap-2 px-2 py-1">
-              <span className="material-symbols-outlined text-primary text-[1.15rem]">bolt</span>
+              <span className="material-symbols-outlined text-primary text-[1.15rem]" aria-hidden="true">bolt</span>
               <div className="flex flex-col min-w-0">
                 <span className="text-[10px] uppercase font-bold text-outline">
                   {language === 'hi' ? 'तेज़ थर्मल GDD संचय' : 'Peak Thermal GDD (30d)'}
@@ -420,7 +420,7 @@ export default function DistrictBenchmarkPanel() {
           )}
           {hottestDistrict && (
             <div className="flex items-center gap-2 px-2 py-1">
-              <span className="material-symbols-outlined text-secondary text-[1.15rem]">local_fire_department</span>
+              <span className="material-symbols-outlined text-secondary text-[1.15rem]" aria-hidden="true">local_fire_department</span>
               <div className="flex flex-col min-w-0">
                 <span className="text-[10px] uppercase font-bold text-outline">
                   {language === 'hi' ? 'अधिकतम हीट-स्ट्रेस दिन' : 'Most Heat-Stress Days (YTD)'}
@@ -505,7 +505,7 @@ export default function DistrictBenchmarkPanel() {
                   <div className="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-on-surface-variant flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[15px] text-primary">rainy</span>
+                        <span className="material-symbols-outlined text-[15px] text-primary" aria-hidden="true">rainy</span>
                         {language === 'hi' ? 'मानसून वर्षा अंतर' : 'Monsoon Deficit / Departure'}
                       </span>
                       <span
@@ -540,7 +540,7 @@ export default function DistrictBenchmarkPanel() {
                   <div className="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-on-surface-variant flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[15px] text-tertiary">thermostat</span>
+                        <span className="material-symbols-outlined text-[15px] text-tertiary" aria-hidden="true">thermostat</span>
                         {language === 'hi' ? '30-दिवसीय GDD (Base 10°C)' : '30-Day GDD (Base 10°C)'}
                       </span>
                       <span className="font-mono font-extrabold text-sm text-on-surface">
@@ -572,7 +572,7 @@ export default function DistrictBenchmarkPanel() {
                   <div className="bg-surface-container-lowest rounded-xl p-3 border border-outline-variant/20 flex flex-col gap-1.5">
                     <div className="flex items-center justify-between text-xs">
                       <span className="font-bold text-on-surface-variant flex items-center gap-1">
-                        <span className="material-symbols-outlined text-[15px] text-secondary">
+                        <span className="material-symbols-outlined text-[15px] text-secondary" aria-hidden="true">
                           local_fire_department
                         </span>
                         {language === 'hi' ? 'हीट-स्ट्रेस दिन (≥35°C)' : 'Heat-Stress Days (≥35°C)'}

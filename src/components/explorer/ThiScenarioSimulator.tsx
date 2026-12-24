@@ -26,7 +26,7 @@ export default function ThiScenarioSimulator({
     <div className="bg-surface-container-lowest rounded-2xl p-space-md border border-surface-container-high flex flex-col gap-3">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-[1.25rem]">tune</span>
+          <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">tune</span>
           <span className="font-bold text-xs sm:text-sm text-on-surface">
             {language === 'hi' ? 'इंटरएक्टिव THI परिदृश्य सिम्युलेटर' : 'Interactive THI Scenario Simulator'}
           </span>

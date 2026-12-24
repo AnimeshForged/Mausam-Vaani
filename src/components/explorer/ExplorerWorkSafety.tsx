@@ -324,7 +324,7 @@ export default function ExplorerWorkSafety() {
       <section className="bg-surface-container-lowest p-space-lg rounded-3xl shadow-sm border border-surface-container-high flex flex-col gap-space-sm">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-space-xs text-primary text-xs font-bold uppercase tracking-wider">
-            <span className="material-symbols-outlined text-[1.25rem]">health_and_safety</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">health_and_safety</span>
             <span>
               {language === 'hi'
                 ? `आज के सुरक्षित कार्य व पशुधन घंटे • ${location.district || location.name || 'Agro Sector'}`
@@ -353,7 +353,7 @@ export default function ExplorerWorkSafety() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-space-sm pt-1">
           <div className="bg-emerald-500/10 border border-emerald-500/25 rounded-2xl p-3 flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="material-symbols-outlined text-emerald-700 dark:text-emerald-300 text-[1.4rem]">
+              <span className="material-symbols-outlined text-emerald-700 dark:text-emerald-300 text-[1.4rem]" aria-hidden="true">
                 check_circle
               </span>
               <div className="min-w-0">
@@ -379,7 +379,7 @@ export default function ExplorerWorkSafety() {
             className="bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3 flex items-center justify-between gap-3 cursor-pointer hover:border-amber-500/50 transition-colors"
           >
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="material-symbols-outlined text-amber-700 dark:text-amber-300 text-[1.4rem]">
+              <span className="material-symbols-outlined text-amber-700 dark:text-amber-300 text-[1.4rem]" aria-hidden="true">
                 pets
               </span>
               <div className="min-w-0">
@@ -411,7 +411,7 @@ export default function ExplorerWorkSafety() {
         >
           <div className="flex items-center justify-between text-on-surface-variant text-xs">
             <span className="font-bold">{language === 'hi' ? 'पशुधन THI सूचकांक' : 'Livestock THI Score'}</span>
-            <span className="material-symbols-outlined text-[1.25rem] text-amber-600">pets</span>
+            <span className="material-symbols-outlined text-[1.25rem] text-amber-600" aria-hidden="true">pets</span>
           </div>
           <div className="my-2">
             <div className="flex items-baseline gap-1">
@@ -434,14 +434,14 @@ export default function ExplorerWorkSafety() {
           </div>
           <span className="text-[0.7rem] text-amber-600 font-semibold flex items-center gap-1">
             <span>{language === 'hi' ? 'पशु तनाव विवरण देखें' : 'View cattle stress'}</span>
-            <span className="material-symbols-outlined text-[0.875rem]">arrow_forward</span>
+            <span className="material-symbols-outlined text-[0.875rem]" aria-hidden="true">arrow_forward</span>
           </span>
         </div>
 
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant text-xs">
             <span className="font-bold">{language === 'hi' ? 'वेट-बल्ब तापमान (WBGT)' : 'WBGT Thermal Load'}</span>
-            <span className="material-symbols-outlined text-[1.25rem] text-primary">device_thermostat</span>
+            <span className="material-symbols-outlined text-[1.25rem] text-primary" aria-hidden="true">device_thermostat</span>
           </div>
           <div className="my-2">
             <div className="flex items-baseline gap-1">
@@ -488,7 +488,7 @@ export default function ExplorerWorkSafety() {
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant text-xs">
             <span className="font-bold">{language === 'hi' ? 'कार्य-विश्राम चक्र' : 'Field Work-Rest Ratio'}</span>
-            <span className="material-symbols-outlined text-[1.25rem] text-tertiary">timer</span>
+            <span className="material-symbols-outlined text-[1.25rem] text-tertiary" aria-hidden="true">timer</span>
           </div>
           <div className="my-2">
             <div className="text-xl font-extrabold text-on-surface">{workRestRatio.ratio}</div>
@@ -504,7 +504,7 @@ export default function ExplorerWorkSafety() {
         <div className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high shadow-xs flex flex-col justify-between">
           <div className="flex items-center justify-between text-on-surface-variant text-xs">
             <span className="font-bold">{language === 'hi' ? 'जल सेवन दर' : 'Hydration Directive'}</span>
-            <span className="material-symbols-outlined text-[1.25rem] text-primary">water_drop</span>
+            <span className="material-symbols-outlined text-[1.25rem] text-primary" aria-hidden="true">water_drop</span>
           </div>
           <div className="my-2">
             <div className="text-xl font-extrabold text-on-surface">{hydrationRate}</div>
@@ -524,7 +524,7 @@ export default function ExplorerWorkSafety() {
               className={`material-symbols-outlined text-[1.25rem] ${
                 lightningRiskWindow.hasRisk ? 'text-secondary' : 'text-primary'
               }`}
-            >
+            aria-hidden="true" >
               {lightningRiskWindow.hasRisk ? 'flash_on' : 'verified'}
             </span>
           </div>
@@ -582,7 +582,7 @@ export default function ExplorerWorkSafety() {
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[1.4rem]">pets</span>
+              <span className="material-symbols-outlined text-[1.4rem]" aria-hidden="true">pets</span>
             </div>
             <div className="min-w-0">
               <h2 className="font-headline-sm text-sm sm:text-base font-extrabold text-on-surface">
@@ -597,7 +597,7 @@ export default function ExplorerWorkSafety() {
               </p>
             </div>
           </div>
-          <span className="material-symbols-outlined text-on-surface-variant shrink-0">
+          <span className="material-symbols-outlined text-on-surface-variant shrink-0" aria-hidden="true">
             {showLivestockDetails ? 'expand_less' : 'expand_more'}
           </span>
         </button>
@@ -625,7 +625,7 @@ export default function ExplorerWorkSafety() {
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[1.4rem]">agriculture</span>
+              <span className="material-symbols-outlined text-[1.4rem]" aria-hidden="true">agriculture</span>
             </div>
             <div className="min-w-0">
               <h2 className="font-headline-sm text-sm sm:text-base font-extrabold text-on-surface">
@@ -640,7 +640,7 @@ export default function ExplorerWorkSafety() {
               </p>
             </div>
           </div>
-          <span className="material-symbols-outlined text-on-surface-variant shrink-0">
+          <span className="material-symbols-outlined text-on-surface-variant shrink-0" aria-hidden="true">
             {showTaskDirectives ? 'expand_less' : 'expand_more'}
           </span>
         </button>
@@ -666,7 +666,7 @@ export default function ExplorerWorkSafety() {
                       className={`material-symbols-outlined text-[1.25rem] ${
                         isSelected ? 'text-on-primary' : 'text-primary'
                       }`}
-                    >
+                    aria-hidden="true" >
                       {task.icon}
                     </span>
                     <span className="text-xs font-bold leading-tight line-clamp-1">
@@ -680,7 +680,7 @@ export default function ExplorerWorkSafety() {
             <div className="bg-surface-container-low p-space-md rounded-2xl border border-primary/20 flex flex-col gap-space-sm">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-[1.25rem]">{currentTask.icon}</span>
+                  <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">{currentTask.icon}</span>
                   <span className="font-bold text-sm text-on-surface">
                     {language === 'hi' ? currentTask.titleHi : currentTask.titleEn}
                   </span>
@@ -707,7 +707,7 @@ export default function ExplorerWorkSafety() {
                     key={idx}
                     className="flex items-start gap-2 bg-surface-container-lowest p-2.5 rounded-xl border border-outline-variant/20 text-xs"
                   >
-                    <span className="material-symbols-outlined text-primary text-[1rem] shrink-0 mt-0.5">check_circle</span>
+                    <span className="material-symbols-outlined text-primary text-[1rem] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
                     <span className="text-on-surface leading-relaxed">{rule}</span>
                   </div>
                 ))}
@@ -726,7 +726,7 @@ export default function ExplorerWorkSafety() {
         >
           <div className="flex items-center gap-3 min-w-0">
             <div className="w-10 h-10 rounded-2xl bg-secondary/15 text-secondary flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[1.4rem]">flash_on</span>
+              <span className="material-symbols-outlined text-[1.4rem]" aria-hidden="true">flash_on</span>
             </div>
             <div className="min-w-0">
               <h2 className="font-headline-sm text-sm sm:text-base font-extrabold text-on-surface">
@@ -745,7 +745,7 @@ export default function ExplorerWorkSafety() {
               </p>
             </div>
           </div>
-          <span className="material-symbols-outlined text-on-surface-variant shrink-0">
+          <span className="material-symbols-outlined text-on-surface-variant shrink-0" aria-hidden="true">
             {showEmergencyProtocols ? 'expand_less' : 'expand_more'}
           </span>
         </button>
@@ -754,7 +754,7 @@ export default function ExplorerWorkSafety() {
           <div className="px-space-md sm:px-space-lg pb-space-lg pt-space-md border-t border-surface-container-high grid grid-cols-1 md:grid-cols-2 gap-space-md animate-fadeIn">
             <div className="bg-surface-container-low p-space-md rounded-2xl border border-secondary/30 flex flex-col gap-2">
               <div className="flex items-center gap-2 text-secondary">
-                <span className="material-symbols-outlined text-[1.35rem]">flash_on</span>
+                <span className="material-symbols-outlined text-[1.35rem]" aria-hidden="true">flash_on</span>
                 <h3 className="font-bold text-sm text-on-surface">
                   {language === 'hi' ? '30/30 आकाशीय बिजली सुरक्षा नियम' : 'The 30/30 Lightning Safety Rule'}
                 </h3>
@@ -768,7 +768,7 @@ export default function ExplorerWorkSafety() {
 
             <div className="bg-surface-container-low p-space-md rounded-2xl border border-primary/30 flex flex-col gap-2">
               <div className="flex items-center gap-2 text-primary">
-                <span className="material-symbols-outlined text-[1.35rem]">medical_services</span>
+                <span className="material-symbols-outlined text-[1.35rem]" aria-hidden="true">medical_services</span>
                 <h3 className="font-bold text-sm text-on-surface">
                   {language === 'hi' ? 'लू व हीटस्ट्रोक प्राथमिक उपचार' : 'Heat Exhaustion First Response'}
                 </h3>

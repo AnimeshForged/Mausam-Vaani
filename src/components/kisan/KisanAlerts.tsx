@@ -116,7 +116,7 @@ export default function KisanAlerts() {
     <div className="flex flex-col w-full max-w-6xl mx-auto gap-space-lg">
       <div className="flex flex-wrap items-center justify-between gap-space-sm bg-secondary-fixed text-on-secondary-fixed p-space-sm rounded-2xl shadow-xs border border-secondary/20">
         <div className="flex items-center gap-space-xs">
-          <span className="material-symbols-outlined text-secondary text-[1.75rem] animate-bounce">
+          <span className="material-symbols-outlined text-secondary text-[1.75rem] animate-bounce" aria-hidden="true">
             crisis_alert
           </span>
           <div className="flex flex-col">
@@ -164,7 +164,7 @@ export default function KisanAlerts() {
               </span>
             </div>
             <div className="flex items-center gap-space-xs bg-surface-container-lowest/15 px-space-md py-1 rounded-full backdrop-blur-md text-xs font-medium">
-              <span className="material-symbols-outlined text-[1.125rem]">schedule</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">schedule</span>
               <span>{language === 'hi' ? `समय सीमा: ${primaryAlert.validFrom} से ${primaryAlert.validTo}` : `Valid: ${primaryAlert.validFrom} to ${primaryAlert.validTo}`}</span>
             </div>
           </div>
@@ -188,7 +188,7 @@ export default function KisanAlerts() {
                   : 'bg-surface-container-lowest text-secondary hover:bg-surface-container-low'
               }`}
             >
-              <span className={`material-symbols-outlined text-[1.25rem] ${isSirenActive ? 'animate-spin' : ''}`}>
+              <span className={`material-symbols-outlined text-[1.25rem] ${isSirenActive ? 'animate-spin' : ''}`} aria-hidden="true">
                 emergency
               </span>
               <span>{isSirenActive ? (language === 'hi' ? 'सायरन बज रहा है!' : 'Siren Sounding!') : (language === 'hi' ? 'खेत सायरन बजाएं' : 'Sound Alarm Siren')}</span>
@@ -199,7 +199,7 @@ export default function KisanAlerts() {
               type="button"
               className="h-11 px-4 rounded-2xl bg-[#25D366] text-white font-bold text-xs flex items-center gap-2 hover:bg-[#1EBE5D] transition-all active:scale-95 cursor-pointer shadow-md"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">share</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">share</span>
               <span>{language === 'hi' ? 'व्हाट्सएप पर शेयर करें' : 'Share Alert on WhatsApp'}</span>
             </button>
           </div>
@@ -213,7 +213,7 @@ export default function KisanAlerts() {
                   type="button"
                   aria-label="Play Emergency Audio"
                 >
-                  <span className="material-symbols-outlined text-[1.75rem]">
+                  <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">
                     {isPlayingAlertAudio ? 'pause' : 'volume_up'}
                   </span>
                 </button>
@@ -267,7 +267,7 @@ export default function KisanAlerts() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-xs border-b border-surface-container-high pb-3">
           <div className="flex items-center gap-space-xs">
             <div className="w-10 h-10 rounded-2xl bg-amber-500/15 text-amber-600 flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-[1.5rem]">pets</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">pets</span>
             </div>
             <div className="flex flex-col">
               <div className="flex items-center gap-2">
@@ -291,7 +291,7 @@ export default function KisanAlerts() {
             type="button"
             className="flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-amber-500/10 hover:bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold text-xs transition-all active:scale-95 cursor-pointer self-start sm:self-auto border border-amber-500/30 shadow-xs"
           >
-            <span className="material-symbols-outlined text-[1.25rem]">
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">
               {isPlayingLivestockAudio ? 'pause' : 'volume_up'}
             </span>
             <span>
@@ -306,7 +306,7 @@ export default function KisanAlerts() {
           <div className="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between text-xs text-on-surface-variant font-bold">
               <span>{language === 'hi' ? 'पशुधन THI सूचकांक' : 'Livestock THI Score'}</span>
-              <span className="material-symbols-outlined text-amber-600 text-[1.125rem]">pets</span>
+              <span className="material-symbols-outlined text-amber-600 text-[1.125rem]" aria-hidden="true">pets</span>
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
@@ -335,7 +335,7 @@ export default function KisanAlerts() {
           <div className="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between text-xs text-on-surface-variant font-bold">
               <span>{language === 'hi' ? 'श्रमिक वेट-बल्ब (WBGT)' : 'Worker WBGT Metric'}</span>
-              <span className="material-symbols-outlined text-rose-600 text-[1.125rem]">engineering</span>
+              <span className="material-symbols-outlined text-rose-600 text-[1.125rem]" aria-hidden="true">engineering</span>
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
@@ -364,7 +364,7 @@ export default function KisanAlerts() {
           <div className="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between text-xs text-on-surface-variant font-bold">
               <span>{language === 'hi' ? 'पशु जल मांग दर' : 'Livestock Water Intake'}</span>
-              <span className="material-symbols-outlined text-blue-600 text-[1.125rem]">water_drop</span>
+              <span className="material-symbols-outlined text-blue-600 text-[1.125rem]" aria-hidden="true">water_drop</span>
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
@@ -387,7 +387,7 @@ export default function KisanAlerts() {
           <div className="p-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high flex flex-col justify-between gap-2">
             <div className="flex items-center justify-between text-xs text-on-surface-variant font-bold">
               <span>{language === 'hi' ? 'मुर्राह भैंस विशेष देखभाल' : 'Buffalo Solar Load'}</span>
-              <span className="material-symbols-outlined text-slate-700 dark:text-slate-300 text-[1.125rem]">shower</span>
+              <span className="material-symbols-outlined text-slate-700 dark:text-slate-300 text-[1.125rem]" aria-hidden="true">shower</span>
             </div>
             <div>
               <div className="flex items-baseline gap-1.5">
@@ -462,7 +462,7 @@ export default function KisanAlerts() {
                       ? 'bg-emerald-500 text-white'
                       : 'bg-amber-500/20 text-amber-700 dark:text-amber-300'
                   }`}>
-                    <span className="material-symbols-outlined text-[1.125rem]">
+                    <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">
                       {isChecked ? 'check' : step.icon}
                     </span>
                   </div>
@@ -484,7 +484,7 @@ export default function KisanAlerts() {
       <section className="flex flex-col gap-space-md">
         <div className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-space-xs">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[2rem]">task_alt</span>
+            <span className="material-symbols-outlined text-primary text-[2rem]" aria-hidden="true">task_alt</span>
             <div className="flex flex-col">
               <h2 className="font-headline-lg text-xl font-extrabold text-on-surface tracking-tight">
                 {language === 'hi' ? 'अब किसान भाई क्या करें?' : 'Immediate Farmer Action Directives'}
@@ -526,7 +526,7 @@ export default function KisanAlerts() {
                   <div className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 shadow-inner ${
                     isDone ? 'bg-primary text-on-primary' : 'bg-secondary-fixed text-secondary'
                   }`}>
-                    <span className="material-symbols-outlined text-[2.25rem]">
+                    <span className="material-symbols-outlined text-[2.25rem]" aria-hidden="true">
                       {isDone ? 'check_circle' : directive.icon}
                     </span>
                   </div>
@@ -562,7 +562,7 @@ export default function KisanAlerts() {
                         : 'bg-surface-container-highest text-on-surface hover:bg-surface-container'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[1rem]">
+                    <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                       {isDone ? 'check' : 'radio_button_unchecked'}
                     </span>
                     <span>{isDone ? (language === 'hi' ? 'पूरा हुआ' : 'Completed') : (language === 'hi' ? 'किया गया चिन्हित करें' : 'Mark Done')}</span>
@@ -578,7 +578,7 @@ export default function KisanAlerts() {
                     }}
                     type="button"
                   >
-                    <span className="material-symbols-outlined text-[1rem]">volume_up</span>
+                    <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">volume_up</span>
                     <span>{language === 'hi' ? 'सुनिए' : 'Listen'}</span>
                   </button>
                 </div>
@@ -592,7 +592,7 @@ export default function KisanAlerts() {
 
       <section className="bg-surface-container-lowest p-space-md rounded-2xl border border-surface-container-high flex flex-wrap items-center justify-between gap-space-md">
         <div className="flex items-center gap-space-sm">
-          <span className="material-symbols-outlined text-primary text-[1.5rem]">call</span>
+          <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">call</span>
           <div className="flex flex-col">
             <span className="font-bold text-sm text-on-surface">
               {language === 'hi' ? 'निःशुल्क किसान आपातकालीन सहायता केंद्र' : 'Kisan Emergency Toll-Free Helpline'}
@@ -606,7 +606,7 @@ export default function KisanAlerts() {
           href="tel:18001801551"
           className="px-space-md py-2 rounded-xl bg-primary text-on-primary font-bold text-xs flex items-center gap-1 shadow-xs hover:bg-primary-container transition-colors"
         >
-          <span className="material-symbols-outlined text-[1rem]">phone_in_talk</span>
+          <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">phone_in_talk</span>
           <span>1800-180-1551</span>
         </a>
       </section>

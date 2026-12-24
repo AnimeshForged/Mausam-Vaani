@@ -488,7 +488,7 @@ export default function KisanLandSetup() {
       <section className="bg-surface-container-lowest rounded-2xl p-space-md md:p-space-lg shadow-sm border border-surface-container-high flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md">
         <div className="flex items-start gap-space-md max-w-2xl min-w-0">
           <div className="w-14 h-14 rounded-2xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 shadow-sm">
-            <span className="material-symbols-outlined text-[2rem]">eco</span>
+            <span className="material-symbols-outlined text-[2rem]" aria-hidden="true">eco</span>
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-space-xs mb-1">
@@ -521,7 +521,7 @@ export default function KisanLandSetup() {
             onClick={playInstructionsAudio}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.5rem]">
+            <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">
               {isInstructionsPlaying ? 'stop_circle' : 'volume_up'}
             </span>
             <span>
@@ -539,7 +539,7 @@ export default function KisanLandSetup() {
             onClick={handleSpeakToSelect}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.5rem]">
+            <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">
               {isVoiceSelecting ? 'stop_circle' : 'mic'}
             </span>
             <span>
@@ -560,7 +560,7 @@ export default function KisanLandSetup() {
           }`}
         >
           <div className="flex items-center gap-space-xs text-xs sm:text-sm font-semibold">
-            <span className={`material-symbols-outlined text-[1.25rem] ${isVoiceSelecting ? 'animate-pulse text-red-600' : 'text-primary'}`}>
+            <span className={`material-symbols-outlined text-[1.25rem] ${isVoiceSelecting ? 'animate-pulse text-red-600' : 'text-primary'}`} aria-hidden="true">
               {isVoiceSelecting ? 'graphic_eq' : voiceFeedback.isError ? 'info' : 'check_circle'}
             </span>
             <span>{voiceFeedback.text}</span>
@@ -571,7 +571,7 @@ export default function KisanLandSetup() {
             className="p-1 rounded-full hover:bg-surface-container-high text-on-surface-variant cursor-pointer"
             aria-label={language === 'hi' ? 'संदेश बंद करें' : 'Dismiss voice message'}
           >
-            <span className="material-symbols-outlined text-[1rem]">close</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">close</span>
           </button>
         </div>
       )}
@@ -608,7 +608,7 @@ export default function KisanLandSetup() {
                       isSelected ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-outline opacity-40'
                     }`}
                   >
-                    <span className="material-symbols-outlined text-[1.25rem]">check</span>
+                    <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">check</span>
                   </div>
 
                   <div className="w-full h-40 rounded-xl overflow-hidden relative mb-space-sm bg-surface-container">
@@ -636,7 +636,7 @@ export default function KisanLandSetup() {
                     </p>
 
                     <div className="mt-space-sm flex items-center gap-space-xs bg-surface-container-low p-2 rounded-xl">
-                      <span className="material-symbols-outlined text-primary text-[1.125rem]">water_drop</span>
+                      <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">water_drop</span>
                       <span className="font-label-sm text-xs text-on-surface font-medium">
                         {language === 'hi' ? 'नमी क्षमता: ' : 'Moisture Cap: '}
                         <strong className="text-primary font-bold">{soil.moistureCapacity}</strong>
@@ -652,7 +652,7 @@ export default function KisanLandSetup() {
             <div className="flex flex-col sm:flex-row items-center justify-between gap-space-md">
               <div className="flex items-center gap-space-md">
                 <div className="w-14 h-14 rounded-2xl bg-surface-container-lowest text-primary flex items-center justify-center shadow-sm shrink-0">
-                  <span className="material-symbols-outlined text-[2rem]">photo_camera</span>
+                  <span className="material-symbols-outlined text-[2rem]" aria-hidden="true">photo_camera</span>
                 </div>
                 <div className="flex flex-col">
                   <div className="flex items-center gap-space-xs">
@@ -687,7 +687,7 @@ export default function KisanLandSetup() {
                   disabled={isScanning}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">camera</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">camera</span>
                   <span>{isScanning ? (language === 'hi' ? 'जांच जारी है...' : 'Scanning...') : (language === 'hi' ? 'कैमरा खोलें' : 'Open Camera')}</span>
                 </button>
 
@@ -697,7 +697,7 @@ export default function KisanLandSetup() {
                   disabled={isScanning}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">science</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">science</span>
                   <span>{language === 'hi' ? 'नमूना मिट्टी परखें' : 'Test Sample'}</span>
                 </button>
               </div>
@@ -707,7 +707,7 @@ export default function KisanLandSetup() {
               <div className="mt-space-md bg-surface-container-lowest p-space-md rounded-xl border border-primary/20 flex flex-col gap-1 animate-fadeIn">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-space-xs">
-                    <span className="material-symbols-outlined text-primary text-[1.25rem]">document_scanner</span>
+                    <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">document_scanner</span>
                     <span className="font-label-sm text-xs font-bold text-primary uppercase">
                       {language === 'hi' ? 'AI मृदा जांच परिणाम' : 'AI Soil Diagnosis Result'}
                     </span>
@@ -727,7 +727,7 @@ export default function KisanLandSetup() {
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm">
               <div className="flex items-center gap-space-sm">
                 <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[1.5rem]">science</span>
+                  <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">science</span>
                 </div>
                 <div>
                   <div className="flex items-center gap-2 flex-wrap">
@@ -752,7 +752,7 @@ export default function KisanLandSetup() {
                 className="px-3 py-2 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary text-xs font-bold flex items-center gap-1 self-start sm:self-center cursor-pointer shrink-0"
               >
                 <span>{showShcForm ? (language === 'hi' ? 'छुपाएं' : 'Hide') : (language === 'hi' ? 'मान बदलें' : 'Edit SHC Values')}</span>
-                <span className="material-symbols-outlined text-[1rem]">
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                   {showShcForm ? 'expand_less' : 'expand_more'}
                 </span>
               </button>
@@ -933,7 +933,7 @@ export default function KisanLandSetup() {
                     onClick={handleResetShcDefaults}
                     className="text-xs font-bold text-primary hover:underline cursor-pointer flex items-center gap-1"
                   >
-                    <span className="material-symbols-outlined text-[1rem]">restart_alt</span>
+                    <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">restart_alt</span>
                     <span>{language === 'hi' ? 'डिफ़ॉल्ट SHC मान रीसेट करें' : 'Reset to Soil Defaults'}</span>
                   </button>
                 </div>
@@ -955,7 +955,7 @@ export default function KisanLandSetup() {
             </div>
             <div className="flex items-center gap-space-sm">
               <div className="w-12 h-12 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center shrink-0">
-                <span className="material-symbols-outlined text-[1.75rem]">grain</span>
+                <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">grain</span>
               </div>
               <div className="flex flex-col">
                 <h4 className="font-headline-sm text-base font-bold text-on-surface">
@@ -1011,7 +1011,7 @@ export default function KisanLandSetup() {
                 type="button"
               >
                 <div className="flex items-center gap-space-sm">
-                  <span className="material-symbols-outlined text-[1.5rem]">water_pump</span>
+                  <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">water_pump</span>
                   <div className="flex flex-col">
                     <span className="font-label-md text-sm font-bold">
                       {language === 'hi' ? 'कुआं / ट्यूबवेल (Tubewell)' : 'Tubewell / Borewell'}
@@ -1021,7 +1021,7 @@ export default function KisanLandSetup() {
                     </span>
                   </div>
                 </div>
-                <span className="material-symbols-outlined text-[1.25rem]">
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">
                   {soilConfig.waterSource === 'tubewell' ? 'radio_button_checked' : 'radio_button_unchecked'}
                 </span>
               </button>
@@ -1036,7 +1036,7 @@ export default function KisanLandSetup() {
                 type="button"
               >
                 <div className="flex items-center gap-space-sm">
-                  <span className="material-symbols-outlined text-[1.5rem]">waves</span>
+                  <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">waves</span>
                   <div className="flex flex-col">
                     <span className="font-label-md text-sm font-bold">
                       {language === 'hi' ? 'नहर / सरकारी वितरिका (Canal)' : 'Canal Irrigation'}
@@ -1046,7 +1046,7 @@ export default function KisanLandSetup() {
                     </span>
                   </div>
                 </div>
-                <span className="material-symbols-outlined text-[1.25rem]">
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">
                   {soilConfig.waterSource === 'canal' ? 'radio_button_checked' : 'radio_button_unchecked'}
                 </span>
               </button>
@@ -1061,7 +1061,7 @@ export default function KisanLandSetup() {
                 type="button"
               >
                 <div className="flex items-center gap-space-sm">
-                  <span className="material-symbols-outlined text-[1.5rem]">cloudy_snowing</span>
+                  <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">cloudy_snowing</span>
                   <div className="flex flex-col">
                     <span className="font-label-md text-sm font-bold">
                       {language === 'hi' ? 'केवल बारिश पर निर्भर (Barani)' : 'Rainfed / Barani'}
@@ -1071,7 +1071,7 @@ export default function KisanLandSetup() {
                     </span>
                   </div>
                 </div>
-                <span className="material-symbols-outlined text-[1.25rem]">
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">
                   {soilConfig.waterSource === 'rainfed' ? 'radio_button_checked' : 'radio_button_unchecked'}
                 </span>
               </button>
@@ -1124,7 +1124,7 @@ export default function KisanLandSetup() {
         <div className="max-w-4xl mx-auto bg-surface-container-lowest/95 backdrop-blur-xl p-space-md rounded-2xl shadow-xl flex flex-col sm:flex-row items-center justify-between gap-space-md border border-primary/20">
           <div className="flex items-center gap-space-sm">
             <div className="w-12 h-12 rounded-full bg-primary-fixed flex items-center justify-center text-primary shrink-0">
-              <span className="material-symbols-outlined text-[1.75rem]">check_circle</span>
+              <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">check_circle</span>
             </div>
             <div className="flex flex-col">
               <span className="font-label-md text-sm font-bold text-on-surface">
@@ -1146,13 +1146,13 @@ export default function KisanLandSetup() {
           >
             {isSaving ? (
               <>
-                <span className="material-symbols-outlined text-[1.5rem] animate-spin">sync</span>
+                <span className="material-symbols-outlined text-[1.5rem] animate-spin" aria-hidden="true">sync</span>
                 <span>{language === 'hi' ? 'सहेजा जा रहा है...' : 'Saving...'}</span>
               </>
             ) : (
               <>
                 <span>{t.saveAndNext}</span>
-                <span className="material-symbols-outlined text-[1.5rem]">arrow_forward</span>
+                <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">arrow_forward</span>
               </>
             )}
           </button>

@@ -224,7 +224,7 @@ export default function InteractiveRadarMap() {
         className: 'imd-radar-station-pin',
         html: `
           <div style="background: ${isSelected ? '#e85d04' : '#1b8755'}; color: white; width: 26px; height: 26px; border-radius: 8px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.3); border: 2px solid white; cursor: pointer;">
-            <span class="material-symbols-outlined" style="font-size: 16px;">radar</span>
+            <span class="material-symbols-outlined" style="font-size: 16px;" aria-hidden="true">radar</span>
           </div>
         `,
         iconSize: [26, 26],
@@ -468,7 +468,7 @@ export default function InteractiveRadarMap() {
           className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-black/20 backdrop-blur-[1px] transition-all cursor-pointer"
         >
           <div className="px-4 py-2.5 bg-surface-container-lowest/95 backdrop-blur-md rounded-2xl shadow-xl border border-primary/40 flex items-center gap-2.5 transform active:scale-95 transition-transform pointer-events-auto">
-            <span className="material-symbols-outlined text-primary text-[1.35rem]">touch_app</span>
+            <span className="material-symbols-outlined text-primary text-[1.35rem]" aria-hidden="true">touch_app</span>
             <div className="flex flex-col text-left">
               <span className="text-xs font-bold text-on-surface">
                 {language === 'hi' ? 'मैप चलाने के लिए टैप करें' : 'Tap to interact with map'}
@@ -522,7 +522,7 @@ export default function InteractiveRadarMap() {
             title="Toggle Live Precipitation Radar"
             type="button"
           >
-            <span className="material-symbols-outlined text-[1rem]">water_drop</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">water_drop</span>
             <span className="hidden sm:inline">Radar</span>
           </button>
 
@@ -534,7 +534,7 @@ export default function InteractiveRadarMap() {
             title="Toggle Wind Particle Streamlines"
             type="button"
           >
-            <span className="material-symbols-outlined text-[1rem]">air</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">air</span>
             <span className="hidden sm:inline">Wind ({weather.current.windSpeed} km/h)</span>
           </button>
 
@@ -546,7 +546,7 @@ export default function InteractiveRadarMap() {
             title="Toggle IMD Doppler Range Circles"
             type="button"
           >
-            <span className="material-symbols-outlined text-[1rem]">radar</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">radar</span>
             <span className="hidden sm:inline">Stations</span>
           </button>
 
@@ -571,7 +571,7 @@ export default function InteractiveRadarMap() {
             title={language === 'hi' ? 'स्थान पर रीसेट करें' : 'Recenter on current location'}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.125rem]">my_location</span>
+            <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">my_location</span>
           </button>
 
           <button
@@ -580,7 +580,7 @@ export default function InteractiveRadarMap() {
             title={isFullscreen ? 'Exit Fullscreen' : 'Expand Fullscreen'}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.125rem]">
+            <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">
               {isFullscreen ? 'fullscreen_exit' : 'fullscreen'}
             </span>
           </button>
@@ -596,7 +596,7 @@ export default function InteractiveRadarMap() {
               title={isTouchLocked ? 'Unlock map for touch gestures' : 'Lock map to scroll page'}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1rem]">
+              <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                 {isTouchLocked ? 'lock' : 'lock_open'}
               </span>
               <span className="text-[0.68rem]">
@@ -617,7 +617,7 @@ export default function InteractiveRadarMap() {
             type="button"
             title={isPlaying ? 'Pause Loop' : 'Play Radar Loop'}
           >
-            <span className="material-symbols-outlined text-[1.2rem]">
+            <span className="material-symbols-outlined text-[1.2rem]" aria-hidden="true">
               {isPlaying ? 'pause' : 'play_arrow'}
             </span>
           </button>
@@ -628,7 +628,7 @@ export default function InteractiveRadarMap() {
             type="button"
             title="Step Back"
           >
-            <span className="material-symbols-outlined text-[1rem]">fast_rewind</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">fast_rewind</span>
           </button>
 
           <div className="flex items-center gap-1.5 min-w-[70px] sm:min-w-[150px] flex-1">
@@ -651,7 +651,7 @@ export default function InteractiveRadarMap() {
             type="button"
             title="Step Forward"
           >
-            <span className="material-symbols-outlined text-[1rem]">fast_forward</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">fast_forward</span>
           </button>
 
           <span className="text-[0.7rem] font-bold text-primary whitespace-nowrap">

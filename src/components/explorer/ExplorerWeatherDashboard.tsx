@@ -11,7 +11,7 @@ const InteractiveRadarMap = dynamic(() => import('./InteractiveRadarMap'), {
   ssr: false,
   loading: () => (
     <div className="w-full h-[520px] rounded-3xl bg-surface-container-low flex flex-col items-center justify-center gap-3 border border-surface-container-high">
-      <span className="material-symbols-outlined text-primary text-4xl animate-spin">radar</span>
+      <span className="material-symbols-outlined text-primary text-4xl animate-spin" aria-hidden="true">radar</span>
       <span className="text-sm font-semibold text-on-surface-variant">Initializing Doppler Radar Telemetry Engine...</span>
     </div>
   ),
@@ -112,7 +112,7 @@ export default function ExplorerWeatherDashboard() {
     <div className="flex flex-col gap-space-lg w-full max-w-7xl mx-auto">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm bg-surface-container-lowest p-space-sm rounded-2xl border border-surface-container-high shadow-xs">
         <div className="flex items-center gap-2 shrink-0">
-          <span className="material-symbols-outlined text-primary text-[1.25rem]">cell_tower</span>
+          <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">cell_tower</span>
           <span className="font-label-md text-xs font-bold text-on-surface whitespace-nowrap">
             {language === 'hi' ? 'क्षेत्रीय स्थान:' : 'Regional Station:'}
           </span>
@@ -187,7 +187,7 @@ export default function ExplorerWeatherDashboard() {
             title="Refresh weather data"
             type="button"
           >
-            <span className={`material-symbols-outlined text-[1rem] ${isLoadingWeather ? 'animate-spin' : ''}`}>
+            <span className={`material-symbols-outlined text-[1rem] ${isLoadingWeather ? 'animate-spin' : ''}`} aria-hidden="true">
               refresh
             </span>
           </button>
@@ -202,7 +202,7 @@ export default function ExplorerWeatherDashboard() {
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-md">
             <div className="flex flex-col">
               <div className="flex items-center gap-space-xs">
-                <span className="material-symbols-outlined text-primary text-[1.5rem]">location_on</span>
+                <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">location_on</span>
                 <h1 className="font-headline-lg text-2xl sm:text-3xl text-on-surface font-extrabold tracking-tight">
                   {location.name}
                 </h1>
@@ -217,7 +217,7 @@ export default function ExplorerWeatherDashboard() {
 
             <div className="flex items-center gap-space-sm bg-surface-container-lowest/90 backdrop-blur-md px-space-md py-space-sm rounded-2xl shadow-sm self-start lg:self-auto border border-primary/20">
               <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/10 text-primary">
-                <span className="material-symbols-outlined text-[1.25rem]">verified</span>
+                <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">verified</span>
               </div>
               <div className="flex flex-col">
                 <div className="flex items-center gap-space-xs">
@@ -257,7 +257,7 @@ export default function ExplorerWeatherDashboard() {
               </div>
 
               <div className="flex flex-col items-center justify-center p-space-md rounded-2xl bg-surface-container-lowest/80 backdrop-blur shadow-xs shrink-0">
-                <span className="material-symbols-outlined text-[3rem] sm:text-[3.5rem] text-tertiary-container animate-pulse">
+                <span className="material-symbols-outlined text-[3rem] sm:text-[3.5rem] text-tertiary-container animate-pulse" aria-hidden="true">
                   {weather.current.icon}
                 </span>
                 <span className="font-label-sm text-[0.7rem] text-on-surface-variant mt-1 font-semibold">
@@ -270,7 +270,7 @@ export default function ExplorerWeatherDashboard() {
               <div className="bg-surface-container-lowest/90 backdrop-blur p-space-md rounded-2xl flex flex-col justify-between shadow-xs border border-surface-container-high min-w-0">
                 <div className="flex items-center justify-between text-on-surface-variant gap-1">
                   <span className="font-label-sm text-[0.68rem] uppercase tracking-wider font-semibold truncate">Surface Wind</span>
-                  <span className="material-symbols-outlined text-[1.125rem] text-primary shrink-0">air</span>
+                  <span className="material-symbols-outlined text-[1.125rem] text-primary shrink-0" aria-hidden="true">air</span>
                 </div>
                 <div className="mt-space-sm min-w-0">
                   <span className="font-data-metric text-lg sm:text-xl font-bold text-on-surface">{weather.current.windSpeed}</span>
@@ -282,7 +282,7 @@ export default function ExplorerWeatherDashboard() {
               <div className="bg-surface-container-lowest/90 backdrop-blur p-space-md rounded-2xl flex flex-col justify-between shadow-xs border border-surface-container-high min-w-0">
                 <div className="flex items-center justify-between text-on-surface-variant gap-1">
                   <span className="font-label-sm text-[0.68rem] uppercase tracking-wider font-semibold truncate">Rel. Humidity</span>
-                  <span className="material-symbols-outlined text-[1.125rem] text-primary shrink-0">humidity_percentage</span>
+                  <span className="material-symbols-outlined text-[1.125rem] text-primary shrink-0" aria-hidden="true">humidity_percentage</span>
                 </div>
                 <div className="mt-space-sm min-w-0">
                   <span className="font-data-metric text-lg sm:text-xl font-bold text-on-surface">{weather.current.relativeHumidity}%</span>
@@ -293,7 +293,7 @@ export default function ExplorerWeatherDashboard() {
               <div className="bg-surface-container-lowest/90 backdrop-blur p-space-md rounded-2xl flex flex-col justify-between shadow-xs border border-surface-container-high min-w-0">
                 <div className="flex items-center justify-between text-on-surface-variant gap-1">
                   <span className="font-label-sm text-[0.68rem] uppercase tracking-wider font-semibold truncate">Barometer</span>
-                  <span className="material-symbols-outlined text-[1.125rem] text-primary shrink-0">compress</span>
+                  <span className="material-symbols-outlined text-[1.125rem] text-primary shrink-0" aria-hidden="true">compress</span>
                 </div>
                 <div className="mt-space-sm min-w-0">
                   <span className="font-data-metric text-lg sm:text-xl font-bold text-on-surface">{weather.current.surfacePressure}</span>
@@ -305,7 +305,7 @@ export default function ExplorerWeatherDashboard() {
               <div className="bg-surface-container-lowest/90 backdrop-blur p-space-md rounded-2xl flex flex-col justify-between shadow-xs border border-surface-container-high min-w-0">
                 <div className="flex items-center justify-between text-on-surface-variant gap-1">
                   <span className="font-label-sm text-[0.68rem] uppercase tracking-wider font-semibold truncate">UV Index</span>
-                  <span className="material-symbols-outlined text-[1.125rem] text-tertiary shrink-0">wb_sunny</span>
+                  <span className="material-symbols-outlined text-[1.125rem] text-tertiary shrink-0" aria-hidden="true">wb_sunny</span>
                 </div>
                 <div className="mt-space-sm min-w-0">
                   <span className="font-data-metric text-lg sm:text-xl font-bold text-tertiary">{weather.current.uvIndex}</span>
@@ -322,7 +322,7 @@ export default function ExplorerWeatherDashboard() {
         <section className="bg-surface-container-lowest rounded-3xl p-space-md md:p-space-lg shadow-sm border border-surface-container-high flex flex-col gap-space-md">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container-high">
             <div className="flex items-center gap-space-xs">
-              <span className="material-symbols-outlined text-primary text-[1.5rem]">airwave</span>
+              <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">airwave</span>
               <div>
                 <h2 className="font-headline-sm text-base sm:text-lg font-bold text-on-surface">
                   {language === 'hi' ? 'राष्ट्रीय वायु गुणवत्ता सूचकांक (AQI) व पराली धुआं निगरानी' : 'National Air Quality Index (AQI) & Stubble/Dust Monitor'}
@@ -435,7 +435,7 @@ export default function ExplorerWeatherDashboard() {
             <div className="lg:col-span-3 bg-surface-container-low p-space-md rounded-2xl border border-outline-variant/30 flex flex-col justify-between">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold text-outline uppercase tracking-wider flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[1rem] text-secondary">local_fire_department</span>
+                  <span className="material-symbols-outlined text-[1rem] text-secondary" aria-hidden="true">local_fire_department</span>
                   <span>{language === 'hi' ? 'पराली / धुआं जोखिम' : 'Stubble Smoke Risk'}</span>
                 </span>
                 <span className={`text-[0.7rem] px-2 py-0.5 rounded-full font-bold ${
@@ -467,7 +467,7 @@ export default function ExplorerWeatherDashboard() {
       <section className="flex flex-col gap-space-sm">
         <div className="flex flex-wrap items-center justify-between gap-space-xs">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[1.375rem]">radar</span>
+            <span className="material-symbols-outlined text-primary text-[1.375rem]" aria-hidden="true">radar</span>
             <h2 className="font-headline-sm text-base sm:text-lg font-bold text-on-surface">
               Live Doppler Weather Radar & Wind Streamline Telemetry
             </h2>
@@ -482,7 +482,7 @@ export default function ExplorerWeatherDashboard() {
       <section className="bg-surface-container-lowest rounded-3xl p-space-md md:p-space-lg shadow-sm border border-surface-container-high flex flex-col gap-space-sm">
         <div className="flex flex-wrap items-center justify-between gap-space-xs">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[1.25rem]">schedule</span>
+            <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">schedule</span>
             <h2 className="font-headline-sm text-base font-bold text-on-surface">
               {hourlyRange}-Hour Synoptic Timeline & Precipitation Probability
             </h2>
@@ -524,7 +524,7 @@ export default function ExplorerWeatherDashboard() {
               }`}
             >
               <span className="text-xs font-semibold">{h.hour}</span>
-              <span className="material-symbols-outlined text-[1.75rem] my-2">
+              <span className="material-symbols-outlined text-[1.75rem] my-2" aria-hidden="true">
                 {h.icon}
               </span>
               <span className="text-base font-bold">{h.temperature}°</span>
@@ -546,7 +546,7 @@ export default function ExplorerWeatherDashboard() {
       <section className="bg-surface-container-lowest rounded-3xl p-space-md md:p-space-lg shadow-sm border border-surface-container-high flex flex-col gap-space-sm">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[1.25rem]">calendar_view_week</span>
+            <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">calendar_view_week</span>
             <h2 className="font-headline-sm text-base font-bold text-on-surface">
               7-Day Synoptic Meteorological Outlook
             </h2>
@@ -567,7 +567,7 @@ export default function ExplorerWeatherDashboard() {
               <span className="text-xs font-semibold text-on-surface-variant truncate w-full">
                 {language === 'hi' ? d.dayNameHi : d.dayNameEn}
               </span>
-              <span className="material-symbols-outlined text-[1.75rem] sm:text-[2rem] my-2 text-primary shrink-0">
+              <span className="material-symbols-outlined text-[1.75rem] sm:text-[2rem] my-2 text-primary shrink-0" aria-hidden="true">
                 {d.icon}
               </span>
               <span className="text-xs text-on-surface-variant truncate w-full">
@@ -592,7 +592,7 @@ export default function ExplorerWeatherDashboard() {
           className="cursor-pointer bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-2xl shadow-sm border border-surface-container-high flex items-center gap-space-sm transition-all group min-w-0"
         >
           <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.375rem]">monitoring</span>
+            <span className="material-symbols-outlined text-[1.375rem]" aria-hidden="true">monitoring</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm font-bold text-on-surface truncate">{t.detailedTrends}</span>
@@ -605,7 +605,7 @@ export default function ExplorerWeatherDashboard() {
           className="cursor-pointer bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-2xl shadow-sm border border-surface-container-high flex items-center gap-space-sm transition-all group min-w-0"
         >
           <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.375rem]">route</span>
+            <span className="material-symbols-outlined text-[1.375rem]" aria-hidden="true">route</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm font-bold text-on-surface truncate">{t.journeyPlanner}</span>
@@ -618,7 +618,7 @@ export default function ExplorerWeatherDashboard() {
           className="cursor-pointer bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-2xl shadow-sm border border-surface-container-high flex items-center gap-space-sm transition-all group min-w-0"
         >
           <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.375rem]">health_and_safety</span>
+            <span className="material-symbols-outlined text-[1.375rem]" aria-hidden="true">health_and_safety</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm font-bold text-on-surface truncate">{t.workSafety}</span>
@@ -631,7 +631,7 @@ export default function ExplorerWeatherDashboard() {
           className="cursor-pointer bg-surface-container-lowest hover:bg-surface-container-low p-space-md rounded-2xl shadow-sm border border-surface-container-high flex items-center gap-space-sm transition-all group min-w-0"
         >
           <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.375rem]">psychology</span>
+            <span className="material-symbols-outlined text-[1.375rem]" aria-hidden="true">psychology</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm font-bold text-on-surface truncate">{t.climateAI}</span>

@@ -121,7 +121,7 @@ export default function ExplorerClimateAI() {
               : 'Climate AI Research & Conversational Assistant'}
           </h1>
           <p className="font-body-sm text-xs text-on-surface-variant flex flex-wrap items-center gap-space-xs">
-            <span className="material-symbols-outlined text-[1rem] text-primary">speed</span>
+            <span className="material-symbols-outlined text-[1rem] text-primary" aria-hidden="true">speed</span>
             <span>
               {isHi ? 'प्रतिक्रिया समय:' : 'Response Time:'}{' '}
               <strong className="text-on-surface font-bold">
@@ -135,7 +135,7 @@ export default function ExplorerClimateAI() {
               </strong>
             </span>
             <span className="text-outline mx-1">|</span>
-            <span className="material-symbols-outlined text-[1rem] text-primary">pin_drop</span>
+            <span className="material-symbols-outlined text-[1rem] text-primary" aria-hidden="true">pin_drop</span>
             <span>
               {isHi ? 'स्थान ग्रिड:' : 'Location Grid:'}{' '}
               <strong className="text-on-surface font-bold">
@@ -161,7 +161,7 @@ export default function ExplorerClimateAI() {
                   : 'Pending'}
               </span>
             </div>
-            <span className="material-symbols-outlined text-primary text-[1.25rem]">verified</span>
+            <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">verified</span>
           </div>
         </div>
       </section>
@@ -171,7 +171,7 @@ export default function ExplorerClimateAI() {
           <div className="bg-surface-container-lowest rounded-3xl shadow-sm p-space-lg border border-surface-container-high flex flex-col gap-space-md min-h-[500px]">
             <div className="flex flex-wrap items-center justify-between gap-space-xs p-space-sm bg-surface-container-low rounded-2xl border border-outline-variant/30">
               <div className="flex items-center gap-space-xs">
-                <span className="material-symbols-outlined text-primary text-[1.25rem]">topic</span>
+                <span className="material-symbols-outlined text-primary text-[1.25rem]" aria-hidden="true">topic</span>
                 <div className="flex flex-col">
                   <span className="text-[0.65rem] uppercase text-outline font-bold tracking-wider">
                     {isHi ? 'सक्रिय सत्र विषय' : 'Active Session Topic'}
@@ -190,7 +190,7 @@ export default function ExplorerClimateAI() {
                   title={isHi ? 'सत्र विवरण निर्यात करें' : 'Export session transcript'}
                   className="px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-on-surface text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs"
                 >
-                  <span className="material-symbols-outlined text-[0.875rem]">download</span>
+                  <span className="material-symbols-outlined text-[0.875rem]" aria-hidden="true">download</span>
                   <span>{isHi ? 'निर्यात' : 'Export'}</span>
                 </button>
                 <button
@@ -199,11 +199,11 @@ export default function ExplorerClimateAI() {
                   title={isHi ? 'बातचीत रीसेट करें' : 'Reset conversation'}
                   className="px-2.5 py-1 rounded-lg bg-surface-container-lowest hover:bg-surface-container-high text-secondary text-xs font-bold flex items-center gap-1 transition-all active:scale-95 cursor-pointer shadow-xs"
                 >
-                  <span className="material-symbols-outlined text-[0.875rem]">restart_alt</span>
+                  <span className="material-symbols-outlined text-[0.875rem]" aria-hidden="true">restart_alt</span>
                   <span>{isHi ? 'रीसेट' : 'Reset'}</span>
                 </button>
                 <span className="px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-bold flex items-center gap-1">
-                  <span className="material-symbols-outlined text-[0.85rem]">
+                  <span className="material-symbols-outlined text-[0.85rem]" aria-hidden="true">
                     {user ? (historySyncedToCloud ? 'cloud_done' : 'cloud_upload') : 'save'}
                   </span>
                   <span>{syncLabel}</span>
@@ -244,7 +244,7 @@ export default function ExplorerClimateAI() {
                     ) : (
                       <div className="flex gap-space-sm items-start mr-space-md">
                         <div className="w-8 h-8 rounded-full bg-primary text-on-primary flex items-center justify-center shrink-0 shadow-xs mt-1">
-                          <span className="material-symbols-outlined text-[1.125rem]">cognition</span>
+                          <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">cognition</span>
                         </div>
                         <div className="flex flex-col gap-space-xs w-full min-w-0">
                           <div className="flex items-center justify-between text-xs">
@@ -273,7 +273,7 @@ export default function ExplorerClimateAI() {
                                 title={isHi ? 'उत्तर कॉपी करें' : 'Copy response'}
                                 type="button"
                               >
-                                <span className="material-symbols-outlined text-[1.125rem]">
+                                <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">
                                   {copiedId === m.id ? 'check' : 'content_copy'}
                                 </span>
                               </button>
@@ -283,14 +283,14 @@ export default function ExplorerClimateAI() {
                                 title={isHi ? 'उत्तर सुनें' : 'Speak response'}
                                 type="button"
                               >
-                                <span className="material-symbols-outlined text-[1.125rem]">volume_up</span>
+                                <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">volume_up</span>
                               </button>
                             </div>
                           </div>
 
                           {m.verdictCallout && (
                             <div className="bg-secondary-container/20 rounded-2xl p-space-sm flex items-start gap-space-sm border border-secondary/20">
-                              <span className="material-symbols-outlined text-secondary text-[1.25rem] shrink-0 mt-0.5">
+                              <span className="material-symbols-outlined text-secondary text-[1.25rem] shrink-0 mt-0.5" aria-hidden="true">
                                 warning_amber
                               </span>
                               <div className="flex flex-col">
@@ -353,7 +353,7 @@ export default function ExplorerClimateAI() {
 
               {isLoading && (
                 <div className="flex items-center gap-space-sm text-xs text-on-surface-variant animate-pulse p-space-sm">
-                  <span className="material-symbols-outlined text-primary text-[1.25rem] animate-spin">
+                  <span className="material-symbols-outlined text-primary text-[1.25rem] animate-spin" aria-hidden="true">
                     progress_activity
                   </span>
                   <span>
@@ -391,7 +391,7 @@ export default function ExplorerClimateAI() {
                   title={isHi ? 'बोलकर टाइप करें' : 'Speech to text'}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">mic</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">mic</span>
                 </button>
                 <button
                   onClick={() => handleSend()}

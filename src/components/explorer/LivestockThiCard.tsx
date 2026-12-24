@@ -293,7 +293,7 @@ export default function LivestockThiCard({
 
         <div className="flex items-center gap-2 bg-amber-500/10 p-3 rounded-2xl border border-amber-500/20 self-start sm:self-auto">
           <div className="w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-xs">
-            <span className="material-symbols-outlined text-[1.5rem]">pets</span>
+            <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">pets</span>
           </div>
           <div className="flex flex-col">
             <span className="text-[0.65rem] uppercase font-bold text-amber-700 dark:text-amber-300">
@@ -377,7 +377,7 @@ export default function LivestockThiCard({
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span className={`material-symbols-outlined text-[1.25rem] ${isSelected ? 'text-white' : 'text-amber-600'}`}>
+                  <span className={`material-symbols-outlined text-[1.25rem] ${isSelected ? 'text-white' : 'text-amber-600'}`} aria-hidden="true">
                     {sp.icon}
                   </span>
                   <span
@@ -435,13 +435,13 @@ export default function LivestockThiCard({
         <div className="grid grid-cols-1 md:grid-cols-3 gap-space-md">
           <div className="bg-surface-container-lowest p-3.5 rounded-2xl border border-surface-container-high flex flex-col gap-2">
             <div className="flex items-center gap-2 text-rose-600 font-bold text-xs">
-              <span className="material-symbols-outlined text-[1.125rem]">vital_signs</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">vital_signs</span>
               <span>{language === 'hi' ? 'ताप तनाव के शारीरिक लक्षण' : 'Physiological Stress Symptoms'}</span>
             </div>
             <div className="flex flex-col gap-2 mt-1">
               {(language === 'hi' ? currentSpecies.symptomsHi : currentSpecies.symptomsEn).map((sym, i) => (
                 <div key={i} className="flex items-start gap-1.5 text-xs text-on-surface leading-relaxed">
-                  <span className="material-symbols-outlined text-rose-500 text-[0.875rem] shrink-0 mt-0.5">warning</span>
+                  <span className="material-symbols-outlined text-rose-500 text-[0.875rem] shrink-0 mt-0.5" aria-hidden="true">warning</span>
                   <span>{sym}</span>
                 </div>
               ))}
@@ -450,13 +450,13 @@ export default function LivestockThiCard({
 
           <div className="bg-surface-container-lowest p-3.5 rounded-2xl border border-surface-container-high flex flex-col gap-2">
             <div className="flex items-center gap-2 text-primary font-bold text-xs">
-              <span className="material-symbols-outlined text-[1.125rem]">roofing</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">roofing</span>
               <span>{language === 'hi' ? 'बाड़ा व शेड शीतलन तकनीक' : 'Housing & Cooling Directives'}</span>
             </div>
             <div className="flex flex-col gap-2 mt-1">
               {(language === 'hi' ? currentSpecies.housingDirectivesHi : currentSpecies.housingDirectivesEn).map((dir, i) => (
                 <div key={i} className="flex items-start gap-1.5 text-xs text-on-surface leading-relaxed">
-                  <span className="material-symbols-outlined text-primary text-[0.875rem] shrink-0 mt-0.5">check_circle</span>
+                  <span className="material-symbols-outlined text-primary text-[0.875rem] shrink-0 mt-0.5" aria-hidden="true">check_circle</span>
                   <span>{dir}</span>
                 </div>
               ))}
@@ -465,13 +465,13 @@ export default function LivestockThiCard({
 
           <div className="bg-surface-container-lowest p-3.5 rounded-2xl border border-surface-container-high flex flex-col gap-2">
             <div className="flex items-center gap-2 text-amber-600 font-bold text-xs">
-              <span className="material-symbols-outlined text-[1.125rem]">medication</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">medication</span>
               <span>{language === 'hi' ? 'आहार व इलेक्ट्रोलाइट प्रबंधन' : 'Nutritional & Buffer Protocols'}</span>
             </div>
             <div className="flex flex-col gap-2 mt-1">
               {(language === 'hi' ? currentSpecies.nutritionDirectivesHi : currentSpecies.nutritionDirectivesEn).map((nut, i) => (
                 <div key={i} className="flex items-start gap-1.5 text-xs text-on-surface leading-relaxed">
-                  <span className="material-symbols-outlined text-amber-600 text-[0.875rem] shrink-0 mt-0.5">science</span>
+                  <span className="material-symbols-outlined text-amber-600 text-[0.875rem] shrink-0 mt-0.5" aria-hidden="true">science</span>
                   <span>{nut}</span>
                 </div>
               ))}
@@ -497,7 +497,7 @@ export default function LivestockThiCard({
           } bg-surface-container-lowest rounded-2xl p-space-md border border-rose-500/30 flex flex-col justify-between gap-3`}
         >
           <div className="flex items-center gap-2 text-rose-600 font-bold text-xs sm:text-sm">
-            <span className="material-symbols-outlined text-[1.25rem]">emergency</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">emergency</span>
             <span>{language === 'hi' ? 'पशु हीटस्ट्रोक (Heat Apoplexy) आपातकाल' : 'Acute Cattle Heat Stroke Protocol'}</span>
           </div>
 
@@ -524,7 +524,7 @@ export default function LivestockThiCard({
             href="tel:18001801551"
             className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-xs"
           >
-            <span className="material-symbols-outlined text-[1.125rem]">phone_in_talk</span>
+            <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">phone_in_talk</span>
             <span>{language === 'hi' ? 'पशु चिकित्सा हेल्पलाइन: 1800-180-1551' : 'Call Veterinary Helpline: 1800-180-1551'}</span>
           </a>
         </div>

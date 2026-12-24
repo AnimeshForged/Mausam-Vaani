@@ -70,7 +70,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">partly_cloudy_day</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">partly_cloudy_day</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'मौसम' : 'Weather'}</span>
             </button>
 
@@ -81,7 +81,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">landscape</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">landscape</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'ज़मीन' : 'Land'}</span>
             </button>
 
@@ -91,7 +91,7 @@ export default function Home() {
               type="button"
             >
               <div className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg active:scale-95">
-                <span className="material-symbols-outlined text-[2rem]">mic</span>
+                <span className="material-symbols-outlined text-[2rem]" aria-hidden="true">mic</span>
               </div>
               <span className="text-[0.65rem] font-bold text-primary mt-0.5">{language === 'hi' ? 'बोलें' : 'Voice'}</span>
             </button>
@@ -103,7 +103,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">potted_plant</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">potted_plant</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'फसल' : 'Crops'}</span>
             </button>
 
@@ -114,7 +114,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">warning</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">warning</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'अलर्ट' : 'Alerts'}</span>
             </button>
           </>
@@ -127,7 +127,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">thermostat</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">thermostat</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'मौसम' : 'Weather'}</span>
             </button>
 
@@ -138,7 +138,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">monitoring</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">monitoring</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'रुझान' : 'Trends'}</span>
             </button>
 
@@ -148,7 +148,7 @@ export default function Home() {
               type="button"
             >
               <div className="w-14 h-14 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-lg active:scale-95">
-                <span className="material-symbols-outlined text-[2rem]">psychology</span>
+                <span className="material-symbols-outlined text-[2rem]" aria-hidden="true">psychology</span>
               </div>
               <span className="text-[0.65rem] font-bold text-primary mt-0.5">Copilot</span>
             </button>
@@ -160,7 +160,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">warning</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">warning</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'अलर्ट' : 'Alerts'}</span>
             </button>
 
@@ -171,7 +171,7 @@ export default function Home() {
               }`}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.5rem]">health_and_safety</span>
+              <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">health_and_safety</span>
               <span className="text-[0.65rem]">{language === 'hi' ? 'सुरक्षा' : 'Safety'}</span>
             </button>
           </>

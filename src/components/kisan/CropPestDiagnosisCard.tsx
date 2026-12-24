@@ -190,7 +190,7 @@ export default function CropPestDiagnosisCard() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-sm">
           <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[1.75rem]">psychiatry</span>
+            <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">psychiatry</span>
           </div>
           <div className="flex flex-col">
             <span className="text-[11px] font-bold text-primary uppercase tracking-wider">
@@ -232,7 +232,7 @@ export default function CropPestDiagnosisCard() {
             onClick={() => fileInputRef.current?.click()}
             className="h-10 px-4 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center gap-1.5 hover:bg-primary-container transition-all active:scale-95 disabled:opacity-60 cursor-pointer shadow-xs"
           >
-            <span className={`material-symbols-outlined text-[1.1rem] ${isAnalyzing ? 'animate-spin' : ''}`}>
+            <span className={`material-symbols-outlined text-[1.1rem] ${isAnalyzing ? 'animate-spin' : ''}`} aria-hidden="true">
               {isAnalyzing ? 'sync' : 'photo_camera'}
             </span>
             <span>
@@ -266,7 +266,7 @@ export default function CropPestDiagnosisCard() {
       {!diagnosis && !isAnalyzing && (
         <div className="bg-surface-container-low rounded-2xl p-space-md border border-dashed border-outline-variant/40 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-on-surface-variant">
           <div className="flex items-center gap-2.5">
-            <span className="material-symbols-outlined text-primary text-[1.5rem]">add_a_photo</span>
+            <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">add_a_photo</span>
             <span>
               {language === 'hi'
                 ? 'धब्बे, पीलेपन, फफूंद या कीड़े की साफ़ फोटो अपलोड करें — AI प्राथमिक रोग पहचान और मौसम के अनुसार सुरक्षित छिड़काव समय बताएगा।'
@@ -298,7 +298,7 @@ export default function CropPestDiagnosisCard() {
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary/15 text-primary text-xs font-bold">
-                  <span className="material-symbols-outlined text-[0.95rem]">{issueMeta.icon}</span>
+                  <span className="material-symbols-outlined text-[0.95rem]" aria-hidden="true">{issueMeta.icon}</span>
                   <span>{language === 'hi' ? issueMeta.labelHi : issueMeta.labelEn}</span>
                 </span>
                 <span
@@ -320,7 +320,7 @@ export default function CropPestDiagnosisCard() {
                   onClick={toggleDiagnosisAudio}
                   className="px-3 py-1 rounded-full bg-primary text-on-primary text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[0.95rem]">
+                  <span className="material-symbols-outlined text-[0.95rem]" aria-hidden="true">
                     {isSpeakingDiag && isPlayingAudio ? 'stop' : 'volume_up'}
                   </span>
                   <span>{language === 'hi' ? 'सुनिए' : 'Listen'}</span>
@@ -330,7 +330,7 @@ export default function CropPestDiagnosisCard() {
                   onClick={shareDiagnosisWhatsApp}
                   className="px-3 py-1 rounded-full bg-[#25D366] text-white text-xs font-bold flex items-center gap-1 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[0.95rem]">share</span>
+                  <span className="material-symbols-outlined text-[0.95rem]" aria-hidden="true">share</span>
                   <span>WhatsApp</span>
                 </button>
               </div>
@@ -376,7 +376,7 @@ export default function CropPestDiagnosisCard() {
               }`}
             >
               <div className="flex items-center gap-2 font-bold">
-                <span className="material-symbols-outlined text-[1.15rem]">sprinkler</span>
+                <span className="material-symbols-outlined text-[1.15rem]" aria-hidden="true">sprinkler</span>
                 <span>
                   {language === 'hi' ? 'मौसम-सुरक्षित छिड़काव समय: ' : 'Weather-Safe Spray Window: '}
                   {language === 'hi' ? nextSafeSprayWindow.hi : nextSafeSprayWindow.en}

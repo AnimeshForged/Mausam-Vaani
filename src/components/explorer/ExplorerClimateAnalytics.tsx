@@ -264,9 +264,9 @@ export default function ExplorerClimateAnalytics() {
               onClick={() => setShowExportMenu(!showExportMenu)}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1rem]">download</span>
+              <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">download</span>
               <span>Export Dataset</span>
-              <span className="material-symbols-outlined text-[1rem]">arrow_drop_down</span>
+              <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">arrow_drop_down</span>
             </button>
 
             {showExportMenu && (
@@ -276,7 +276,7 @@ export default function ExplorerClimateAnalytics() {
                   className="w-full text-left flex items-start gap-2.5 px-4 py-2.5 text-on-surface hover:bg-surface-container-low transition-colors active:scale-95 cursor-pointer border-b border-surface-container"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-primary text-[1.25rem] mt-0.5">picture_as_pdf</span>
+                  <span className="material-symbols-outlined text-primary text-[1.25rem] mt-0.5" aria-hidden="true">picture_as_pdf</span>
                   <div>
                     <div className="font-bold text-xs text-primary flex items-center gap-1.5">
                       <span>Official PDF Bulletin</span>
@@ -290,7 +290,7 @@ export default function ExplorerClimateAnalytics() {
                   className="w-full text-left flex items-center gap-2 px-4 py-2 text-on-surface text-xs hover:bg-surface-container-low transition-colors active:scale-95 cursor-pointer"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-secondary text-[1rem]">table_view</span>
+                  <span className="material-symbols-outlined text-secondary text-[1rem]" aria-hidden="true">table_view</span>
                   <span>CSV (Aggregated 15m)</span>
                 </button>
                 <button
@@ -298,7 +298,7 @@ export default function ExplorerClimateAnalytics() {
                   className="w-full text-left flex items-center gap-2 px-4 py-2 text-on-surface text-xs hover:bg-surface-container-low transition-colors active:scale-95 cursor-pointer"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-secondary text-[1rem]">data_object</span>
+                  <span className="material-symbols-outlined text-secondary text-[1rem]" aria-hidden="true">data_object</span>
                   <span>GeoJSON Boundary Grid</span>
                 </button>
                 <button
@@ -306,7 +306,7 @@ export default function ExplorerClimateAnalytics() {
                   className="w-full text-left flex items-center gap-2 px-4 py-2 text-on-surface text-xs hover:bg-surface-container-low transition-colors active:scale-95 cursor-pointer"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-outline text-[1rem]">description</span>
+                  <span className="material-symbols-outlined text-outline text-[1rem]" aria-hidden="true">description</span>
                   <span>Raw Text Bulletin (.TXT)</span>
                 </button>
               </div>
@@ -318,7 +318,7 @@ export default function ExplorerClimateAnalytics() {
       {exportNotice && (
         <div className="flex items-center justify-between bg-primary text-on-primary px-space-md py-2.5 rounded-2xl shadow-md text-xs font-bold animate-fadeIn">
           <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-[1.25rem]">check_circle</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">check_circle</span>
             <span>{exportNotice}</span>
           </div>
           <button
@@ -326,7 +326,7 @@ export default function ExplorerClimateAnalytics() {
             onClick={() => setExportNotice(null)}
             className="p-1 hover:opacity-80 cursor-pointer"
           >
-            <span className="material-symbols-outlined text-[1rem]">close</span>
+            <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">close</span>
           </button>
         </div>
       )}
@@ -344,7 +344,7 @@ export default function ExplorerClimateAnalytics() {
           </span>
         </div>
         <div className="flex items-center gap-1 text-outline text-xs">
-          <span className="material-symbols-outlined text-[1rem]">schedule</span>
+          <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">schedule</span>
           <span>Updated: {weather.current.updatedAt} • Model Spread ±{weather.consensus.temperatureDelta}°C</span>
         </div>
       </div>
@@ -360,7 +360,7 @@ export default function ExplorerClimateAnalytics() {
             >
               <div className="absolute inset-0 bg-gradient-to-t from-inverse-surface/90 via-inverse-surface/30 to-transparent"></div>
               <div className="absolute top-space-sm left-space-sm bg-surface-container-lowest/85 backdrop-blur-md px- space-sm py-1 rounded-full flex items-center gap-1 shadow-xs">
-                <span className="material-symbols-outlined text-primary text-[1rem]">landscape</span>
+                <span className="material-symbols-outlined text-primary text-[1rem]" aria-hidden="true">landscape</span>
                 <span className="font-label-sm text-xs text-on-surface font-bold">
                   {location.district || location.name} Agro-Climatic Zone
                 </span>
@@ -387,7 +387,7 @@ export default function ExplorerClimateAnalytics() {
               <div className="p-space-md bg-surface-container-lowest flex flex-col justify-between gap-1">
                 <div className="flex items-center justify-between text-on-surface-variant">
                   <span className="font-label-sm text-xs">Soil Moisture (0-30cm)</span>
-                  <span className="material-symbols-outlined text-primary text-[1.125rem]">water_drop</span>
+                  <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">water_drop</span>
                 </div>
                 <div className="flex items-baseline gap-1 my-1">
                   <span className="font-data-metric text-xl font-bold text-primary">{weather.current.soilMoisture}%</span>
@@ -404,7 +404,7 @@ export default function ExplorerClimateAnalytics() {
               <div className="p-space-md bg-surface-container-lowest flex flex-col justify-between gap-1">
                 <div className="flex items-center justify-between text-on-surface-variant">
                   <span className="font-label-sm text-xs">Solar Irradiance</span>
-                  <span className="material-symbols-outlined text-tertiary text-[1.125rem]">solar_power</span>
+                  <span className="material-symbols-outlined text-tertiary text-[1.125rem]" aria-hidden="true">solar_power</span>
                 </div>
                 <div className="flex items-baseline gap-1 my-1">
                   <span className="font-data-metric text-xl font-bold text-on-surface">{weather.current.solarIrradiance}</span>
@@ -419,7 +419,7 @@ export default function ExplorerClimateAnalytics() {
               <div className="p-space-md bg-surface-container-lowest flex flex-col justify-between gap-1">
                 <div className="flex items-center justify-between text-on-surface-variant">
                   <span className="font-label-sm text-xs">Evapotranspiration</span>
-                  <span className="material-symbols-outlined text-secondary text-[1.125rem]">cloud_sync</span>
+                  <span className="material-symbols-outlined text-secondary text-[1.125rem]" aria-hidden="true">cloud_sync</span>
                 </div>
                 <div className="flex items-baseline gap-1 my-1">
                   <span className="font-data-metric text-xl font-bold text-on-surface">{weather.current.evapotranspiration}</span>
@@ -434,7 +434,7 @@ export default function ExplorerClimateAnalytics() {
               <div className="p-space-md bg-surface-container-lowest flex flex-col justify-between gap-1">
                 <div className="flex items-center justify-between text-on-surface-variant">
                   <span className="font-label-sm text-xs">Vapor Deficit (VPD)</span>
-                  <span className="material-symbols-outlined text-primary text-[1.125rem]">compress</span>
+                  <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">compress</span>
                 </div>
                 <div className="flex items-baseline gap-1 my-1">
                   <span className="font-data-metric text-xl font-bold text-on-surface">{weather.current.vaporPressureDeficit}</span>

@@ -277,7 +277,7 @@ export default function EarlyWarningSimulatorModal({
                   : 'bg-primary text-white'
               }`}
             >
-              <span className="material-symbols-outlined text-[1.4rem]">cell_tower</span>
+              <span className="material-symbols-outlined text-[1.4rem]" aria-hidden="true">cell_tower</span>
             </div>
             <div>
               <div className="flex items-center gap-2 flex-wrap">
@@ -311,7 +311,7 @@ export default function EarlyWarningSimulatorModal({
               }`}
               title={soundEnabled ? 'Mute Tone' : 'Enable Alert Tone'}
             >
-              <span className="material-symbols-outlined text-[1.1rem]">
+              <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
                 {soundEnabled ? 'volume_up' : 'volume_off'}
               </span>
             </button>
@@ -321,7 +321,7 @@ export default function EarlyWarningSimulatorModal({
               className="w-8 h-8 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-colors"
               aria-label="Close"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">close</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">close</span>
             </button>
           </div>
         </div>
@@ -382,7 +382,7 @@ export default function EarlyWarningSimulatorModal({
                       : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">emergency</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">emergency</span>
                   <span className="text-[10px] mt-1">CAP / Broadcast</span>
                 </button>
                 <button
@@ -394,7 +394,7 @@ export default function EarlyWarningSimulatorModal({
                       : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">chat</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">chat</span>
                   <span className="text-[10px] mt-1">WhatsApp</span>
                 </button>
                 <button
@@ -406,7 +406,7 @@ export default function EarlyWarningSimulatorModal({
                       : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">sms</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">sms</span>
                   <span className="text-[10px] mt-1">Kisan SMS</span>
                 </button>
                 <button
@@ -418,7 +418,7 @@ export default function EarlyWarningSimulatorModal({
                       : 'border-surface-container-high bg-surface-container-lowest text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[1.25rem]">ring_volume</span>
+                  <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">ring_volume</span>
                   <span className="text-[10px] mt-1">Voice IVR</span>
                 </button>
               </div>
@@ -481,7 +481,7 @@ export default function EarlyWarningSimulatorModal({
                           : 'bg-surface-container-high border-transparent text-outline'
                       }`}
                     >
-                      <span className="material-symbols-outlined text-[0.9rem]">
+                      <span className="material-symbols-outlined text-[0.9rem]" aria-hidden="true">
                         {isChecked ? 'check_box' : 'check_box_outline_blank'}
                       </span>
                       <span>{tehsil}</span>
@@ -499,7 +499,7 @@ export default function EarlyWarningSimulatorModal({
                   disabled={isDispatching || selectedTehsils.length === 0}
                   className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-primary text-on-primary font-extrabold text-xs shadow-md hover:bg-primary/90 transition-all active:scale-95 disabled:opacity-50 cursor-pointer"
                 >
-                  <span className={`material-symbols-outlined text-[1.1rem] ${isDispatching ? 'animate-spin' : ''}`}>
+                  <span className={`material-symbols-outlined text-[1.1rem] ${isDispatching ? 'animate-spin' : ''}`} aria-hidden="true">
                     {isDispatching ? 'sync' : 'send'}
                   </span>
                   <span>{isDispatching ? 'Dispatching...' : 'Dispatch via Gateway'}</span>
@@ -510,7 +510,7 @@ export default function EarlyWarningSimulatorModal({
                   onClick={handleLocalBrowserPreview}
                   className="w-full flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl bg-surface-container-lowest border border-surface-container-high text-on-surface font-bold text-xs hover:bg-surface-container transition-all active:scale-95 cursor-pointer"
                 >
-                  <span className="material-symbols-outlined text-[1.1rem]">
+                  <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
                     {channel === 'ivr' && isPlayingVoicePreview ? 'stop_circle' : 'volume_up'}
                   </span>
                   <span>{channel === 'ivr' ? (isPlayingVoicePreview ? 'Stop Voice' : 'Preview Voice') : 'Local Alert Preview'}</span>
@@ -578,7 +578,7 @@ export default function EarlyWarningSimulatorModal({
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-white text-[10px] font-bold hover:opacity-90 mr-1.5"
                     >
-                      <span className="material-symbols-outlined text-[13px]">open_in_new</span>
+                      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">open_in_new</span>
                       <span>Open in WhatsApp</span>
                     </a>
                   )}
@@ -589,7 +589,7 @@ export default function EarlyWarningSimulatorModal({
                       onClick={downloadCapXml}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-current/20 text-[10px] font-bold hover:opacity-80 cursor-pointer"
                     >
-                      <span className="material-symbols-outlined text-[13px]">download</span>
+                      <span className="material-symbols-outlined text-[13px]" aria-hidden="true">download</span>
                       <span>Download Generated CAP 1.2 XML</span>
                     </button>
                   )}
@@ -633,9 +633,9 @@ export default function EarlyWarningSimulatorModal({
                 <div className="flex items-center justify-between text-[11px] text-slate-400 px-1 mb-3">
                   <span>{new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
                   <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-[13px]">network_cell</span>
-                    <span className="material-symbols-outlined text-[13px]">wifi</span>
-                    <span className="material-symbols-outlined text-[13px]">battery_full</span>
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">network_cell</span>
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">wifi</span>
+                    <span className="material-symbols-outlined text-[13px]" aria-hidden="true">battery_full</span>
                   </div>
                 </div>
 
@@ -648,7 +648,7 @@ export default function EarlyWarningSimulatorModal({
                     } space-y-2.5 my-auto animate-fadeIn`}
                   >
                     <div className="flex items-center gap-2">
-                      <span className="material-symbols-outlined text-red-400 text-[1.4rem] animate-bounce">
+                      <span className="material-symbols-outlined text-red-400 text-[1.4rem] animate-bounce" aria-hidden="true">
                         warning
                       </span>
                       <span className="text-[11px] font-extrabold uppercase tracking-wider text-red-300">
@@ -716,7 +716,7 @@ export default function EarlyWarningSimulatorModal({
                 {channel === 'ivr' && (
                   <div className="my-auto flex flex-col items-center text-center space-y-3 animate-fadeIn">
                     <div className="w-16 h-16 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
-                      <span className="material-symbols-outlined text-[2rem]">call</span>
+                      <span className="material-symbols-outlined text-[2rem]" aria-hidden="true">call</span>
                     </div>
                     <div>
                       <div className="text-sm font-extrabold text-white">IVR VOICE DISPATCH</div>

@@ -102,7 +102,7 @@ export default function SoilWaterBalanceTracker() {
       <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
         <div className="flex flex-col">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[1.375rem]">water_ec</span>
+            <span className="material-symbols-outlined text-primary text-[1.375rem]" aria-hidden="true">water_ec</span>
             <h2 className="font-headline-sm text-lg sm:text-xl font-extrabold text-on-surface">
               {language === 'hi'
                 ? 'मृदा जल संतुलन एवं वाष्पोत्सर्जन (ET₀) ट्रैकर'
@@ -203,7 +203,7 @@ export default function SoilWaterBalanceTracker() {
             <span className="text-xs font-semibold uppercase tracking-wider">
               {language === 'hi' ? 'दैनिक फसल जल हानि (ETc)' : 'Daily Crop Water Loss'}
             </span>
-            <span className="material-symbols-outlined text-secondary text-[1.125rem]">ev_shadow</span>
+            <span className="material-symbols-outlined text-secondary text-[1.125rem]" aria-hidden="true">ev_shadow</span>
           </div>
           <div className="mt-space-xs">
             <div className="flex items-baseline gap-1">
@@ -252,7 +252,7 @@ export default function SoilWaterBalanceTracker() {
             <span className="text-xs font-semibold uppercase tracking-wider">
               {language === 'hi' ? '7-दिन शुद्ध जल संतुलन' : '7-Day Net Balance'}
             </span>
-            <span className="material-symbols-outlined text-primary text-[1.125rem]">balance</span>
+            <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">balance</span>
           </div>
           <div className="mt-space-xs">
             <div className="flex items-baseline gap-1">
@@ -283,7 +283,7 @@ export default function SoilWaterBalanceTracker() {
             <span className="text-xs font-semibold uppercase tracking-wider">
               {language === 'hi' ? 'जड़-क्षेत्र नमी भंडार' : 'Root-Zone Storage'}
             </span>
-            <span className="material-symbols-outlined text-primary text-[1.125rem]">water_drop</span>
+            <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">water_drop</span>
           </div>
           <div className="mt-space-xs">
             <div className="flex items-baseline gap-1">

@@ -13,7 +13,7 @@ export default function NetworkBanner() {
   return (
     <div className="w-full bg-secondary-fixed text-on-secondary-fixed border-b border-secondary/30 px-space-md py-2.5 flex items-center justify-between gap-space-sm z-30">
       <div className="flex items-center gap-space-xs">
-        <span className="material-symbols-outlined text-secondary text-[1.25rem] animate-pulse">
+        <span className="material-symbols-outlined text-secondary text-[1.25rem] animate-pulse" aria-hidden="true">
           signal_cellular_connected_no_internet_1_bar
         </span>
         <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">

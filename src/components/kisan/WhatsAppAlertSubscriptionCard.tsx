@@ -311,7 +311,7 @@ export default function WhatsAppAlertSubscriptionCard({
       <div className="flex flex-wrap items-center justify-between gap-space-sm">
         <div className="flex items-center gap-space-sm">
           <div className="w-12 h-12 rounded-2xl bg-[#25D366]/15 text-[#128C7E] dark:text-[#25D366] flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[1.75rem]">notifications_active</span>
+            <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">notifications_active</span>
           </div>
           <div className="flex flex-col">
             <h2 className="font-headline-md text-base sm:text-lg font-extrabold text-on-surface">
@@ -399,7 +399,7 @@ export default function WhatsAppAlertSubscriptionCard({
                       : 'bg-surface-container-low border-surface-container-high text-on-surface-variant hover:text-on-surface'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[1rem]">{opt.icon}</span>
+                  <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">{opt.icon}</span>
                   <span>{opt.label}</span>
                 </button>
               ))}
@@ -450,7 +450,7 @@ export default function WhatsAppAlertSubscriptionCard({
                       : 'bg-surface-container-low text-on-surface-variant border-surface-container-high hover:bg-surface-container'
                   }`}
                 >
-                  <span className="material-symbols-outlined text-[0.95rem]">
+                  <span className="material-symbols-outlined text-[0.95rem]" aria-hidden="true">
                     {selected ? 'check_circle' : topic.icon}
                   </span>
                   <span>{language === 'hi' ? topic.labelHi : topic.labelEn}</span>
@@ -467,7 +467,7 @@ export default function WhatsAppAlertSubscriptionCard({
             disabled={isSaving}
             className="h-11 px-5 rounded-2xl bg-primary text-on-primary font-bold text-xs flex items-center gap-1.5 hover:bg-primary-container transition-all active:scale-95 disabled:opacity-60 cursor-pointer shadow-sm"
           >
-            <span className="material-symbols-outlined text-[1.1rem]">
+            <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
               {isSaving ? 'sync' : savedSub ? 'save' : 'add_alert'}
             </span>
             <span>
@@ -491,7 +491,7 @@ export default function WhatsAppAlertSubscriptionCard({
             disabled={isTesting}
             className="h-11 px-4 rounded-2xl bg-[#25D366] text-white font-bold text-xs flex items-center gap-1.5 hover:bg-[#1EBE5D] transition-all active:scale-95 disabled:opacity-60 cursor-pointer shadow-sm"
           >
-            <span className="material-symbols-outlined text-[1.1rem]">
+            <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
               {isTesting ? 'sync' : 'send'}
             </span>
             <span>
@@ -512,7 +512,7 @@ export default function WhatsAppAlertSubscriptionCard({
                 onClick={handleTogglePause}
                 className="h-11 px-3.5 rounded-2xl bg-surface-container-low border border-surface-container-high text-on-surface font-bold text-xs flex items-center gap-1 hover:bg-surface-container transition-all cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[1rem]">
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">
                   {savedSub.active ? 'pause_circle' : 'play_circle'}
                 </span>
                 <span>
@@ -531,7 +531,7 @@ export default function WhatsAppAlertSubscriptionCard({
                 onClick={handleUnsubscribe}
                 className="h-11 px-3.5 rounded-2xl text-red-600 dark:text-red-400 hover:bg-red-500/10 font-bold text-xs flex items-center gap-1 transition-all cursor-pointer"
               >
-                <span className="material-symbols-outlined text-[1rem]">unsubscribe</span>
+                <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">unsubscribe</span>
                 <span>{language === 'hi' ? 'हटाएं' : 'Remove'}</span>
               </button>
             </>
@@ -557,7 +557,7 @@ export default function WhatsAppAlertSubscriptionCard({
               rel="noopener noreferrer"
               className="px-3 py-1.5 rounded-xl bg-[#25D366] text-white font-bold text-xs inline-flex items-center gap-1 hover:bg-[#1EBE5D] transition-colors shrink-0"
             >
-              <span className="material-symbols-outlined text-[1rem]">open_in_new</span>
+              <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">open_in_new</span>
               <span>
                 {language === 'hi' ? 'WhatsApp में खोलें' : 'Open in WhatsApp'}
               </span>
@@ -568,7 +568,7 @@ export default function WhatsAppAlertSubscriptionCard({
 
       {syncNote && (
         <div className="text-[11px] text-on-surface-variant flex items-center gap-1.5">
-          <span className="material-symbols-outlined text-[0.95rem] text-primary">
+          <span className="material-symbols-outlined text-[0.95rem] text-primary" aria-hidden="true">
             cloud_done
           </span>
           <span>{syncNote}</span>

@@ -164,7 +164,7 @@ export default function WhatIfYieldWaterCalculator() {
       <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-space-sm pb-space-sm border-b border-surface-container">
         <div className="flex items-start gap-space-sm">
           <div className="w-11 h-11 rounded-2xl bg-primary/15 text-primary flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-[1.5rem]">calculate</span>
+            <span className="material-symbols-outlined text-[1.5rem]" aria-hidden="true">calculate</span>
           </div>
           <div className="flex flex-col">
             <div className="flex flex-wrap items-center gap-2">
@@ -199,7 +199,7 @@ export default function WhatIfYieldWaterCalculator() {
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">swap_horiz</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">swap_horiz</span>
               <span>{language === 'hi' ? 'फसल / विधि बदलें' : 'Switch Method / Crop'}</span>
             </button>
             <button
@@ -211,7 +211,7 @@ export default function WhatIfYieldWaterCalculator() {
                   : 'text-on-surface-variant hover:text-on-surface'
               }`}
             >
-              <span className="material-symbols-outlined text-[15px]">water_drop</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">water_drop</span>
               <span>{language === 'hi' ? 'आज X मिमी सिंचाई' : 'Irrigate X mm Today'}</span>
             </button>
           </div>
@@ -225,7 +225,7 @@ export default function WhatIfYieldWaterCalculator() {
                 : 'bg-surface-container-high hover:bg-surface-container text-on-surface'
             }`}
           >
-            <span className="material-symbols-outlined text-[16px]">
+            <span className="material-symbols-outlined text-[16px]" aria-hidden="true">
               {isSpeaking && isPlayingAudio ? 'stop_circle' : 'volume_up'}
             </span>
             <span>{language === 'hi' ? 'सुनें' : 'Listen'}</span>
@@ -236,7 +236,7 @@ export default function WhatIfYieldWaterCalculator() {
       {/* Shared Plot Size Input */}
       <div className="flex flex-wrap items-center justify-between gap-2 bg-surface-container-low px-space-md py-2.5 rounded-2xl border border-outline-variant/25 text-xs">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-[18px]">straighten</span>
+          <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">straighten</span>
           <span className="font-bold text-on-surface">
             {language === 'hi' ? 'खेत का क्षेत्रफल (एकड़):' : 'Plot Area (Acres):'}
           </span>

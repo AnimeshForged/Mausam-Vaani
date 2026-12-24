@@ -166,7 +166,7 @@ export default function CropStageRiskMatrix() {
         <div className="flex flex-col gap-1 max-w-2xl">
           <div className="flex flex-wrap items-center gap-2">
             <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-[11px] font-bold uppercase tracking-wider">
-              <span className="material-symbols-outlined text-[14px]">grid_on</span>
+              <span className="material-symbols-outlined text-[14px]" aria-hidden="true">grid_on</span>
               {language === 'hi' ? 'फसल-अवस्था जोखिम मैट्रिक्स' : 'Agronomist Phenology Risk Matrix'}
             </span>
             <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${overallStyle.badge}`}>
@@ -174,7 +174,7 @@ export default function CropStageRiskMatrix() {
             </span>
             {report.stage.criticalMonths.includes(report.evaluationMonth) && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-secondary-fixed text-on-secondary-fixed text-[11px] font-bold">
-                <span className="material-symbols-outlined text-[13px]">event_busy</span>
+                <span className="material-symbols-outlined text-[13px]" aria-hidden="true">event_busy</span>
                 {language === 'hi'
                   ? `${monthName}: संवेदनशील अवस्था अवधि`
                   : `${monthName}: Peak Sensitivity Window`}
@@ -287,7 +287,7 @@ export default function CropStageRiskMatrix() {
                     : 'text-on-surface-variant hover:text-on-surface'
                 }`}
               >
-                <span className="material-symbols-outlined text-[14px]">{p.icon}</span>
+                <span className="material-symbols-outlined text-[14px]" aria-hidden="true">{p.icon}</span>
                 <span>{language === 'hi' ? p.labelHi : p.labelEn}</span>
               </button>
             );
@@ -299,7 +299,7 @@ export default function CropStageRiskMatrix() {
       {triggeredPeakHazards.length > 0 ? (
         <div className="rounded-2xl p-space-sm sm:p-space-md bg-secondary-fixed/50 border border-secondary/30 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
           <div className="flex items-start gap-2.5">
-            <span className="material-symbols-outlined text-secondary text-[1.4rem] mt-0.5 shrink-0">
+            <span className="material-symbols-outlined text-secondary text-[1.4rem] mt-0.5 shrink-0" aria-hidden="true">
               warning
             </span>
             <div className="flex flex-col text-xs">
@@ -330,7 +330,7 @@ export default function CropStageRiskMatrix() {
         </div>
       ) : (
         <div className="rounded-2xl p-space-sm bg-emerald-50/70 border border-emerald-200 flex items-center gap-2.5 text-xs text-emerald-900">
-          <span className="material-symbols-outlined text-emerald-700 text-[1.25rem]">verified</span>
+          <span className="material-symbols-outlined text-emerald-700 text-[1.25rem]" aria-hidden="true">verified</span>
           <span>
             {language === 'hi'
               ? `वर्तमान 7-दिवसीय पूर्वानुमान में ${report.crop.nameHi} (${report.stage.nameHi}) के लिए पाला, ओला या लू की कोई क्षति सीमा पार नहीं हुई है।`
@@ -352,7 +352,7 @@ export default function CropStageRiskMatrix() {
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex items-center gap-1.5 min-w-0">
-                    <span className={`material-symbols-outlined text-[1.25rem] ${meta.accent}`}>
+                    <span className={`material-symbols-outlined text-[1.25rem] ${meta.accent}`} aria-hidden="true">
                       {meta.icon}
                     </span>
                     <span className="font-bold text-xs sm:text-sm text-on-surface truncate">
@@ -379,7 +379,7 @@ export default function CropStageRiskMatrix() {
               </div>
 
               <div className="pt-2 border-t border-outline-variant/30 text-[11px] text-primary font-medium flex items-start gap-1.5">
-                <span className="material-symbols-outlined text-[15px] shrink-0 mt-0.5">
+                <span className="material-symbols-outlined text-[15px] shrink-0 mt-0.5" aria-hidden="true">
                   medical_services
                 </span>
                 <span>{language === 'hi' ? item.actionProtocolHi : item.actionProtocolEn}</span>
@@ -393,7 +393,7 @@ export default function CropStageRiskMatrix() {
       <div className="flex flex-col gap-space-xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 className="text-xs sm:text-sm font-bold text-on-surface flex items-center gap-1.5">
-            <span className="material-symbols-outlined text-primary text-[1.1rem]">table_chart</span>
+            <span className="material-symbols-outlined text-primary text-[1.1rem]" aria-hidden="true">table_chart</span>
             {language === 'hi'
               ? '7-दिवसीय क्षति सीमा मैट्रिक्स (विवरण हेतु किसी दिन पर क्लिक करें)'
               : '7-Day Crop-Stage Risk Matrix (Click any day to inspect thresholds)'}
@@ -458,7 +458,7 @@ export default function CropStageRiskMatrix() {
                   <tr key={hType} className="bg-surface-container-lowest">
                     <td className="p-2.5">
                       <div className="flex items-center gap-2">
-                        <span className={`material-symbols-outlined text-[1.15rem] ${meta.accent}`}>
+                        <span className={`material-symbols-outlined text-[1.15rem] ${meta.accent}`} aria-hidden="true">
                           {meta.icon}
                         </span>
                         <div className="flex flex-col">
@@ -526,7 +526,7 @@ export default function CropStageRiskMatrix() {
                     key={h.hazard}
                     className="bg-surface-container-lowest rounded-xl p-2.5 border border-outline-variant/20 flex items-start gap-2"
                   >
-                    <span className={`material-symbols-outlined text-[1.15rem] mt-0.5 ${meta.accent}`}>
+                    <span className={`material-symbols-outlined text-[1.15rem] mt-0.5 ${meta.accent}`} aria-hidden="true">
                       {meta.icon}
                     </span>
                     <div className="flex-1 min-w-0">

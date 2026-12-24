@@ -113,11 +113,16 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-inverse-surface/60 backdrop-blur-sm p-4">
-      <div className="bg-surface-container-lowest rounded-2xl shadow-2xl p-space-lg w-full max-w-md border border-outline-variant">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="auth-modal-title"
+        className="bg-surface-container-lowest rounded-2xl shadow-2xl p-space-lg w-full max-w-md border border-outline-variant"
+      >
         <div className="flex items-center justify-between mb-space-md">
           <div className="flex items-center gap-space-xs">
-            <span className="material-symbols-outlined text-primary text-[1.5rem]">cloud_sync</span>
-            <h3 className="font-headline-sm text-headline-sm font-bold text-on-surface">
+            <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">cloud_sync</span>
+            <h3 id="auth-modal-title" className="font-headline-sm text-headline-sm font-bold text-on-surface">
               {isHi ? 'किसान खाता और क्लाउड सिंक' : 'Account & Cloud Sync'}
             </h3>
           </div>
@@ -127,7 +132,7 @@ export default function AuthModal({ isOpen, onClose }: AuthModalProps) {
             type="button"
             aria-label="Close account modal"
           >
-            <span className="material-symbols-outlined">close</span>
+            <span className="material-symbols-outlined" aria-hidden="true">close</span>
           </button>
         </div>
 

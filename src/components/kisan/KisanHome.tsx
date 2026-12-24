@@ -133,7 +133,7 @@ export default function KisanHome() {
                 className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-headline-md text-xl sm:text-2xl font-extrabold shadow-md ring-4 ring-primary-fixed"
               >
                 {userInitials || (
-                  <span className="material-symbols-outlined text-[2rem] sm:text-[2.25rem]">
+                  <span className="material-symbols-outlined text-[2rem] sm:text-[2.25rem]" aria-hidden="true">
                     person
                   </span>
                 )}
@@ -148,7 +148,7 @@ export default function KisanHome() {
               />
             )}
             <span className="absolute bottom-0 right-0 w-5 h-5 sm:w-6 sm:h-6 bg-primary-container rounded-full flex items-center justify-center text-on-primary shadow-sm ring-2 ring-surface-container-lowest">
-              <span className="material-symbols-outlined text-[0.875rem] sm:text-[1rem]">check</span>
+              <span className="material-symbols-outlined text-[0.875rem] sm:text-[1rem]" aria-hidden="true">check</span>
             </span>
           </div>
 
@@ -195,7 +195,7 @@ export default function KisanHome() {
             onClick={toggleAudioReadout}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.5rem] sm:text-[1.75rem]">
+            <span className="material-symbols-outlined text-[1.5rem] sm:text-[1.75rem]" aria-hidden="true">
               {isPlayingAudio ? 'stop_circle' : 'volume_up'}
             </span>
             <span className="flex flex-col text-left">
@@ -209,7 +209,7 @@ export default function KisanHome() {
           </button>
 
           <div className="flex items-center bg-surface-container/90 backdrop-blur-sm p-1 rounded-full border border-outline-variant/40 shadow-xs">
-            <span className="material-symbols-outlined text-[1rem] sm:text-[1.1rem] text-primary ml-1.5 mr-0.5">speed</span>
+            <span className="material-symbols-outlined text-[1rem] sm:text-[1.1rem] text-primary ml-1.5 mr-0.5" aria-hidden="true">speed</span>
             {([0.8, 1.0, 1.2] as const).map((rate) => (
               <button
                 key={rate}
@@ -232,7 +232,7 @@ export default function KisanHome() {
       <section className="bg-tertiary-fixed text-on-tertiary-fixed p-space-md rounded-2xl shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-space-md border border-tertiary-container/30">
         <div className="flex items-start gap-space-sm min-w-0">
           <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-tertiary text-on-tertiary flex items-center justify-center shrink-0 mt-0.5 shadow-sm">
-            <span className="material-symbols-outlined text-[1.5rem] sm:text-[1.75rem]">eco</span>
+            <span className="material-symbols-outlined text-[1.5rem] sm:text-[1.75rem]" aria-hidden="true">eco</span>
           </div>
           <div className="flex flex-col min-w-0">
             <div className="flex items-center gap-space-xs">
@@ -268,7 +268,7 @@ export default function KisanHome() {
           type="button"
         >
           <span>{t.details}</span>
-          <span className="material-symbols-outlined text-[1.25rem]">arrow_forward</span>
+          <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">arrow_forward</span>
         </button>
       </section>
 
@@ -303,14 +303,14 @@ export default function KisanHome() {
               type="button"
               aria-label="Toggle Voice Recording"
             >
-              <span className="material-symbols-outlined text-[2.75rem] md:text-[3.25rem]">
+              <span className="material-symbols-outlined text-[2.75rem] md:text-[3.25rem]" aria-hidden="true">
                 {isRecording ? 'mic' : 'mic'}
               </span>
             </button>
           </div>
 
           <div className="mt-space-sm flex items-center gap-space-xs px-space-md py-space-xs rounded-full bg-surface-container-high text-on-surface font-label-md text-label-md shadow-xs max-w-lg">
-            <span className={`material-symbols-outlined text-primary text-[1.25rem] ${isProcessing ? 'animate-spin' : isRecording ? 'animate-pulse' : ''}`}>
+            <span className={`material-symbols-outlined text-primary text-[1.25rem] ${isProcessing ? 'animate-spin' : isRecording ? 'animate-pulse' : ''}`} aria-hidden="true">
               {isProcessing ? 'sync' : isRecording ? 'graphic_eq' : 'record_voice_over'}
             </span>
             <span className="truncate">
@@ -324,7 +324,7 @@ export default function KisanHome() {
             <div className="mt-space-md w-full max-w-xl bg-surface-container-low border border-primary/30 rounded-2xl p-space-md text-left shadow-sm flex flex-col gap-space-sm animate-fadeIn">
               <div className="flex items-start justify-between gap-space-sm">
                 <div className="flex items-start gap-space-sm">
-                  <span className="material-symbols-outlined text-primary text-[1.75rem] mt-0.5">psychology</span>
+                  <span className="material-symbols-outlined text-primary text-[1.75rem] mt-0.5" aria-hidden="true">psychology</span>
                   <div className="flex flex-col">
                     <span className="font-label-sm text-xs font-bold text-primary uppercase flex items-center gap-1">
                       <span>{language === 'hi' ? 'मौसम वाणी सलाह' : 'Mausam Vaani Advisory'}</span>
@@ -347,7 +347,7 @@ export default function KisanHome() {
                   title="Hear again"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1rem]">volume_up</span>
+                  <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">volume_up</span>
                   <span>{language === 'hi' ? 'दोबारा सुनें' : 'Listen Again'}</span>
                 </button>
 
@@ -356,7 +356,7 @@ export default function KisanHome() {
                   className="px-3 py-1.5 rounded-xl bg-surface-container hover:bg-surface-container-high text-primary font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1rem]">potted_plant</span>
+                  <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">potted_plant</span>
                   <span>{language === 'hi' ? 'फसल सलाह देखें' : 'View Crops'}</span>
                 </button>
 
@@ -365,7 +365,7 @@ export default function KisanHome() {
                   className="px-3 py-1.5 rounded-xl bg-secondary/15 hover:bg-secondary/25 text-secondary font-bold text-xs flex items-center gap-1.5 cursor-pointer active:scale-95 transition-all shadow-xs ml-auto"
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-[1rem]">mic</span>
+                  <span className="material-symbols-outlined text-[1rem]" aria-hidden="true">mic</span>
                   <span>{language === 'hi' ? 'और पूछें' : 'Ask More'}</span>
                 </button>
               </div>
@@ -390,7 +390,7 @@ export default function KisanHome() {
                   onClick={() => handleQuickQuestion(language === 'hi' ? item.hi : item.en)}
                   type="button"
                 >
-                  <span className="material-symbols-outlined text-primary text-[1.125rem]">help</span>
+                  <span className="material-symbols-outlined text-primary text-[1.125rem]" aria-hidden="true">help</span>
                   <span>{language === 'hi' ? item.hi : item.en}</span>
                 </button>
               ))}
@@ -405,7 +405,7 @@ export default function KisanHome() {
             <span className="font-label-sm text-xs font-bold text-outline uppercase tracking-wider">
               {language === 'hi' ? 'आज का मौसम' : "Today's Temperature"}
             </span>
-            <span className="material-symbols-outlined text-primary text-[1.5rem]">thermostat</span>
+            <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">thermostat</span>
           </div>
           <div className="flex flex-wrap items-baseline gap-2 my-2">
             <span className="font-display-lg text-3xl sm:text-4xl lg:text-5xl font-extrabold text-on-surface">
@@ -417,7 +417,7 @@ export default function KisanHome() {
             </span>
           </div>
           <div className="flex items-center gap-space-xs text-primary font-bold text-sm min-w-0">
-            <span className="material-symbols-outlined text-[1.25rem] shrink-0">{weather.current.icon}</span>
+            <span className="material-symbols-outlined text-[1.25rem] shrink-0" aria-hidden="true">{weather.current.icon}</span>
             <span className="truncate">{language === 'hi' ? weather.current.conditionHi : weather.current.conditionEn}</span>
           </div>
         </div>
@@ -427,7 +427,7 @@ export default function KisanHome() {
             <span className="font-label-sm text-xs font-bold text-outline uppercase tracking-wider">
               {language === 'hi' ? 'खेत की नमी (Soil Wetness)' : 'Soil Moisture'}
             </span>
-            <span className="material-symbols-outlined text-primary text-[1.5rem]">water_drop</span>
+            <span className="material-symbols-outlined text-primary text-[1.5rem]" aria-hidden="true">water_drop</span>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2 my-2">
             <span className="font-display-lg text-3xl sm:text-4xl lg:text-5xl font-extrabold text-primary">
@@ -447,7 +447,7 @@ export default function KisanHome() {
             <span className="font-label-sm text-xs font-bold text-outline uppercase tracking-wider">
               {language === 'hi' ? 'बारिश व हवा' : 'Rain & Wind'}
             </span>
-            <span className="material-symbols-outlined text-secondary text-[1.5rem]">air</span>
+            <span className="material-symbols-outlined text-secondary text-[1.5rem]" aria-hidden="true">air</span>
           </div>
           <div className="flex flex-wrap items-baseline justify-between gap-2 my-2">
             <div className="min-w-0">
@@ -484,7 +484,7 @@ export default function KisanHome() {
           type="button"
         >
           <div className="w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.75rem]">landscape</span>
+            <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">landscape</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm sm:text-base font-bold text-on-surface truncate">
@@ -502,7 +502,7 @@ export default function KisanHome() {
           type="button"
         >
           <div className="w-12 h-12 rounded-xl bg-primary-container text-on-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.75rem]">potted_plant</span>
+            <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">potted_plant</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm sm:text-base font-bold text-on-surface truncate">
@@ -520,7 +520,7 @@ export default function KisanHome() {
           type="button"
         >
           <div className="w-12 h-12 rounded-xl bg-secondary text-on-secondary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-[1.75rem]">crisis_alert</span>
+            <span className="material-symbols-outlined text-[1.75rem]" aria-hidden="true">crisis_alert</span>
           </div>
           <div className="flex flex-col min-w-0">
             <span className="font-headline-sm text-sm sm:text-base font-bold text-secondary truncate">

@@ -39,7 +39,7 @@ export default function Sidebar() {
             }}
             type="button"
           >
-            <span className="material-symbols-outlined text-[1.25rem]">mic</span>
+            <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">mic</span>
             <span>{language === 'hi' ? 'आवाज़ से पूछें' : 'Voice Query'}</span>
           </button>
         </div>
@@ -66,7 +66,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">partly_cloudy_day</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">partly_cloudy_day</span>
               <span className="font-label-md text-label-md">
                 {language === 'hi' ? 'आज का मौसम (Home)' : "Today's Weather"}
               </span>
@@ -84,7 +84,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">landscape</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">landscape</span>
               <span className="font-label-md text-label-md">
                 {language === 'hi' ? 'मेरी ज़मीन (My Land)' : 'My Land Setup'}
               </span>
@@ -102,7 +102,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">potted_plant</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">potted_plant</span>
               <span className="font-label-md text-label-md">
                 {language === 'hi' ? 'फसल सलाह (Crop Advisory)' : 'Crop Advisory'}
               </span>
@@ -120,7 +120,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">warning</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">warning</span>
               <span className="font-label-md text-label-md">
                 {language === 'hi' ? 'मौसम चेतावनी (Alerts)' : 'Weather Alerts'}
               </span>
@@ -138,7 +138,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.25rem]">record_voice_over</span>
+              <span className="material-symbols-outlined text-[1.25rem]" aria-hidden="true">record_voice_over</span>
               <span className="font-label-md text-label-md">
                 {language === 'hi' ? 'आवाज़ सहायक (Voice)' : 'Voice Assistant'}
               </span>
@@ -168,7 +168,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">thermostat</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">thermostat</span>
               <span className="font-body-sm text-body-sm">{t.currentWeather}</span>
             </button>
 
@@ -184,7 +184,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">monitoring</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">monitoring</span>
               <span className="font-body-sm text-body-sm">{t.detailedTrends}</span>
             </button>
 
@@ -200,7 +200,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">notifications_active</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">notifications_active</span>
               <span className="font-body-sm text-body-sm">{t.alertsCenter}</span>
             </button>
 
@@ -216,7 +216,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">route</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">route</span>
               <span className="font-body-sm text-body-sm">{t.journeyPlanner}</span>
             </button>
 
@@ -232,7 +232,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">health_and_safety</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">health_and_safety</span>
               <span className="font-body-sm text-body-sm">{t.workSafety}</span>
             </button>
 
@@ -248,7 +248,7 @@ export default function Sidebar() {
               }}
               type="button"
             >
-              <span className="material-symbols-outlined text-[1.125rem]">psychology</span>
+              <span className="material-symbols-outlined text-[1.125rem]" aria-hidden="true">psychology</span>
               <span className="font-body-sm text-body-sm">{t.climateAI}</span>
             </button>
           </nav>
@@ -257,7 +257,7 @@ export default function Sidebar() {
 
       <div className="px-space-md mt-space-md">
         <div className="bg-surface-container-low rounded-xl p-space-sm flex items-start gap-space-xs border border-outline-variant/30">
-          <span className="material-symbols-outlined text-primary text-[1.125rem] mt-0.5">verified_user</span>
+          <span className="material-symbols-outlined text-primary text-[1.125rem] mt-0.5" aria-hidden="true">verified_user</span>
           <div className="flex flex-col">
             <span className="font-label-sm text-label-sm text-on-surface font-semibold">
               {t.consensusEngine}
