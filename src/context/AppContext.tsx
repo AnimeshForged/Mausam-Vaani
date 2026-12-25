@@ -2,23 +2,27 @@
 
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import type { User } from '@supabase/supabase-js';
-import { AirQualityInfo, AppMode, CapFeedMetadata, ConsensusInfo, CropRecommendation, FarmPlot, GovernmentAlert, Language, LocationInfo, NetworkMode, SoilConfig, SyncStatus, WeatherCurrent, WeatherDaily, WeatherData, WeatherHourly } from '@/types';
-import { DEFAULT_LOCATION, fetchWeatherData, getFallbackWeatherData } from '@/lib/weatherService';
-import { fetchLiveCapAlerts, getAlertsForLocation } from '@/lib/alertService';
-import { getCropRecommendations, BASELINE_RECOMMENDATIONS, STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
-import { SpeechHandler } from '@/lib/speechService';
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabaseClient';
 import {
-  fetchRemoteFarmPlots,
-  fetchRemoteUserFarmProfile,
-  generatePlotId,
-  getLocalProfileMeta,
-  loadLocalFarmPlots,
-  saveLocalFarmPlots,
-  syncRemoteFarmPlots,
-  syncRemoteUserFarmProfile,
-  touchLocalProfileMeta,
-} from '@/lib/persistenceService';
+  AppMode,
+  CapFeedMetadata,
+  CropRecommendation,
+  FarmPlot,
+  GovernmentAlert,
+  Language,
+  LocationInfo,
+  NetworkMode,
+  SoilConfig,
+  SyncStatus,
+  WeatherData,
+} from '@/types';
+import { DEFAULT_LOCATION } from '@/lib/weatherService';
+import { STANDARD_SOIL_TYPES } from '@/lib/cropAdvisorService';
+import { loadLocalFarmPlots, touchLocalProfileMeta } from '@/lib/persistenceService';
+import { buildSoilConfigFromPreset } from './hooks/soilDefaults';
+import { useFarmPlots } from './hooks/useFarmPlots';
+import { useWeatherAndAlerts } from './hooks/useWeatherAndAlerts';
+import { useCloudSync } from './hooks/useCloudSync';
+import { useSpeechControls } from './hooks/useSpeechControls';
 
 export type KisanTab = 'home' | 'land' | 'crop-advisory' | 'alerts' | 'voice';
 export type ExplorerTab = 'current-weather' | 'trends' | 'alerts-center' | 'journey' | 'work-safety' | 'climate-ai';
@@ -120,83 +124,21 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   const [activeExplorerTab, setActiveExplorerTab] = useState<ExplorerTab>('current-weather');
   const [location, setLocation] = useState<LocationInfo>(DEFAULT_LOCATION);
   const [networkMode, setNetworkMode] = useState<NetworkMode>('normal');
-  const [isLoadingWeather, setIsLoadingWeather] = useState<boolean>(false);
-  const [isPlayingAudio, setIsPlayingAudio] = useState<boolean>(false);
-  const [speechRate, setSpeechRateState] = useState<number>(1.0);
-
-  const [soilConfig, setSoilConfig] = useState<SoilConfig>({
-    soilType: 'black',
-    soilNameEn: STANDARD_SOIL_TYPES[0].nameEn,
-    soilNameHi: STANDARD_SOIL_TYPES[0].nameHi,
-    soilClass: STANDARD_SOIL_TYPES[0].classType,
-    moistureCapacity: STANDARD_SOIL_TYPES[0].moistureCapacity,
-    moisturePercentage: STANDARD_SOIL_TYPES[0].moisturePercentage,
-    organicContent: STANDARD_SOIL_TYPES[0].organicContent,
-    phValue: STANDARD_SOIL_TYPES[0].ph,
-    drainageRate: STANDARD_SOIL_TYPES[0].drainageRate,
-    nitrogenStatus: STANDARD_SOIL_TYPES[0].nitrogenStatus,
-    phosphorusStatus: STANDARD_SOIL_TYPES[0].phosphorusStatus,
-    potassiumStatus: STANDARD_SOIL_TYPES[0].potassiumStatus,
-    organicCarbonPct: STANDARD_SOIL_TYPES[0].organicCarbonPct,
-    electricalConductivity: STANDARD_SOIL_TYPES[0].electricalConductivity,
-    micronutrientSummary: STANDARD_SOIL_TYPES[0].micronutrientSummary,
-    waterSource: 'tubewell',
-    landArea: 5,
-    landUnit: 'acres',
-  });
-
-  const defaultPlotIdRef = useRef<string>(generatePlotId());
-  const [farmPlots, setFarmPlots] = useState<FarmPlot[]>(() => [
-    {
-      id: defaultPlotIdRef.current,
-      name: 'Primary Farm',
-      isPrimary: true,
-      soilConfig: {
-        soilType: 'black',
-        soilNameEn: STANDARD_SOIL_TYPES[0].nameEn,
-        soilNameHi: STANDARD_SOIL_TYPES[0].nameHi,
-        soilClass: STANDARD_SOIL_TYPES[0].classType,
-        moistureCapacity: STANDARD_SOIL_TYPES[0].moistureCapacity,
-        moisturePercentage: STANDARD_SOIL_TYPES[0].moisturePercentage,
-        organicContent: STANDARD_SOIL_TYPES[0].organicContent,
-        phValue: STANDARD_SOIL_TYPES[0].ph,
-        drainageRate: STANDARD_SOIL_TYPES[0].drainageRate,
-        nitrogenStatus: STANDARD_SOIL_TYPES[0].nitrogenStatus,
-        phosphorusStatus: STANDARD_SOIL_TYPES[0].phosphorusStatus,
-        potassiumStatus: STANDARD_SOIL_TYPES[0].potassiumStatus,
-        organicCarbonPct: STANDARD_SOIL_TYPES[0].organicCarbonPct,
-        electricalConductivity: STANDARD_SOIL_TYPES[0].electricalConductivity,
-        micronutrientSummary: STANDARD_SOIL_TYPES[0].micronutrientSummary,
-        waterSource: 'tubewell',
-        landArea: 5,
-        landUnit: 'acres',
-      },
-      location: DEFAULT_LOCATION,
-      updatedAt: new Date().toISOString(),
-    },
-  ]);
-  const [activePlotId, setActivePlotId] = useState<string>(defaultPlotIdRef.current);
-
-  const [weather, setWeather] = useState(getFallbackWeatherData());
-  const [alerts, setAlerts] = useState<GovernmentAlert[]>(() => getAlertsForLocation(DEFAULT_LOCATION, weather.current));
-  const [nationalCapAlerts, setNationalCapAlerts] = useState<GovernmentAlert[]>([]);
-  const [capFeedMetadata, setCapFeedMetadata] = useState<CapFeedMetadata>({
-    feedStatus: 'loading',
-    feedSource: 'NDMA SACHET CAP 1.2',
-    fetchedAt: new Date().toISOString(),
-    nationalActiveCount: 0,
-    regionalMatchedCount: 0,
-    localAdvisoryCount: 0,
-  });
-  const [cropRecommendations, setCropRecommendations] = useState<CropRecommendation[]>(BASELINE_RECOMMENDATIONS.black);
-  const [user, setUser] = useState<User | null>(null);
-  const [authLoading, setAuthLoading] = useState<boolean>(isSupabaseConfigured());
-  const [syncStatus, setSyncStatus] = useState<SyncStatus>(isSupabaseConfigured() ? 'local-only' : 'local-only');
-  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
-  const [syncError, setSyncError] = useState<string | null>(null);
+  const [soilConfig, setSoilConfig] = useState<SoilConfig>(() => buildSoilConfigFromPreset('black'));
 
   const hasHydrated = useRef(false);
   const isApplyingRemote = useRef(false);
+  const userIdRef = useRef<string | undefined>(undefined);
+
+  const {
+    isPlayingAudio,
+    speechRate,
+    setSpeechRate,
+    setSpeechRateState,
+    playSpeech,
+    stopSpeech,
+  } = useSpeechControls(networkMode);
+
   const latestProfileRef = useRef({
     language,
     location,
@@ -212,6 +154,59 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     speechRate,
     soilConfig,
   };
+
+  const {
+    defaultPlotIdRef,
+    farmPlots,
+    setFarmPlots,
+    activePlotId,
+    setActivePlotId,
+    activePlot,
+    switchActivePlot,
+    addFarmPlot,
+    renameFarmPlot,
+    deleteFarmPlot,
+    setPrimaryPlot,
+  } = useFarmPlots({
+    hasHydrated,
+    soilConfig,
+    setSoilConfig,
+    location,
+    setLocation,
+    userId: userIdRef.current,
+  });
+
+  const cloudSync = useCloudSync({
+    hasHydrated,
+    isApplyingRemote,
+    latestProfileRef,
+    language,
+    location,
+    networkMode,
+    speechRate,
+    soilConfig,
+    farmPlots,
+    setFarmPlots,
+    setActivePlotId,
+    setLanguage,
+    setLocation,
+    setNetworkMode,
+    setSpeechRateState,
+    setSoilConfig,
+  });
+
+  userIdRef.current = cloudSync.user?.id;
+
+  const {
+    weather,
+    isLoadingWeather,
+    refreshWeather,
+    alerts,
+    nationalCapAlerts,
+    capFeedMetadata,
+    refreshAlerts,
+    cropRecommendations,
+  } = useWeatherAndAlerts(location, soilConfig);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -273,7 +268,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
           setLocation(chosen.location);
         }
       } else {
-        // Seed initial single plot from rehydrated soilConfig/location
         let initSoil = latestProfileRef.current.soilConfig;
         if (savedSoil) {
           const parsedSoil = JSON.parse(savedSoil);
@@ -304,159 +298,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     } finally {
       hasHydrated.current = true;
     }
-  }, []);
-
-  // Keep active plot's soilConfig & location synchronized and persist plots locally
-  useEffect(() => {
-    if (!hasHydrated.current) return;
-    setFarmPlots((prev) => {
-      const idx = prev.findIndex((p) => p.id === activePlotId);
-      if (idx === -1) return prev;
-      const target = prev[idx];
-      if (target.soilConfig === soilConfig && target.location === location) {
-        return prev;
-      }
-      const next = [...prev];
-      next[idx] = {
-        ...target,
-        soilConfig,
-        location,
-        updatedAt: new Date().toISOString(),
-      };
-      saveLocalFarmPlots(next, activePlotId, user?.id);
-      return next;
-    });
-  }, [soilConfig, location, activePlotId, user?.id]);
-
-  const switchActivePlot = useCallback(
-    (plotId: string) => {
-      const target = farmPlots.find((p) => p.id === plotId);
-      if (!target) return;
-      setActivePlotId(target.id);
-      setSoilConfig(target.soilConfig);
-      setLocation(target.location);
-      saveLocalFarmPlots(farmPlots, target.id, user?.id);
-    },
-    [farmPlots, user?.id]
-  );
-
-  const addFarmPlot = useCallback(
-    (input: {
-      name: string;
-      soilType?: string;
-      waterSource?: SoilConfig['waterSource'];
-      landArea?: number;
-      landUnit?: SoilConfig['landUnit'];
-      cloneCurrent?: boolean;
-    }): FarmPlot => {
-      const matchedSoil =
-        STANDARD_SOIL_TYPES.find((s) => s.id === (input.soilType || soilConfig.soilType)) ||
-        STANDARD_SOIL_TYPES[0];
-      const baseSoil: SoilConfig = input.cloneCurrent
-        ? { ...soilConfig }
-        : {
-            soilType: matchedSoil.id,
-            soilNameEn: matchedSoil.nameEn,
-            soilNameHi: matchedSoil.nameHi,
-            soilClass: matchedSoil.classType,
-            moistureCapacity: matchedSoil.moistureCapacity,
-            moisturePercentage: matchedSoil.moisturePercentage,
-            organicContent: matchedSoil.organicContent,
-            phValue: matchedSoil.ph,
-            drainageRate: matchedSoil.drainageRate,
-            nitrogenStatus: matchedSoil.nitrogenStatus,
-            phosphorusStatus: matchedSoil.phosphorusStatus,
-            potassiumStatus: matchedSoil.potassiumStatus,
-            organicCarbonPct: matchedSoil.organicCarbonPct,
-            electricalConductivity: matchedSoil.electricalConductivity,
-            micronutrientSummary: matchedSoil.micronutrientSummary,
-            waterSource: input.waterSource || 'tubewell',
-            landArea: input.landArea ?? 2,
-            landUnit: input.landUnit || 'acres',
-          };
-
-      if (input.waterSource) baseSoil.waterSource = input.waterSource;
-      if (typeof input.landArea === 'number' && input.landArea > 0) {
-        baseSoil.landArea = input.landArea;
-      }
-      if (input.landUnit) baseSoil.landUnit = input.landUnit;
-
-      const newPlot: FarmPlot = {
-        id: generatePlotId(),
-        name: input.name.trim() || `Plot ${farmPlots.length + 1}`,
-        isPrimary: farmPlots.length === 0,
-        soilConfig: baseSoil,
-        location: { ...location },
-        updatedAt: new Date().toISOString(),
-      };
-
-      const nextPlots = [...farmPlots, newPlot];
-      setFarmPlots(nextPlots);
-      setActivePlotId(newPlot.id);
-      setSoilConfig(newPlot.soilConfig);
-      setLocation(newPlot.location);
-      saveLocalFarmPlots(nextPlots, newPlot.id, user?.id);
-      return newPlot;
-    },
-    [farmPlots, location, soilConfig, user?.id]
-  );
-
-  const renameFarmPlot = useCallback(
-    (plotId: string, name: string) => {
-      const trimmed = name.trim();
-      if (!trimmed) return;
-      setFarmPlots((prev) => {
-        const next = prev.map((p) =>
-          p.id === plotId ? { ...p, name: trimmed, updatedAt: new Date().toISOString() } : p
-        );
-        saveLocalFarmPlots(next, activePlotId, user?.id);
-        return next;
-      });
-    },
-    [activePlotId, user?.id]
-  );
-
-  const deleteFarmPlot = useCallback(
-    (plotId: string) => {
-      if (farmPlots.length <= 1) return;
-      const filtered = farmPlots.filter((p) => p.id !== plotId);
-      if (filtered.length === farmPlots.length) return;
-      const hasPrimary = filtered.some((p) => p.isPrimary);
-      const nextPlots = hasPrimary
-        ? filtered
-        : filtered.map((p, idx) => (idx === 0 ? { ...p, isPrimary: true } : p));
-      setFarmPlots(nextPlots);
-
-      let nextActiveId = activePlotId;
-      if (activePlotId === plotId) {
-        const fallback = nextPlots.find((p) => p.isPrimary) || nextPlots[0];
-        nextActiveId = fallback.id;
-        setActivePlotId(fallback.id);
-        setSoilConfig(fallback.soilConfig);
-        setLocation(fallback.location);
-      }
-      saveLocalFarmPlots(nextPlots, nextActiveId, user?.id);
-    },
-    [farmPlots, activePlotId, user?.id]
-  );
-
-  const setPrimaryPlot = useCallback(
-    (plotId: string) => {
-      setFarmPlots((prev) => {
-        const next = prev.map((p) => ({
-          ...p,
-          isPrimary: p.id === plotId,
-          updatedAt: p.id === plotId ? new Date().toISOString() : p.updatedAt,
-        }));
-        saveLocalFarmPlots(next, activePlotId, user?.id);
-        return next;
-      });
-    },
-    [activePlotId, user?.id]
-  );
-
-  const activePlot =
-    farmPlots.find((p) => p.id === activePlotId) || farmPlots[0];
+  }, [defaultPlotIdRef, setActivePlotId, setFarmPlots, setSpeechRateState]);
 
   useEffect(() => {
     if (!hasHydrated.current || typeof window === 'undefined') return;
@@ -515,367 +357,26 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     }
   }, [speechRate]);
 
-  const hydrateFromSupabase = useCallback(async (authUser: User) => {
-    setSyncStatus('syncing');
-    setSyncError(null);
-    const { profile, reachable, error } = await fetchRemoteUserFarmProfile(authUser.id);
-
-    if (!reachable) {
-      setSyncStatus('local-only');
-      setSyncError(error || 'Cloud sync offline; using local storage.');
-      return;
-    }
-
-    const remotePlots = await fetchRemoteFarmPlots(authUser.id);
-    const localMeta = getLocalProfileMeta();
-    const remoteUpdatedMs = profile?.updatedAt ? Date.parse(profile.updatedAt) : 0;
-    const localUpdatedMs = localMeta?.updatedAt ? Date.parse(localMeta.updatedAt) : 0;
-
-    if (profile && (!localUpdatedMs || remoteUpdatedMs >= localUpdatedMs)) {
-      isApplyingRemote.current = true;
-      try {
-        if (remotePlots && remotePlots.length > 0) {
-          setFarmPlots(remotePlots);
-          const primary = remotePlots.find((p) => p.isPrimary) || remotePlots[0];
-          setActivePlotId(primary.id);
-          saveLocalFarmPlots(remotePlots, primary.id, authUser.id);
-        }
-        if (profile.language) setLanguage(profile.language);
-        if (profile.location) setLocation(profile.location);
-        if (profile.networkMode) setNetworkMode(profile.networkMode);
-        if (typeof profile.speechRate === 'number' && [0.8, 1.0, 1.2].includes(profile.speechRate)) {
-          setSpeechRateState(profile.speechRate);
-        }
-        if (profile.soilConfig) {
-          const matchedPreset = STANDARD_SOIL_TYPES.find(s => s.id === profile.soilConfig?.soilType) || STANDARD_SOIL_TYPES[0];
-          setSoilConfig(prev => ({
-            ...prev,
-            nitrogenStatus: matchedPreset.nitrogenStatus,
-            phosphorusStatus: matchedPreset.phosphorusStatus,
-            potassiumStatus: matchedPreset.potassiumStatus,
-            organicCarbonPct: matchedPreset.organicCarbonPct,
-            electricalConductivity: matchedPreset.electricalConductivity,
-            micronutrientSummary: matchedPreset.micronutrientSummary,
-            ...profile.soilConfig,
-          }));
-        }
-      } finally {
-        setTimeout(() => {
-          isApplyingRemote.current = false;
-        }, 0);
-      }
-      setSyncStatus('synced');
-      setLastSyncedAt(new Date().toISOString());
-      return;
-    }
-
-    const current = latestProfileRef.current;
-    const pushRes = await syncRemoteUserFarmProfile(authUser.id, authUser.email, {
-      ...current,
-      fullName: (authUser.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
-    });
-    if (pushRes.ok) {
-      setSyncStatus('synced');
-      setLastSyncedAt(new Date().toISOString());
-      setSyncError(null);
-    } else {
-      setSyncStatus('error');
-      setSyncError(pushRes.error || 'Failed to push profile to Supabase');
-    }
-  }, []);
-
-  useEffect(() => {
-    const client = getSupabaseClient();
-    if (!client) {
-      setAuthLoading(false);
-      setSyncStatus('local-only');
-      return;
-    }
-
-    let mounted = true;
-    client.auth
-      .getSession()
-      .then(({ data, error }) => {
-        if (!mounted) return;
-        if (error) {
-          setSyncError(error.message);
-        }
-        const sessionUser = data?.session?.user ?? null;
-        setUser(sessionUser);
-        setAuthLoading(false);
-        if (sessionUser) {
-          hydrateFromSupabase(sessionUser);
-        } else {
-          setSyncStatus('local-only');
-        }
-      })
-      .catch(() => {
-        if (!mounted) return;
-        setAuthLoading(false);
-        setSyncStatus('local-only');
-      });
-
-    const { data: authSub } = client.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
-      const nextUser = session?.user ?? null;
-      setUser(nextUser);
-      if (nextUser) {
-        hydrateFromSupabase(nextUser);
-      } else {
-        setSyncStatus('local-only');
-        setLastSyncedAt(null);
-      }
-    });
-
-    return () => {
-      mounted = false;
-      authSub.subscription.unsubscribe();
-    };
-  }, [hydrateFromSupabase]);
-
-  const syncProfileToCloud = useCallback(async (): Promise<boolean> => {
-    if (!user) return false;
-    setSyncStatus('syncing');
-    setSyncError(null);
-    const localMeta = getLocalProfileMeta();
-    const res = await syncRemoteUserFarmProfile(user.id, user.email, {
-      ...latestProfileRef.current,
-      fullName: (user.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
-    });
-    if (farmPlots.length > 0) {
-      await syncRemoteFarmPlots(user.id, farmPlots);
-    }
-    if (res.ok) {
-      setSyncStatus('synced');
-      setLastSyncedAt(new Date().toISOString());
-      return true;
-    }
-    setSyncStatus('error');
-    setSyncError(res.error || 'Sync failed');
-    return false;
-  }, [user, farmPlots]);
-
-  useEffect(() => {
-    if (!hasHydrated.current || !user || isApplyingRemote.current || networkMode === 'degraded') return;
-
-    const timer = setTimeout(() => {
-      syncProfileToCloud();
-    }, 900);
-
-    return () => clearTimeout(timer);
-  }, [user, language, location, networkMode, speechRate, soilConfig, farmPlots, syncProfileToCloud]);
-
-  const signInWithEmail = useCallback(async (email: string, password: string) => {
-    const client = getSupabaseClient();
-    if (!client) {
-      return { ok: false, error: 'Supabase is not configured in environment.' };
-    }
-    try {
-      const { data, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
-      if (error) return { ok: false, error: error.message };
-      if (data.user) {
-        setUser(data.user);
-      }
-      return { ok: true };
-    } catch (err: any) {
-      return { ok: false, error: err?.message || 'Unable to reach Supabase Auth.' };
-    }
-  }, []);
-
-  const signUpWithEmail = useCallback(async (email: string, password: string, fullName?: string) => {
-    const client = getSupabaseClient();
-    if (!client) {
-      return { ok: false, error: 'Supabase is not configured in environment.' };
-    }
-    try {
-      if (fullName?.trim()) {
-        touchLocalProfileMeta(fullName.trim());
-      }
-      const { data, error } = await client.auth.signUp({
-        email: email.trim(),
-        password,
-        options: {
-          data: {
-            full_name: fullName?.trim() || undefined,
-          },
-        },
-      });
-      if (error) return { ok: false, error: error.message };
-      if (data.user && data.session) {
-        setUser(data.user);
-        return { ok: true, needsConfirmation: false };
-      }
-      return { ok: true, needsConfirmation: true };
-    } catch (err: any) {
-      return { ok: false, error: err?.message || 'Unable to register with Supabase Auth.' };
-    }
-  }, []);
-
-  const signOut = useCallback(async () => {
-    const client = getSupabaseClient();
-    if (client) {
-      try {
-        await client.auth.signOut();
-      } catch {
-        // ignore offline signOut errors
-      }
-    }
-    setUser(null);
-    setSyncStatus('local-only');
-    setLastSyncedAt(null);
-    setSyncError(null);
-  }, []);
-
   useEffect(() => {
     if (typeof window !== 'undefined' && 'connection' in navigator) {
-      const conn = (navigator as any).connection;
+      const conn = (navigator as { connection?: { effectiveType?: string } }).connection;
       if (conn?.effectiveType === '2g' || conn?.effectiveType === 'slow-2g') {
         setNetworkMode('degraded');
       }
     }
   }, []);
 
-  const refreshWeather = useCallback(async () => {
-    setIsLoadingWeather(true);
-    try {
-      const res = await fetchWeatherData(location.lat, location.lng);
-      setWeather(res);
-    } catch (e) {
-      console.warn('Weather fetch error:', e);
-    } finally {
-      setIsLoadingWeather(false);
-    }
-  }, [location.lat, location.lng]);
-
-  useEffect(() => {
-    refreshWeather();
-  }, [refreshWeather]);
-
-  const refreshAlerts = useCallback(async (signal?: AbortSignal) => {
-    setCapFeedMetadata(prev => ({ ...prev, feedStatus: 'loading' }));
-    try {
-      const res = await fetchLiveCapAlerts(location, weather?.current, { signal });
-      if (!signal?.aborted) {
-        setAlerts(res.alerts);
-        setNationalCapAlerts(res.nationalAlerts);
-        setCapFeedMetadata(res.metadata);
-      }
-    } catch (err: any) {
-      if (err?.name !== 'AbortError') {
-        console.warn('Live CAP alerts fetch error:', err);
-      }
-    }
-  }, [location, weather]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    refreshAlerts(controller.signal);
-    return () => controller.abort();
-  }, [refreshAlerts]);
-
-  const {
-    soilType,
-    soilNameEn,
-    soilNameHi,
-    soilClass,
-    moistureCapacity,
-    moisturePercentage,
-    organicContent,
-    phValue,
-    drainageRate,
-    waterSource,
-    landArea,
-    landUnit,
-    nitrogenStatus,
-    phosphorusStatus,
-    potassiumStatus,
-    organicCarbonPct,
-    electricalConductivity,
-    micronutrientSummary,
-    aiDiagnosis,
-  } = soilConfig;
-
-  const aiIdentifiedType = aiDiagnosis?.identifiedType;
-
-  useEffect(() => {
-    const controller = new AbortController();
-    const requestSoil: SoilConfig = {
-      soilType,
-      soilNameEn,
-      soilNameHi,
-      soilClass,
-      moistureCapacity,
-      moisturePercentage,
-      organicContent,
-      phValue,
-      drainageRate,
-      waterSource,
-      landArea,
-      landUnit,
-      nitrogenStatus,
-      phosphorusStatus,
-      potassiumStatus,
-      organicCarbonPct,
-      electricalConductivity,
-      micronutrientSummary,
-      aiDiagnosis: aiIdentifiedType ? aiDiagnosis : undefined,
-    };
-
-    const timer = setTimeout(() => {
-      getCropRecommendations(requestSoil, location.name, { signal: controller.signal })
-        .then(recs => {
-          if (!controller.signal.aborted) {
-            setCropRecommendations(recs);
-          }
-        })
-        .catch(err => {
-          if (err?.name !== 'AbortError') {
-            console.warn('Crop recommendations fetch error:', err);
-          }
-        });
-    }, 250);
-
-    return () => {
-      clearTimeout(timer);
-      controller.abort();
-    };
-  }, [
-    soilType,
-    soilNameEn,
-    soilNameHi,
-    soilClass,
-    moistureCapacity,
-    moisturePercentage,
-    organicContent,
-    phValue,
-    drainageRate,
-    waterSource,
-    landArea,
-    landUnit,
-    nitrogenStatus,
-    phosphorusStatus,
-    potassiumStatus,
-    organicCarbonPct,
-    electricalConductivity,
-    micronutrientSummary,
-    aiIdentifiedType,
-    aiDiagnosis,
-    location.name,
-  ]);
-
-  const stopSpeech = useCallback(() => {
-    SpeechHandler.stopSpeaking();
-    setIsPlayingAudio(false);
-  }, []);
-
-  const handleSetLanguage = useCallback((lang: Language) => {
-    stopSpeech();
-    setLanguage(lang);
-  }, [stopSpeech]);
+  const handleSetLanguage = useCallback(
+    (lang: Language) => {
+      stopSpeech();
+      setLanguage(lang);
+    },
+    [stopSpeech]
+  );
 
   const toggleLanguage = useCallback(() => {
     stopSpeech();
-    setLanguage(prev => (prev === 'hi' ? 'en' : 'hi'));
+    setLanguage((prev) => (prev === 'hi' ? 'en' : 'hi'));
   }, [stopSpeech]);
 
   useEffect(() => {
@@ -887,7 +388,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [activeKisanTab, activeExplorerTab, mode, stopSpeech]);
 
   const toggleNetworkMode = useCallback(() => {
-    setNetworkMode(prev => {
+    setNetworkMode((prev) => {
       if (prev === 'normal') {
         stopSpeech();
         return 'degraded';
@@ -895,29 +396,6 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
       return 'normal';
     });
   }, [stopSpeech]);
-
-  const playSpeech = useCallback((text: string, lang?: 'hi-IN' | 'en-IN', rate?: number) => {
-    if (networkMode === 'degraded') return;
-
-    stopSpeech();
-
-    SpeechHandler.prewarmAudio();
-
-    const hasDevanagari = /[\u0900-\u097F]/.test(text);
-    const speechLang = hasDevanagari ? 'hi-IN' : (lang || 'en-IN');
-
-    SpeechHandler.speak(
-      text,
-      speechLang,
-      () => setIsPlayingAudio(true),
-      () => setIsPlayingAudio(false),
-      rate ?? speechRate
-    );
-  }, [networkMode, speechRate, stopSpeech]);
-
-  const setSpeechRate = (rate: number) => {
-    setSpeechRateState(rate);
-  };
 
   return (
     <AppContext.Provider
@@ -951,7 +429,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         alerts,
         nationalCapAlerts,
         capFeedMetadata,
-        refreshAlerts: () => refreshAlerts(),
+        refreshAlerts,
         cropRecommendations,
         refreshWeather,
         isLoadingWeather,
@@ -960,16 +438,16 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
         setSpeechRate,
         playSpeech,
         stopSpeech,
-        user,
-        authLoading,
-        syncStatus,
-        lastSyncedAt,
-        syncError,
-        isSupabaseEnabled: isSupabaseConfigured(),
-        signInWithEmail,
-        signUpWithEmail,
-        signOut,
-        syncProfileToCloud,
+        user: cloudSync.user,
+        authLoading: cloudSync.authLoading,
+        syncStatus: cloudSync.syncStatus,
+        lastSyncedAt: cloudSync.lastSyncedAt,
+        syncError: cloudSync.syncError,
+        isSupabaseEnabled: cloudSync.isSupabaseEnabled,
+        signInWithEmail: cloudSync.signInWithEmail,
+        signUpWithEmail: cloudSync.signUpWithEmail,
+        signOut: cloudSync.signOut,
+        syncProfileToCloud: cloudSync.syncProfileToCloud,
       }}
     >
       {children}
