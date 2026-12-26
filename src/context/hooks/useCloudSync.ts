@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import type { User } from '@supabase/supabase-js';
 import {
   FarmPlot,
@@ -72,6 +72,11 @@ export function useCloudSync({
   const [syncStatus, setSyncStatus] = useState<SyncStatus>('local-only');
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
+  const latestPlotsRef = useRef<FarmPlot[]>(farmPlots);
+
+  useEffect(() => {
+    latestPlotsRef.current = farmPlots;
+  }, [farmPlots]);
 
   const hydrateFromSupabase = useCallback(
     async (authUser: User) => {
@@ -135,13 +140,18 @@ export function useCloudSync({
         ...current,
         fullName: (authUser.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
       });
-      if (pushRes.ok) {
+      const localPlots = latestPlotsRef.current;
+      const plotsRes: { ok: boolean; error?: string } =
+        localPlots.length > 0
+          ? await syncRemoteFarmPlots(authUser.id, localPlots)
+          : { ok: true };
+      if (pushRes.ok && plotsRes.ok) {
         setSyncStatus('synced');
         setLastSyncedAt(new Date().toISOString());
         setSyncError(null);
       } else {
         setSyncStatus('error');
-        setSyncError(pushRes.error || 'Failed to push profile to Supabase');
+        setSyncError(pushRes.error || plotsRes.error || 'Failed to push profile to Supabase');
       }
     },
     [
@@ -215,16 +225,17 @@ export function useCloudSync({
       ...latestProfileRef.current,
       fullName: (user.user_metadata?.full_name as string | undefined) || localMeta?.fullName,
     });
-    if (farmPlots.length > 0) {
-      await syncRemoteFarmPlots(user.id, farmPlots);
-    }
-    if (res.ok) {
+    const plotsRes: { ok: boolean; error?: string } =
+      farmPlots.length > 0
+        ? await syncRemoteFarmPlots(user.id, farmPlots)
+        : { ok: true };
+    if (res.ok && plotsRes.ok) {
       setSyncStatus('synced');
       setLastSyncedAt(new Date().toISOString());
       return true;
     }
     setSyncStatus('error');
-    setSyncError(res.error || 'Sync failed');
+    setSyncError(res.error || plotsRes.error || 'Sync failed');
     return false;
   }, [user, farmPlots, latestProfileRef]);
 
