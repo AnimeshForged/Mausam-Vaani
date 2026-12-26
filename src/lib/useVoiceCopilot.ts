@@ -504,9 +504,13 @@ export function useVoiceCopilot(options: UseVoiceCopilotOptions = {}) {
             const transcription =
               voiceResult.transcription?.trim() ||
               (activeLang === 'hi' ? 'वॉयस प्रश्न' : 'Voice Query');
-            const hasDev = DEVANAGARI_RE.test(transcription);
             const detectedLang: 'hi' | 'en' =
-              activeLang === 'en' ? (hasDev ? 'hi' : 'en') : 'hi';
+              voiceResult.message.detectedLanguage === 'en' ||
+              voiceResult.message.detectedLanguage === 'hi'
+                ? voiceResult.message.detectedLanguage
+                : DEVANAGARI_RE.test(transcription)
+                ? 'hi'
+                : detectQueryLanguage(transcription);
 
             const userMsg: ChatMessage = {
               id: `user-${Date.now()}`,

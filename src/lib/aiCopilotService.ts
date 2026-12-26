@@ -1,5 +1,6 @@
 import { ChatMessage, LocationInfo, VoiceSolution, WeatherCurrent } from '@/types';
 import { getCachedResponse, setCachedResponse } from './cacheService';
+import { detectQueryLanguage } from './speechService';
 
 const DEVANAGARI_RE = /[\u0900-\u097F]/;
 
@@ -139,9 +140,10 @@ export async function askClimateCopilot(
     typeof consensusScore === 'number' && Number.isFinite(consensusScore)
       ? Number(Math.min(100, Math.max(0, consensusScore)).toFixed(1))
       : undefined;
-  const isDevanagari = /[\u0900-\u097F]/.test(userQuery);
-  const queryLang: 'hi' | 'en' = language === 'en'
-    ? (isDevanagari ? 'hi' : 'en')
+  const queryLang: 'hi' | 'en' = userQuery.trim()
+    ? detectQueryLanguage(userQuery)
+    : language === 'en'
+    ? 'en'
     : 'hi';
 
   const cacheContext = {
@@ -324,8 +326,12 @@ export async function askClimateCopilotWithAudio(
     if (apiRes.ok) {
       const parsed = await apiRes.json();
       const detectedLang: 'hi' | 'en' =
-        language === 'en'
-          ? (DEVANAGARI_RE.test(parsed.transcription || '') ? 'hi' : 'en')
+        parsed.detectedLanguage === 'en' || parsed.detectedLanguage === 'hi'
+          ? parsed.detectedLanguage
+          : parsed.transcription && String(parsed.transcription).trim()
+          ? detectQueryLanguage(String(parsed.transcription))
+          : language === 'en'
+          ? 'en'
           : 'hi';
       const isHi = detectedLang === 'hi';
       const transcription = parsed.transcription || (isHi ? 'मौसम व फसल प्रश्न' : 'Weather & Crop Query');

@@ -44,8 +44,9 @@ export function buildDomainCopilotFallback(
 ): DomainCopilotFallbackResult {
   const effectiveConsensus = resolveConsensusScore(consensusScore, weather, 95.0);
   const lower = (userQuery || '').toLowerCase();
-  const isDevanagari = /[\u0900-\u097F]/.test(userQuery);
-  const isHi = requestedLang === 'en' ? (isDevanagari ? true : false) : true;
+  const isHi = userQuery.trim()
+    ? detectQueryLanguage(userQuery) === 'hi'
+    : requestedLang !== 'en';
   const isEn = !isHi;
 
   const locName = location?.name || 'Indore, MP';
@@ -168,9 +169,9 @@ export function buildVoiceQueryFallback(
   consensusScore?: number
 ): VoiceQueryFallbackResult {
   const effectiveConsensus = resolveConsensusScore(consensusScore, weather, 95.0);
-  const isDevanagari = userText ? /[\u0900-\u097F]/.test(userText) : false;
-  const isHinglish = userText ? detectQueryLanguage(userText) === 'hi' : false;
-  const isHi = isDevanagari || isHinglish || language === 'hi';
+  const isHi = userText && userText.trim()
+    ? detectQueryLanguage(userText) === 'hi'
+    : language !== 'en';
   const isEn = !isHi;
 
   const locName = location?.name || 'Indore, MP';
