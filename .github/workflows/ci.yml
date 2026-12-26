@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   checks:
-    name: Typecheck, Lint & Test
+    name: Typecheck, Lint, Test & Build
     runs-on: ubuntu-latest
 
     steps:
@@ -39,3 +39,6 @@ jobs:
 
       - name: Run tests
         run: npm test
+
+      - name: Build production bundle
+        run: npm run build
