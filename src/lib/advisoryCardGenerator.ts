@@ -174,7 +174,7 @@ ${data.fiveDayRain.map(d => `• ${d.dayLabelHi} (${d.shortDate}): ${d.rainProb}
 
 💧 *सिंचाई सलाह:* ${data.irrigationAdviceHi}${data.activeAlertNoteHi ? `\n⚠️ *चेतावनी:* ${data.activeAlertNoteHi}` : ''}
 
-_आकाश-वाणी (Mausam-Vaani) FPO किसान प्रसारण_`;
+_मौसम वाणी (Mausam-Vaani) FPO किसान प्रसारण_`;
   }
 
   if (langMode === 'en') {
@@ -543,7 +543,7 @@ export async function renderAdvisoryCardPng(
   ctx.fillStyle = '#404943';
   ctx.font = `600 18px ${fontStack}`;
   ctx.fillText(
-    'Shared via Akash-Vaani (Mausam-Vaani) • Open-Meteo + GKMS / NDMA Telemetry',
+    'Shared via Mausam Vaani • Open-Meteo + GKMS / NDMA Telemetry',
     52,
     1296
   );

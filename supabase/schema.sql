@@ -1,4 +1,4 @@
--- Mausam Vaani (Akash-Vaani) Supabase Schema
+-- Mausam Vaani Supabase Schema
 -- Run this SQL in your Supabase project's SQL Editor to enable
 -- user/farm profile persistence and Copilot/Voice chat history sync.
 
