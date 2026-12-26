@@ -96,12 +96,14 @@ describe('remaining API routes', () => {
           userQuery: 'Will it rain tomorrow morning?',
           language: 'hi',
           location: { name: 'Indore' },
+          consensusScore: 84.2,
         })
       );
       const data = await res.json();
 
       expect(res.status).toBe(200);
       expect(data.detectedLanguage).toBe('en');
+      expect(data.consensusScore).toBe(84.2);
     });
 
     it('parses structured Gemini JSON and attaches modelBadge', async () => {
@@ -454,6 +456,7 @@ describe('remaining API routes', () => {
           audioBase64: VALID_AUDIO_DATA_URL,
           language: 'hi',
           location: { name: 'Indore', state: 'Madhya Pradesh' },
+          consensusScore: 88.7,
         })
       );
       const data = await res.json();
@@ -461,6 +464,7 @@ describe('remaining API routes', () => {
       expect(res.status).toBe(200);
       expect(data.detectedLanguage).toBe('en');
       expect(data.spokenResponse).toBe('Yes, wind speed is low tomorrow morning.');
+      expect(data.consensusScore).toBe(88.7);
     });
   });
 });

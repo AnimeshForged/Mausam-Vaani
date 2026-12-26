@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
-import { buildVoiceQueryFallback } from '@/lib/apiFallbackHelper';
+import { buildVoiceQueryFallback, resolveConsensusScore } from '@/lib/apiFallbackHelper';
 import { detectQueryLanguage } from '@/lib/speechService';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 import { validateAudioUpload } from '@/lib/mediaValidation';
@@ -17,10 +17,18 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'Invalid JSON payload' }, { status: 400 });
   }
 
-  const { audioBase64, mimeType = 'audio/webm', location, weather, language = 'hi' } = body;
+  const { audioBase64, mimeType = 'audio/webm', location, weather, language = 'hi', consensusScore } = body;
+  const hasTelemetryConsensus =
+    (typeof consensusScore === 'number' && Number.isFinite(consensusScore)) ||
+    (typeof weather?.consensusScore === 'number' && Number.isFinite(weather.consensusScore)) ||
+    (typeof weather?.consensus?.confidenceScore === 'number' &&
+      Number.isFinite(weather.consensus.confidenceScore));
+  const effectiveConsensus = resolveConsensusScore(consensusScore, weather, 95.0);
 
   if (!audioBase64 || typeof audioBase64 !== 'string') {
-    return NextResponse.json(buildVoiceQueryFallback(location, weather, language));
+    return NextResponse.json(
+      buildVoiceQueryFallback(location, weather, language, undefined, effectiveConsensus)
+    );
   }
 
   const media = validateAudioUpload(audioBase64, mimeType);
@@ -30,7 +38,9 @@ export async function POST(req: NextRequest) {
 
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
-    return NextResponse.json(buildVoiceQueryFallback(location, weather, language));
+    return NextResponse.json(
+      buildVoiceQueryFallback(location, weather, language, undefined, effectiveConsensus)
+    );
   }
 
   try {
@@ -64,7 +74,7 @@ Respond ONLY with a valid JSON object matching:
   "spokenResponse": "Direct spoken answer in the EXACT language of the user's question (Devanagari for Hindi)",
   "text": "Detailed English explanation",
   "textHi": "सरल एवं स्पष्ट हिन्दी सलाह (किसान की भाषा में)",
-  "consensusScore": 96.5,
+  "consensusScore": ${effectiveConsensus},
   "verdictTitle": "Directive title in user's language",
   "verdictTitleEn": "English title",
   "verdictTitleHi": "Hindi title",
@@ -128,6 +138,9 @@ Respond ONLY with a valid JSON object matching:
         spokenResponse,
         text: parsed.text || englishReply || spokenResponse,
         textHi: parsed.textHi || hindiReply || spokenResponse,
+        consensusScore: hasTelemetryConsensus
+          ? effectiveConsensus
+          : resolveConsensusScore(parsed.consensusScore, weather, 95.0),
         modelBadge: `${modelName} • Voice Grounded`,
       });
     } catch {
@@ -138,7 +151,7 @@ Respond ONLY with a valid JSON object matching:
         spokenResponse: raw,
         text: raw,
         textHi: raw,
-        consensusScore: 95.0,
+        consensusScore: effectiveConsensus,
         verdictTitle: isHi ? 'कृषि परामर्श' : 'Agronomic Advisory',
         verdictTitleHi: 'कृषि परामर्श',
         verdictTitleEn: 'Agronomic Advisory',
@@ -151,6 +164,8 @@ Respond ONLY with a valid JSON object matching:
     }
   } catch (error: any) {
     console.warn('Gemini voice query route caught error, serving domain fallback:', error?.message || error);
-    return NextResponse.json(buildVoiceQueryFallback(location, weather, language));
+    return NextResponse.json(
+      buildVoiceQueryFallback(location, weather, language, undefined, effectiveConsensus)
+    );
   }
 }

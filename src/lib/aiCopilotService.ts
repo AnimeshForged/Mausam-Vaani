@@ -47,7 +47,7 @@ function buildCopilotChatMessage(
     reply: parsed.reply || primaryText,
     detectedLanguage: effectiveLang,
     spokenResponse: spokenText,
-    consensusScore: parsed.consensusScore || 96.4,
+    consensusScore: parsed.consensusScore ?? 95.0,
     modelBadge: parsed.modelBadge || defaultModelBadge,
     sources: DEFAULT_SOURCES,
     verdictCallout: parsed.verdictTitle
@@ -132,8 +132,13 @@ export async function askClimateCopilot(
   history: ChatMessage[],
   location: LocationInfo,
   weather: WeatherCurrent,
-  language: 'en' | 'hi' = 'hi'
+  language: 'en' | 'hi' = 'hi',
+  consensusScore?: number
 ): Promise<ChatMessage> {
+  const effectiveConsensus =
+    typeof consensusScore === 'number' && Number.isFinite(consensusScore)
+      ? Number(Math.min(100, Math.max(0, consensusScore)).toFixed(1))
+      : undefined;
   const isDevanagari = /[\u0900-\u097F]/.test(userQuery);
   const queryLang: 'hi' | 'en' = language === 'en'
     ? (isDevanagari ? 'hi' : 'en')
@@ -156,7 +161,7 @@ export async function askClimateCopilot(
       textHi: cached.text,
       detectedLanguage: queryLang,
       spokenResponse: isHi ? cached.text : (cached.textEn || cached.text),
-      consensusScore: 98.4,
+      consensusScore: effectiveConsensus ?? 95.0,
       modelBadge: cached.modelBadge || 'Cached Live Inference',
       sources: ['ICAR Package of Practices & KVK Agro-Advisory', 'ECMWF IFS & NOAA GFS Multi-Model Ensemble'],
       verdictCallout: cached.verdict,
@@ -169,7 +174,14 @@ export async function askClimateCopilot(
       const apiRes = await fetch('/api/copilot', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userQuery, history, location, weather, language: queryLang }),
+        body: JSON.stringify({
+          userQuery,
+          history,
+          location,
+          weather,
+          language: queryLang,
+          consensusScore: effectiveConsensus,
+        }),
       });
 
       if (apiRes.ok) {
@@ -264,7 +276,7 @@ export async function askClimateCopilot(
     textHi,
     detectedLanguage: queryLang,
     spokenResponse: isHi ? textHi : textEn,
-    consensusScore: 96.4,
+    consensusScore: effectiveConsensus ?? 95.0,
     modelBadge: 'ICAR Package of Practices & Multi-Model Ensemble',
     sources: ['ICAR Package of Practices & KVK Agro-Advisory', 'ECMWF IFS & NOAA GFS Multi-Model Ensemble'],
     tableData,
@@ -291,7 +303,8 @@ export async function askClimateCopilotWithAudio(
   audioBlob: Blob,
   location: LocationInfo,
   weather: WeatherCurrent,
-  language: 'en' | 'hi' = 'hi'
+  language: 'en' | 'hi' = 'hi',
+  consensusScore?: number
 ): Promise<{ message: ChatMessage; transcription: string }> {
   try {
     const audioBase64 = await blobToBase64(audioBlob);
@@ -304,6 +317,7 @@ export async function askClimateCopilotWithAudio(
         location,
         weather,
         language,
+        consensusScore,
       }),
     });
 

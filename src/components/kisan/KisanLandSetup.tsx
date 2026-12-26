@@ -195,7 +195,8 @@ export default function KisanLandSetup() {
               audioBlob,
               location,
               weather.current,
-              language
+              language,
+              weather.consensus?.confidenceScore
             );
             const transcribed = voiceResult.transcription?.trim();
             if (transcribed) {

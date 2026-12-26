@@ -17,12 +17,32 @@ export interface DomainCopilotFallbackResult {
   tableData?: Array<Record<string, string>>;
 }
 
+export function resolveConsensusScore(
+  explicit?: unknown,
+  weather?: any,
+  fallback = 95.0
+): number {
+  const candidates = [
+    explicit,
+    weather?.consensusScore,
+    weather?.consensus?.confidenceScore,
+  ];
+  for (const val of candidates) {
+    if (typeof val === 'number' && Number.isFinite(val)) {
+      return Number(Math.min(100, Math.max(0, val)).toFixed(1));
+    }
+  }
+  return fallback;
+}
+
 export function buildDomainCopilotFallback(
   userQuery: string = '',
   location: any,
   weather: any,
-  requestedLang?: string
+  requestedLang?: string,
+  consensusScore?: number
 ): DomainCopilotFallbackResult {
+  const effectiveConsensus = resolveConsensusScore(consensusScore, weather, 95.0);
   const lower = (userQuery || '').toLowerCase();
   const isDevanagari = /[\u0900-\u097F]/.test(userQuery);
   const isHi = requestedLang === 'en' ? (isDevanagari ? true : false) : true;
@@ -55,7 +75,7 @@ export function buildDomainCopilotFallback(
       spokenResponse: isEn ? textEn : textHi,
       text: textEn,
       textHi,
-      consensusScore: 96.4,
+      consensusScore: effectiveConsensus,
       verdictTitle: isEn ? vTitleEn : vTitleHi,
       verdictTitleEn: vTitleEn,
       verdictTitleHi: vTitleHi,
@@ -89,7 +109,7 @@ export function buildDomainCopilotFallback(
       spokenResponse: isEn ? textEn : textHi,
       text: textEn,
       textHi,
-      consensusScore: 96.0,
+      consensusScore: effectiveConsensus,
       verdictTitle: isEn ? vTitleEn : vTitleHi,
       verdictTitleEn: vTitleEn,
       verdictTitleHi: vTitleHi,
@@ -112,7 +132,7 @@ export function buildDomainCopilotFallback(
       spokenResponse: isEn ? textEn : textHi,
       text: textEn,
       textHi,
-      consensusScore: 96.4,
+      consensusScore: effectiveConsensus,
       verdictTitle: isEn ? vTitleEn : vTitleHi,
       verdictTitleEn: vTitleEn,
       verdictTitleHi: vTitleHi,
@@ -144,8 +164,10 @@ export function buildVoiceQueryFallback(
   location: any,
   weather: any,
   language: string = 'hi',
-  userText?: string
+  userText?: string,
+  consensusScore?: number
 ): VoiceQueryFallbackResult {
+  const effectiveConsensus = resolveConsensusScore(consensusScore, weather, 95.0);
   const isDevanagari = userText ? /[\u0900-\u097F]/.test(userText) : false;
   const isHinglish = userText ? detectQueryLanguage(userText) === 'hi' : false;
   const isHi = isDevanagari || isHinglish || language === 'hi';
@@ -168,7 +190,7 @@ export function buildVoiceQueryFallback(
     spokenResponse: isEn ? textEn : textHi,
     text: textEn,
     textHi,
-    consensusScore: 96.0,
+    consensusScore: effectiveConsensus,
     verdictTitle: isEn ? verdictTitleEn : verdictTitleHi,
     verdictTitleEn,
     verdictTitleHi,

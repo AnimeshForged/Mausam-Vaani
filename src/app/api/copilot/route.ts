@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
-import { buildDomainCopilotFallback } from '@/lib/apiFallbackHelper';
+import { buildDomainCopilotFallback, resolveConsensusScore } from '@/lib/apiFallbackHelper';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
 import { detectQueryLanguage } from '@/lib/speechService';
 
@@ -16,7 +16,13 @@ export async function POST(req: NextRequest) {
     body = {};
   }
 
-  const { userQuery = '', history, location, weather, language } = body;
+  const { userQuery = '', history, location, weather, language, consensusScore } = body;
+  const hasTelemetryConsensus =
+    (typeof consensusScore === 'number' && Number.isFinite(consensusScore)) ||
+    (typeof weather?.consensusScore === 'number' && Number.isFinite(weather.consensusScore)) ||
+    (typeof weather?.consensus?.confidenceScore === 'number' &&
+      Number.isFinite(weather.consensus.confidenceScore));
+  const effectiveConsensus = resolveConsensusScore(consensusScore, weather, 95.0);
 
   const targetLanguage: 'hi' | 'en' = userQuery.trim()
     ? detectQueryLanguage(userQuery)
@@ -27,7 +33,9 @@ export async function POST(req: NextRequest) {
   const apiKey = process.env.GEMINI_API_KEY;
 
   if (!apiKey) {
-    return NextResponse.json(buildDomainCopilotFallback(userQuery, location, weather, targetLanguage));
+    return NextResponse.json(
+      buildDomainCopilotFallback(userQuery, location, weather, targetLanguage, effectiveConsensus)
+    );
   }
 
   try {
@@ -70,7 +78,7 @@ Respond with ONLY a valid JSON object matching this structure:
   "spokenResponse": "${targetLanguage === 'hi' ? 'हिन्दी में बोलने योग्य उत्तर (Devanagari)' : 'Direct spoken response in English'}",
   "text": "Detailed English explanation",
   "textHi": "सरल एवं स्पष्ट हिन्दी सलाह (किसान की भाषा में)",
-  "consensusScore": 96.4,
+  "consensusScore": ${effectiveConsensus},
   "verdictTitle": "Short directive title",
   "verdictTitleEn": "English title",
   "verdictTitleHi": "Hindi title",
@@ -111,6 +119,9 @@ Respond with ONLY a valid JSON object matching this structure:
         spokenResponse: finalSpoken,
         text: parsed.text || finalReply,
         textHi: parsed.textHi || hindiReply || finalReply,
+        consensusScore: hasTelemetryConsensus
+          ? effectiveConsensus
+          : resolveConsensusScore(parsed.consensusScore, weather, 95.0),
         modelBadge: `${modelName} • Multi-Model Grounded`,
       });
     } catch {
@@ -121,7 +132,7 @@ Respond with ONLY a valid JSON object matching this structure:
         spokenResponse: raw,
         text: raw,
         textHi: raw,
-        consensusScore: 95.0,
+        consensusScore: effectiveConsensus,
         verdictTitle: isHi ? 'कृषि परामर्श' : 'Agronomic Advisory',
         verdictTitleEn: 'Agronomic Advisory',
         verdictTitleHi: 'कृषि परामर्श',
@@ -134,6 +145,8 @@ Respond with ONLY a valid JSON object matching this structure:
     }
   } catch (error: any) {
     console.warn('Gemini copilot route caught error, serving verified domain fallback:', error?.message || error);
-    return NextResponse.json(buildDomainCopilotFallback(userQuery, location, weather, targetLanguage));
+    return NextResponse.json(
+      buildDomainCopilotFallback(userQuery, location, weather, targetLanguage, effectiveConsensus)
+    );
   }
 }

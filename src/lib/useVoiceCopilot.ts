@@ -183,6 +183,7 @@ export function useVoiceCopilot(options: UseVoiceCopilotOptions = {}) {
 
   const activeLang: 'hi' | 'en' = preferredLanguage ?? language;
   const weatherCurrent = weather.current;
+  const consensusScore = weather.consensus?.confidenceScore;
 
   const [messages, setMessages] = useState<ChatMessage[]>(() => [createCopilotGreeting(location)]);
   const messagesRef = useRef<ChatMessage[]>(messages);
@@ -418,7 +419,8 @@ export function useVoiceCopilot(options: UseVoiceCopilotOptions = {}) {
           [...messagesRef.current, userMsg],
           location,
           weatherCurrent,
-          detectedLang
+          detectedLang,
+          consensusScore
         );
         finalizeExchange(clean, userMsg, assistantMsg, detectedLang, false);
         return true;
@@ -431,6 +433,7 @@ export function useVoiceCopilot(options: UseVoiceCopilotOptions = {}) {
     },
     [
       clearDraftOnSubmit,
+      consensusScore,
       draftText,
       finalizeExchange,
       isListening,
@@ -495,7 +498,8 @@ export function useVoiceCopilot(options: UseVoiceCopilotOptions = {}) {
               audioBlob,
               location,
               weatherCurrent,
-              activeLang
+              activeLang,
+              consensusScore
             );
             const transcription =
               voiceResult.transcription?.trim() ||
@@ -615,6 +619,7 @@ export function useVoiceCopilot(options: UseVoiceCopilotOptions = {}) {
     activeLang,
     analyzingPlaceholder,
     clearDraftOnSubmit,
+    consensusScore,
     degradedAlertText,
     emptySpeechBehavior,
     fallbackOnVoiceError,
