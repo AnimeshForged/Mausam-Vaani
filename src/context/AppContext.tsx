@@ -301,6 +301,11 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [defaultPlotIdRef, setActivePlotId, setFarmPlots, setSpeechRateState]);
 
   useEffect(() => {
+    if (typeof document === 'undefined') return;
+    document.documentElement.lang = language;
+  }, [language]);
+
+  useEffect(() => {
     if (!hasHydrated.current || typeof window === 'undefined') return;
     try {
       localStorage.setItem('mausam_language', language);
