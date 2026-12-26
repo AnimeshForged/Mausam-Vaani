@@ -181,9 +181,13 @@ Mausam-Vaani/
 │   │   │   ├── reverse-geocode/             # GPS to district/locality lookup
 │   │   │   ├── tts/                         # Server-side TTS synthesis & caching
 │   │   │   └── voice-query/                 # Audio query transcription & routing
+│   │   ├── error.tsx                        # Bilingual app error boundary
 │   │   ├── globals.css                      # Tailwind base, @font-face, and UI styles
 │   │   ├── layout.tsx                       # Root layout, fonts, and OpenGraph metadata
-│   │   └── page.tsx                         # Main entry switching Farmer / Explorer modes
+│   │   ├── not-found.tsx                    # Bilingual 404 page
+│   │   ├── page.tsx                         # Main entry switching Farmer / Explorer modes
+│   │   ├── robots.ts                        # Robots rules for crawlers
+│   │   └── sitemap.ts                       # SEO sitemap generation
 │   ├── components/
 │   │   ├── explorer/                        # Agronomy & telemetry workspace
 │   │   │   ├── AgrometBulletinModal.tsx
@@ -214,7 +218,13 @@ Mausam-Vaani/
 │   │   │   ├── KisanLandSetup.tsx
 │   │   │   ├── KisanVoiceAssistant.tsx
 │   │   │   ├── MyPlotsBar.tsx
-│   │   │   └── WhatsAppAlertSubscriptionCard.tsx
+│   │   │   ├── WhatsAppAlertSubscriptionCard.tsx
+│   │   │   └── land-setup/                  # Split land-setup subcomponents & voice parser
+│   │   │       ├── SoilHealthCardPanel.tsx
+│   │   │       ├── SoilPhotoScanner.tsx
+│   │   │       ├── SoilTypeGrid.tsx
+│   │   │       ├── WaterAndAreaSidebar.tsx
+│   │   │       └── landVoiceParser.ts
 │   │   ├── AuthModal.tsx                    # Optional Supabase sign-in modal
 │   │   ├── Header.tsx                       # Persona switcher & location search
 │   │   ├── MobileNavDrawer.tsx              # Mobile drawer navigation
@@ -224,7 +234,13 @@ Mausam-Vaani/
 │   │   ├── Sidebar.tsx                      # Desktop navigation sidebar
 │   │   └── WhatIfYieldWaterCalculator.tsx   # Irrigation & crop switch calculator
 │   ├── context/
-│   │   └── AppContext.tsx                   # Global state (weather, mode, plots, alerts, demo flag)
+│   │   ├── AppContext.tsx                   # Global state (weather, mode, plots, alerts, demo flag)
+│   │   └── hooks/                           # Split state hooks (cloud sync, plots, speech, weather)
+│   │       ├── soilDefaults.ts
+│   │       ├── useCloudSync.ts
+│   │       ├── useFarmPlots.ts
+│   │       ├── useSpeechControls.ts
+│   │       └── useWeatherAndAlerts.ts
 │   ├── lib/
 │   │   ├── advisoryCardGenerator.ts         # Shareable WhatsApp/PNG advisory cards
 │   │   ├── agrometBulletinGenerator.ts      # Printable district agromet bulletin
@@ -234,15 +250,22 @@ Mausam-Vaani/
 │   │   ├── apiFallbackHelper.ts             # Resilient fetch & fallback helpers
 │   │   ├── cacheService.ts                  # TTL caching layer
 │   │   ├── capBuilder.ts                    # Bilingual CAP 1.2 XML generator
+│   │   ├── climateAnalyticsArchive.ts       # Historical archive helpers & baselines
+│   │   ├── climateAnalyticsData.ts          # Climate analytics reference datasets
 │   │   ├── climateAnalyticsService.ts       # Historical archive, GDD, consensus & benchmarks
 │   │   ├── cropAdvisorService.ts            # ICAR baseline crop recommendations
+│   │   ├── cropStageRiskData.ts             # Crop stage sensitivity definitions
 │   │   ├── cropStageRiskService.ts          # Crop stage weather risk matrix
+│   │   ├── districtBenchmarkService.ts      # District-to-district climate benchmarks
 │   │   ├── evapotranspirationService.ts     # FAO-56 Penman-Monteith & Hargreaves ET0
 │   │   ├── farmCalendarService.ts           # 7-day spray / irrigation / fertilizer / harvest guide
+│   │   ├── fetchWithTimeout.ts              # Shared fetch timeout wrapper for API routes
 │   │   ├── geminiHelper.ts                  # Gemini model fallback chain
 │   │   ├── imageUtils.ts                    # Client-side image compression
 │   │   ├── indiaLocations.ts                # Indian district & station index
 │   │   ├── journeyWeatherService.ts         # Route corridor weather calculation
+│   │   ├── mediaValidation.ts               # Base64 image/audio validation helpers
+│   │   ├── monsoonDeficitService.ts         # Monsoon LPA deficit tracking math
 │   │   ├── persistenceService.ts            # Local + Supabase persistence for plots/settings
 │   │   ├── rateLimit.ts                     # In-memory API rate limiter
 │   │   ├── speechService.ts                 # Speech recognition & TTS playback helpers
@@ -258,6 +281,7 @@ Mausam-Vaani/
 │   └── schema.sql                           # Optional Postgres schema & RLS policies
 ├── tests/
 │   ├── api/
+│   │   ├── aiAndVoiceRoutes.test.ts         # Integration tests for AI & voice routes
 │   │   └── routes.test.ts                   # Integration tests for API routes
 │   └── lib/                                 # Unit tests for pure calculation services
 ├── next.config.mjs
@@ -272,7 +296,7 @@ Mausam-Vaani/
 ## Getting Started
 
 ### Prerequisites
-- **Node.js** 18.17+
+- **Node.js** 18.17+ (CI uses Node 24)
 - **npm** 9+
 
 ### Run locally
@@ -331,4 +355,4 @@ npm start           # Serve production build
 
 ## License
 
-This project is licensed under the terms of the MIT / ISC License.
+This project is licensed under the terms of the [ISC License](./LICENSE).
