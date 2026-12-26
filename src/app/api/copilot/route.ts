@@ -3,6 +3,7 @@ import { GoogleGenerativeAI } from '@google/generative-ai';
 import { cleanJsonString, generateContentWithFallback } from '@/lib/geminiHelper';
 import { buildDomainCopilotFallback } from '@/lib/apiFallbackHelper';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { detectQueryLanguage } from '@/lib/speechService';
 
 export async function POST(req: NextRequest) {
   const rl = checkRateLimit(req, 'copilot', { limit: 30 });
@@ -17,9 +18,10 @@ export async function POST(req: NextRequest) {
 
   const { userQuery = '', history, location, weather, language } = body;
 
-  const isDevanagari = /[\u0900-\u097F]/.test(userQuery);
-  const targetLanguage: 'hi' | 'en' = language === 'en'
-    ? (isDevanagari ? 'hi' : 'en')
+  const targetLanguage: 'hi' | 'en' = userQuery.trim()
+    ? detectQueryLanguage(userQuery)
+    : language === 'en'
+    ? 'en'
     : 'hi';
 
   const apiKey = process.env.GEMINI_API_KEY;

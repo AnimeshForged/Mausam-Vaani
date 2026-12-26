@@ -89,6 +89,21 @@ describe('remaining API routes', () => {
       expect(mockGenerateContentWithFallback).not.toHaveBeenCalled();
     });
 
+    it('switches to English for English input even when UI language is Hindi', async () => {
+      delete process.env.GEMINI_API_KEY;
+      const res = await copilotPost(
+        makeJsonRequest('http://localhost/api/copilot', {
+          userQuery: 'Will it rain tomorrow morning?',
+          language: 'hi',
+          location: { name: 'Indore' },
+        })
+      );
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.detectedLanguage).toBe('en');
+    });
+
     it('parses structured Gemini JSON and attaches modelBadge', async () => {
       process.env.GEMINI_API_KEY = 'test-key';
       mockGenerateContentWithFallback.mockResolvedValue({
@@ -420,6 +435,32 @@ describe('remaining API routes', () => {
       );
       expect(errRes.status).toBe(200);
       expect((await errRes.json()).detectedLanguage).toBe('en');
+    });
+
+    it('preserves detected English voice response even when UI language is Hindi', async () => {
+      process.env.GEMINI_API_KEY = 'test-key';
+      mockGenerateContentWithFallback.mockResolvedValueOnce({
+        modelName: 'gemini-2.5-flash',
+        result: {
+          response: {
+            text: () =>
+              '```json\n{"detectedLanguage":"en","transcription":"Can I spray tomorrow morning?","spokenResponse":"Yes, wind speed is low tomorrow morning.","text":"Yes, wind speed is low tomorrow morning.","textHi":"हाँ, कल सुबह हवा की गति कम है।"}\n```',
+          },
+        },
+      });
+
+      const res = await voiceQueryPost(
+        makeJsonRequest('http://localhost/api/voice-query', {
+          audioBase64: VALID_AUDIO_DATA_URL,
+          language: 'hi',
+          location: { name: 'Indore', state: 'Madhya Pradesh' },
+        })
+      );
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.detectedLanguage).toBe('en');
+      expect(data.spokenResponse).toBe('Yes, wind speed is low tomorrow morning.');
     });
   });
 });

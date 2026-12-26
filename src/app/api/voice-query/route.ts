@@ -91,13 +91,21 @@ Respond ONLY with a valid JSON object matching:
 
     try {
       const parsed = JSON.parse(clean);
-      const isHi =
-        parsed.detectedLanguage === 'hi' ||
-        /[\u0900-\u097F]/.test(parsed.transcription || '') ||
-        /[\u0900-\u097F]/.test(parsed.spokenResponse || '') ||
-        detectQueryLanguage(parsed.transcription || '') === 'hi' ||
-        language === 'hi';
-      const detectedLang = isHi ? 'hi' : 'en';
+      const transcript = typeof parsed.transcription === 'string' ? parsed.transcription.trim() : '';
+      const detectedLang: 'hi' | 'en' =
+        /[\u0900-\u097F]/.test(transcript)
+          ? 'hi'
+          : parsed.detectedLanguage === 'hi'
+          ? 'hi'
+          : parsed.detectedLanguage === 'en'
+          ? transcript
+            ? detectQueryLanguage(transcript)
+            : 'en'
+          : transcript
+          ? detectQueryLanguage(transcript)
+          : language === 'en'
+          ? 'en'
+          : 'hi';
 
       const hindiReply =
         parsed.textHi ||
