@@ -139,13 +139,15 @@ export default function KisanHome() {
                 )}
               </div>
             ) : (
-              <Image
-                alt={profileAlt}
-                className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full object-cover shadow-md ring-4 ring-primary-fixed"
-                src="/images/farmer-ramesh.png"
-                width={80}
-                height={80}
-              />
+              <div
+                role="img"
+                aria-label={profileAlt}
+                className="w-14 h-14 sm:w-16 sm:h-16 lg:w-20 lg:h-20 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center shadow-md ring-4 ring-primary-fixed/60"
+              >
+                <span className="material-symbols-outlined text-[2rem] sm:text-[2.25rem]" aria-hidden="true">
+                  person
+                </span>
+              </div>
             )}
             <span className="absolute bottom-0 right-0 w-5 h-5 sm:w-6 sm:h-6 bg-primary-container rounded-full flex items-center justify-center text-on-primary shadow-sm ring-2 ring-surface-container-lowest">
               <span className="material-symbols-outlined text-[0.875rem] sm:text-[1rem]" aria-hidden="true">check</span>

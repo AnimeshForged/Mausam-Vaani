@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
-import Image from 'next/image';
 import { useApp } from '@/context/AppContext';
 import { searchIndiaLocations } from '@/lib/indiaLocations';
 import { translations } from '@/lib/translations';
@@ -281,13 +280,37 @@ export default function Header() {
                   : 'Open Account & Cloud Sync'
               }
             >
-              <Image
-                alt={language === 'hi' ? 'किसान प्रोफ़ाइल' : 'Farmer Profile'}
-                className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover ring-2 ring-primary-fixed"
-                src="/images/farmer-ramesh.png"
-                width={32}
-                height={32}
-              />
+              {user ? (
+                <span
+                  aria-label={language === 'hi' ? 'किसान प्रोफ़ाइल' : 'Farmer Profile'}
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center text-xs font-extrabold ring-2 ring-primary-fixed shrink-0"
+                >
+                  {(
+                    (user.user_metadata?.full_name as string | undefined) ||
+                    user.email ||
+                    ''
+                  )
+                    .trim()
+                    .split(/[\s.@_-]+/)
+                    .filter(Boolean)
+                    .slice(0, 2)
+                    .map((part) => part[0]?.toUpperCase() || '')
+                    .join('') || (
+                    <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
+                      person
+                    </span>
+                  )}
+                </span>
+              ) : (
+                <span
+                  aria-label={language === 'hi' ? 'किसान प्रोफ़ाइल' : 'Farmer Profile'}
+                  className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center ring-2 ring-primary-fixed/60 shrink-0"
+                >
+                  <span className="material-symbols-outlined text-[1.1rem]" aria-hidden="true">
+                    person
+                  </span>
+                </span>
+              )}
               <span className="hidden xl:inline text-xs font-bold text-on-surface max-w-[90px] truncate">
                 {user
                   ? user.email?.split('@')[0]
