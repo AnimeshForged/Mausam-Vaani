@@ -55,6 +55,25 @@ function setCachedGeo(key: string, data: GeoResult): void {
   geoCache.set(key, { data, expiresAt: now + GEO_CACHE_TTL_MS });
 }
 
+async function fetchElevationMeters(lat: number, lng: number): Promise<number> {
+  try {
+    const res = await fetchWithTimeout(
+      `https://api.open-meteo.com/v1/elevation?latitude=${lat}&longitude=${lng}`,
+      {},
+      3500
+    );
+    if (!res.ok) return 0;
+    const data = await res.json();
+    const raw = Array.isArray(data?.elevation) ? data.elevation[0] : data?.elevation;
+    if (typeof raw === 'number' && Number.isFinite(raw)) {
+      return Math.round(raw);
+    }
+    return 0;
+  } catch {
+    return 0;
+  }
+}
+
 export async function GET(req: NextRequest) {
   const rl = checkRateLimit(req, 'reverse-geocode', { limit: 30 });
   if (!rl.allowed) return rateLimitResponse(rl.retryAfterSec);
@@ -82,6 +101,8 @@ export async function GET(req: NextRequest) {
   if (cached) {
     return NextResponse.json(cached);
   }
+
+  const elevationPromise = fetchElevationMeters(lat, lng);
 
   try {
     const nominatimUrl = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&accept-language=en&addressdetails=1`;
@@ -138,7 +159,7 @@ export async function GET(req: NextRequest) {
         postcode: postcode,
         lat: Number(lat.toFixed(4)),
         lng: Number(lng.toFixed(4)),
-        elevation: 120,
+        elevation: await elevationPromise,
       };
 
       setCachedGeo(cacheKey, result);
@@ -167,7 +188,7 @@ export async function GET(req: NextRequest) {
         state: state,
         lat: Number(lat.toFixed(4)),
         lng: Number(lng.toFixed(4)),
-        elevation: 150,
+        elevation: await elevationPromise,
       };
 
       setCachedGeo(cacheKey, result);
@@ -185,7 +206,7 @@ export async function GET(req: NextRequest) {
     state: 'India',
     lat: Number(lat.toFixed(4)),
     lng: Number(lng.toFixed(4)),
-    elevation: 200,
+    elevation: await elevationPromise,
   };
 
   return NextResponse.json(fallback);

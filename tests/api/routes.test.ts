@@ -85,19 +85,27 @@ describe('API route integration tests', () => {
     it('parses Nominatim response for valid coordinates', async () => {
       vi.stubGlobal(
         'fetch',
-        vi.fn().mockResolvedValue(
-          new Response(
-            JSON.stringify({
-              address: {
-                suburb: 'Vijay Nagar',
-                city: 'Indore',
-                state: 'Madhya Pradesh',
-                postcode: '452010',
-              },
-            }),
-            { status: 200 }
-          )
-        )
+        vi.fn().mockImplementation((input: string | URL) => {
+          const url = String(input);
+          if (url.includes('open-meteo.com/v1/elevation')) {
+            return Promise.resolve(
+              new Response(JSON.stringify({ elevation: [553.4] }), { status: 200 })
+            );
+          }
+          return Promise.resolve(
+            new Response(
+              JSON.stringify({
+                address: {
+                  suburb: 'Vijay Nagar',
+                  city: 'Indore',
+                  state: 'Madhya Pradesh',
+                  postcode: '452010',
+                },
+              }),
+              { status: 200 }
+            )
+          );
+        })
       );
 
       const res = await reverseGeocodeGet(
@@ -109,6 +117,7 @@ describe('API route integration tests', () => {
       expect(data.name).toBe('Vijay Nagar, Indore');
       expect(data.state).toBe('Madhya Pradesh');
       expect(data.postcode).toBe('452010');
+      expect(data.elevation).toBe(553);
     });
 
     it('falls back to GPS label when both upstream providers fail', async () => {
