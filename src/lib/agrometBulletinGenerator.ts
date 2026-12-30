@@ -1,4 +1,5 @@
 import { LocationInfo, WeatherData, WeatherDaily } from '@/types';
+import { escapeHtml } from '@/lib/escapeHtml';
 
 export function generateAgrometBulletinHtml(
   location: LocationInfo,
@@ -47,35 +48,35 @@ export function generateAgrometBulletinHtml(
   const dailyRows = (weather.daily || []).slice(0, 7).map((d: WeatherDaily) => `
     <tr>
       <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; font-weight: 600;">
-        ${isHi ? d.dayNameHi : d.dayNameEn}<br/>
-        <span style="font-size: 8.5pt; color: #64748b; font-weight: 400;">${d.date}</span>
+        ${escapeHtml(isHi ? d.dayNameHi : d.dayNameEn)}<br/>
+        <span style="font-size: 8.5pt; color: #64748b; font-weight: 400;">${escapeHtml(d.date)}</span>
       </td>
       <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0;">
-        ${isHi ? d.conditionHi : d.conditionEn}
+        ${escapeHtml(isHi ? d.conditionHi : d.conditionEn)}
       </td>
       <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #b91c1c; font-weight: 700;">
-        ${d.tempMax}°C
+        ${escapeHtml(d.tempMax)}°C
       </td>
       <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #0369a1; font-weight: 600;">
-        ${d.tempMin}°C
+        ${escapeHtml(d.tempMin)}°C
       </td>
       <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center;">
         <span style="display: inline-block; padding: 2px 7px; border-radius: 9999px; font-size: 8.5pt; font-weight: 700; background: ${d.precipitationProbability > 40 ? '#dbeafe' : '#f1f5f9'}; color: ${d.precipitationProbability > 40 ? '#1d4ed8' : '#475569'};">
-          ${d.precipitationProbability}%
+          ${escapeHtml(d.precipitationProbability)}%
         </span>
-        ${(d.precipitationSum !== undefined && d.precipitationSum > 0) ? `<br/><span style="font-size: 8pt; color: #0284c7;">${d.precipitationSum} mm</span>` : ''}
+        ${(d.precipitationSum !== undefined && d.precipitationSum > 0) ? `<br/><span style="font-size: 8pt; color: #0284c7;">${escapeHtml(d.precipitationSum)} mm</span>` : ''}
       </td>
       <td style="padding: 7px 10px; border-bottom: 1px solid #e2e8f0; text-align: center; color: #334155;">
-        ${d.windSpeedMax ? `${d.windSpeedMax} km/h` : '—'}
+        ${d.windSpeedMax ? `${escapeHtml(d.windSpeedMax)} km/h` : '—'}
       </td>
     </tr>
   `).join('');
 
   return `<!DOCTYPE html>
-<html lang="${language}">
+<html lang="${escapeHtml(language)}">
 <head>
   <meta charset="UTF-8">
-  <title>Agromet Meteorological Bulletin - ${location.name}</title>
+  <title>Agromet Meteorological Bulletin - ${escapeHtml(location.name)}</title>
   <style>
     @page {
       size: A4 portrait;
@@ -278,10 +279,10 @@ export function generateAgrometBulletinHtml(
   <div class="bulletin-banner">
     <div>
       <strong style="color: #065f46; font-size: 10pt;">${isHi ? 'जिला स्तरीय कृषि मौसम परामर्श बुलेटिन' : 'DISTRICT AGROMET ADVISORY BULLETIN'}</strong>
-      <div style="font-size: 8pt; color: #047857;">${bulletinId}</div>
+      <div style="font-size: 8pt; color: #047857;">${escapeHtml(bulletinId)}</div>
     </div>
     <div style="text-align: right; font-size: 8pt; color: #374151;">
-      <strong>${isHi ? 'जारी तिथि' : 'Issue Date'}:</strong> ${dateStr} (${timeStr} IST)<br/>
+      <strong>${isHi ? 'जारी तिथि' : 'Issue Date'}:</strong> ${escapeHtml(dateStr)} (${escapeHtml(timeStr)} IST)<br/>
       <strong>${isHi ? 'वैधता' : 'Validity'}:</strong> 7 ${isHi ? 'दिन (समीक्षा चक्र)' : 'Days Synoptic Horizon'}
     </div>
   </div>
@@ -289,19 +290,19 @@ export function generateAgrometBulletinHtml(
   <div class="meta-grid">
     <div class="meta-item">
       <span class="meta-label">${isHi ? 'राज्य / संघ क्षेत्र' : 'State / UT'}</span>
-      <span class="meta-val">${location.state}</span>
+      <span class="meta-val">${escapeHtml(location.state)}</span>
     </div>
     <div class="meta-item">
       <span class="meta-label">${isHi ? 'जिला / ब्लॉक' : 'District / Zone'}</span>
-      <span class="meta-val">${location.district || location.name}</span>
+      <span class="meta-val">${escapeHtml(location.district || location.name)}</span>
     </div>
     <div class="meta-item">
       <span class="meta-label">${isHi ? 'स्टेशन निर्देशांक' : 'Station Coordinates'}</span>
-      <span class="meta-val">${location.lat.toFixed(4)}°N, ${location.lng.toFixed(4)}°E</span>
+      <span class="meta-val">${escapeHtml(location.lat.toFixed(4))}°N, ${escapeHtml(location.lng.toFixed(4))}°E</span>
     </div>
     <div class="meta-item">
       <span class="meta-label">${isHi ? 'समुद्र तल से ऊंचाई' : 'Elevation MSL'}</span>
-      <span class="meta-val">${location.elevation || 218} m MSL</span>
+      <span class="meta-val">${escapeHtml(location.elevation || 218)} m MSL</span>
     </div>
   </div>
 
@@ -317,27 +318,27 @@ export function generateAgrometBulletinHtml(
     </tr>
     <tr>
       <td><strong>${isHi ? 'तापमान (शुष्क बल्ब)' : 'Surface Air Temp'}</strong></td>
-      <td style="color: #0f766e; font-weight: 700;">${weather.current.temperature}°C (Apparent: ${weather.current.apparentTemperature}°C)</td>
+      <td style="color: #0f766e; font-weight: 700;">${escapeHtml(weather.current.temperature)}°C (Apparent: ${escapeHtml(weather.current.apparentTemperature)}°C)</td>
       <td><strong>${isHi ? 'सापेक्षिक आर्द्रता' : 'Relative Humidity'}</strong></td>
-      <td>${weather.current.relativeHumidity}%</td>
+      <td>${escapeHtml(weather.current.relativeHumidity)}%</td>
     </tr>
     <tr>
       <td><strong>${isHi ? 'सतही हवा की गति / दिशा' : 'Surface Wind Speed & Dir'}</strong></td>
-      <td>${weather.current.windSpeed} km/h (${weather.current.windCompass})</td>
+      <td>${escapeHtml(weather.current.windSpeed)} km/h (${escapeHtml(weather.current.windCompass)})</td>
       <td><strong>${isHi ? 'मृदा नमी (शीर्ष 10 सेमी)' : 'Topsoil Moisture (0-10cm)'}</strong></td>
-      <td>${weather.current.soilMoisture}%</td>
+      <td>${escapeHtml(weather.current.soilMoisture)}%</td>
     </tr>
     <tr>
       <td><strong>${isHi ? 'वाष्पोत्सर्जन (ET₀)' : 'Reference ET (ET₀)'}</strong></td>
-      <td>${weather.current.evapotranspiration} mm/day</td>
+      <td>${escapeHtml(weather.current.evapotranspiration)} mm/day</td>
       <td><strong>${isHi ? 'वाष्प दाब घाटा (VPD)' : 'Vapor Pressure Deficit'}</strong></td>
-      <td>${weather.current.vaporPressureDeficit} kPa</td>
+      <td>${escapeHtml(weather.current.vaporPressureDeficit)} kPa</td>
     </tr>
     <tr>
       <td><strong>${isHi ? 'सौर विकिरण' : 'Global Solar Irradiance'}</strong></td>
-      <td>${weather.current.solarIrradiance} W/m²</td>
+      <td>${escapeHtml(weather.current.solarIrradiance)} W/m²</td>
       <td><strong>${isHi ? 'मल्टी-मॉडल सर्वसम्मति' : 'Multi-Model Consensus'}</strong></td>
-      <td style="color: #047857; font-weight: 700;">${weather.consensus.confidenceScore}% (${weather.consensus.confidenceLevel})</td>
+      <td style="color: #047857; font-weight: 700;">${escapeHtml(weather.consensus.confidenceScore)}% (${escapeHtml(weather.consensus.confidenceLevel)})</td>
     </tr>
   </table>
 
@@ -347,23 +348,23 @@ export function generateAgrometBulletinHtml(
   <table class="telemetry-table">
     <tr>
       <td style="width: 30%;"><strong>${isHi ? 'वायु गुणवत्ता सूचकांक (AQI)' : 'Air Quality Index (AQI)'}:</strong></td>
-      <td style="width: 20%;"><span style="font-weight: 700; color: #047857;">${aqiVal}</span> — ${aqiCat}</td>
+      <td style="width: 20%;"><span style="font-weight: 700; color: #047857;">${escapeHtml(aqiVal)}</span> — ${escapeHtml(aqiCat)}</td>
       <td style="width: 25%;"><strong>${isHi ? 'पराली / धूल जोखिम स्तर' : 'Stubble Smoke / Dust Risk'}:</strong></td>
-      <td style="width: 25%;"><span style="font-weight: 700; color: #b45309;">${stubbleRisk}</span></td>
+      <td style="width: 25%;"><span style="font-weight: 700; color: #b45309;">${escapeHtml(stubbleRisk)}</span></td>
     </tr>
     <tr>
       <td><strong>${isHi ? 'कणिका भार (Particulates)' : 'Particulate Mass Load'}:</strong></td>
       <td colspan="3">
-        PM2.5: <strong>${aqiInfo?.pm25 ?? 24} µg/m³</strong> |
-        PM10: <strong>${aqiInfo?.pm10 ?? 62} µg/m³</strong> |
-        Dust: <strong>${aqiInfo?.dust ?? 15} µg/m³</strong> |
-        CO: <strong>${aqiInfo?.carbonMonoxide ?? 320} µg/m³</strong>
+        PM2.5: <strong>${escapeHtml(aqiInfo?.pm25 ?? 24)} µg/m³</strong> |
+        PM10: <strong>${escapeHtml(aqiInfo?.pm10 ?? 62)} µg/m³</strong> |
+        Dust: <strong>${escapeHtml(aqiInfo?.dust ?? 15)} µg/m³</strong> |
+        CO: <strong>${escapeHtml(aqiInfo?.carbonMonoxide ?? 320)} µg/m³</strong>
       </td>
     </tr>
     <tr>
       <td><strong>${isHi ? 'कृषि कार्य सलाह' : 'Agricultural Farm Advisory'}:</strong></td>
       <td colspan="3" style="font-style: italic; color: #334155;">
-        ${aqiAdvisory}
+        ${escapeHtml(aqiAdvisory)}
       </td>
     </tr>
   </table>
@@ -452,6 +453,7 @@ export function printAgrometBulletin(
   if (!doc) {
     const printWindow = window.open('', '_blank');
     if (printWindow) {
+      printWindow.opener = null;
       printWindow.document.write(html);
       printWindow.document.close();
       printWindow.focus();
@@ -474,6 +476,7 @@ export function printAgrometBulletin(
       console.error('Iframe print error, falling back to window.open', e);
       const printWin = window.open('', '_blank');
       if (printWin) {
+        printWin.opener = null;
         printWin.document.write(html);
         printWin.document.close();
         printWin.focus();

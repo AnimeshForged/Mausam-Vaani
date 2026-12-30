@@ -1,5 +1,6 @@
 import { CropRecommendation, GovernmentAlert, LocationInfo, SoilConfig, WeatherData } from '@/types';
 import { buildSevenDayFarmCalendar, FarmActionStatus } from './farmCalendarService';
+import { escapeHtml } from './escapeHtml';
 
 export type AdvisoryCardLangMode = 'bilingual' | 'hi' | 'en';
 
@@ -580,13 +581,13 @@ export function generateAdvisoryCardPrintHtml(
       d => `
       <tr>
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;font-weight:700;">
-          ${showHi ? d.dayLabelHi : ''}${showHi && showEn ? ' / ' : ''}${showEn ? d.dayLabelEn : ''} (${d.shortDate})
+          ${showHi ? escapeHtml(d.dayLabelHi) : ''}${showHi && showEn ? ' / ' : ''}${showEn ? escapeHtml(d.dayLabelEn) : ''} (${escapeHtml(d.shortDate)})
         </td>
-        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;">${d.tempMin}°C – ${d.tempMax}°C</td>
+        <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;">${escapeHtml(d.tempMin)}°C – ${escapeHtml(d.tempMax)}°C</td>
         <td style="padding:8px 10px;border-bottom:1px solid #e2e8f0;text-align:center;font-weight:700;color:${
           d.riskLevel === 'high' ? '#991b1b' : d.riskLevel === 'moderate' ? '#92400e' : '#065f46'
         };">
-          ${d.rainProb}% ${d.rainMm > 0 ? `(${d.rainMm} mm)` : ''}
+          ${escapeHtml(d.rainProb)}% ${d.rainMm > 0 ? `(${escapeHtml(d.rainMm)} mm)` : ''}
         </td>
       </tr>`
     )
@@ -596,7 +597,7 @@ export function generateAdvisoryCardPrintHtml(
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>Mausam-Vaani Advisory Card - ${data.districtEn}</title>
+  <title>Mausam-Vaani Advisory Card - ${escapeHtml(data.districtEn)}</title>
   <style>
     @page { size: A4 portrait; margin: 14mm; }
     @media print { body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }
@@ -613,28 +614,28 @@ export function generateAdvisoryCardPrintHtml(
   <div class="card">
     <div class="hdr">
       <div style="font-size:10pt;font-weight:700;color:#b1f0ce;letter-spacing:0.6px;">MAUSAM-VAANI • मौसम वाणी VILLAGE ADVISORY</div>
-      <div style="font-size:18pt;font-weight:800;margin-top:4px;">${data.fpoOrVillageName ? `${data.fpoOrVillageName} — ` : ''}${data.districtEn}, ${data.stateEn}</div>
-      <div style="font-size:10pt;margin-top:4px;color:#d1fae5;">${data.issuedDateStr} • Temp: ${data.tempNowC}°C • RH: ${data.humidityPct}% • Wind: ${data.windKmh} km/h</div>
+      <div style="font-size:18pt;font-weight:800;margin-top:4px;">${data.fpoOrVillageName ? `${escapeHtml(data.fpoOrVillageName)} — ` : ''}${escapeHtml(data.districtEn)}, ${escapeHtml(data.stateEn)}</div>
+      <div style="font-size:10pt;margin-top:4px;color:#d1fae5;">${escapeHtml(data.issuedDateStr)} • Temp: ${escapeHtml(data.tempNowC)}°C • RH: ${escapeHtml(data.humidityPct)}% • Wind: ${escapeHtml(data.windKmh)} km/h</div>
     </div>
     <div class="body">
       <div class="box">
         <div style="font-size:9pt;font-weight:700;color:#0f5238;text-transform:uppercase;">${showHi ? 'वर्तमान फसल एवं मिट्टी' : 'Current Crop & Soil'}</div>
-        <div style="font-size:13pt;font-weight:800;margin-top:4px;">${showHi ? data.cropHi : ''}${showHi && showEn ? ' • ' : ''}${showEn ? data.cropEn : ''}</div>
-        <div style="font-size:10pt;color:#475569;margin-top:2px;">${showHi ? data.soilHi : ''}${showHi && showEn ? ' | ' : ''}${showEn ? data.soilEn : ''}</div>
+        <div style="font-size:13pt;font-weight:800;margin-top:4px;">${showHi ? escapeHtml(data.cropHi) : ''}${showHi && showEn ? ' • ' : ''}${showEn ? escapeHtml(data.cropEn) : ''}</div>
+        <div style="font-size:10pt;color:#475569;margin-top:2px;">${showHi ? escapeHtml(data.soilHi) : ''}${showHi && showEn ? ' | ' : ''}${showEn ? escapeHtml(data.soilEn) : ''}</div>
       </div>
 
       <div class="box" style="background:${badgeBg};border-color:${badgeColor};">
         <div style="font-size:9pt;font-weight:700;color:${badgeColor};text-transform:uppercase;">${showHi ? 'छिड़काव सलाह / Spray Advice' : 'Spray Advice'}</div>
         <div style="font-size:13pt;font-weight:800;color:${badgeColor};margin-top:4px;">
-          ${showHi ? `${data.sprayVerdictHi} (${data.sprayWindowHi})` : ''}${showHi && showEn ? ' • ' : ''}${showEn ? `${data.sprayVerdictEn} (${data.sprayWindowEn})` : ''}
+          ${showHi ? `${escapeHtml(data.sprayVerdictHi)} (${escapeHtml(data.sprayWindowHi)})` : ''}${showHi && showEn ? ' • ' : ''}${showEn ? `${escapeHtml(data.sprayVerdictEn)} (${escapeHtml(data.sprayWindowEn)})` : ''}
         </div>
-        ${showHi ? `<div style="font-size:10.5pt;margin-top:6px;">${data.sprayReasonHi}</div>` : ''}
-        ${showEn ? `<div style="font-size:10pt;color:#334155;margin-top:4px;">${data.sprayReasonEn}</div>` : ''}
+        ${showHi ? `<div style="font-size:10.5pt;margin-top:6px;">${escapeHtml(data.sprayReasonHi)}</div>` : ''}
+        ${showEn ? `<div style="font-size:10pt;color:#334155;margin-top:4px;">${escapeHtml(data.sprayReasonEn)}</div>` : ''}
       </div>
 
       <div class="box">
         <div style="font-size:9.5pt;font-weight:800;color:#0f5238;margin-bottom:8px;">
-          ${showHi ? `5-दिन बारिश जोखिम (अधिकतम ${data.peak5DayRainProb}% • कुल ${data.total5DayRainMm} mm)` : `5-Day Rain Risk Outlook (Peak ${data.peak5DayRainProb}% • Total ${data.total5DayRainMm} mm)`}
+          ${showHi ? `5-दिन बारिश जोखिम (अधिकतम ${escapeHtml(data.peak5DayRainProb)}% • कुल ${escapeHtml(data.total5DayRainMm)} mm)` : `5-Day Rain Risk Outlook (Peak ${escapeHtml(data.peak5DayRainProb)}% • Total ${escapeHtml(data.total5DayRainMm)} mm)`}
         </div>
         <table>
           <thead><tr><th>Day</th><th style="text-align:center;">Min / Max</th><th style="text-align:center;">Rain Risk</th></tr></thead>
@@ -644,9 +645,9 @@ export function generateAdvisoryCardPrintHtml(
 
       <div class="box" style="margin-bottom:0;">
         <div style="font-size:9pt;font-weight:700;color:#0f5238;text-transform:uppercase;">${showHi ? 'सिंचाई व चेतावनी' : 'Irrigation & Alerts'}</div>
-        ${showHi ? `<div style="font-size:10pt;margin-top:4px;">${data.irrigationAdviceHi}</div>` : ''}
-        ${showEn ? `<div style="font-size:9.5pt;color:#475569;margin-top:3px;">${data.irrigationAdviceEn}</div>` : ''}
-        ${data.activeAlertNoteEn ? `<div style="font-size:10pt;font-weight:700;color:#991b1b;margin-top:6px;">⚠ ${showHi && data.activeAlertNoteHi ? data.activeAlertNoteHi : data.activeAlertNoteEn}</div>` : ''}
+        ${showHi ? `<div style="font-size:10pt;margin-top:4px;">${escapeHtml(data.irrigationAdviceHi)}</div>` : ''}
+        ${showEn ? `<div style="font-size:9.5pt;color:#475569;margin-top:3px;">${escapeHtml(data.irrigationAdviceEn)}</div>` : ''}
+        ${data.activeAlertNoteEn ? `<div style="font-size:10pt;font-weight:700;color:#991b1b;margin-top:6px;">⚠ ${escapeHtml(showHi && data.activeAlertNoteHi ? data.activeAlertNoteHi : data.activeAlertNoteEn)}</div>` : ''}
       </div>
     </div>
   </div>
@@ -681,6 +682,7 @@ export function printAdvisoryCardPdf(
     } catch {
       const win = window.open('', '_blank');
       if (win) {
+        win.opener = null;
         win.document.write(html);
         win.document.close();
         win.focus();
