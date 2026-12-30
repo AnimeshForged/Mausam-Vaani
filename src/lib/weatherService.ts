@@ -1,4 +1,18 @@
 import { AirQualityInfo, ConsensusInfo, LocationInfo, WeatherCurrent, WeatherDaily, WeatherHourly } from '@/types';
+import { fetchWithTimeout } from './fetchWithTimeout';
+
+const OPEN_METEO_TIMEOUT_MS = 8000;
+
+export function resolveCurrentHourIndex(hourlyTimes: string[], currentTime?: string): number {
+  if (!Array.isArray(hourlyTimes) || hourlyTimes.length === 0) return 0;
+  if (typeof currentTime === 'string' && currentTime.length >= 13) {
+    const hourPrefix = currentTime.slice(0, 13);
+    const matchedIdx = hourlyTimes.findIndex((t) => typeof t === 'string' && t.startsWith(hourPrefix));
+    if (matchedIdx !== -1) return matchedIdx;
+  }
+  const localHour = new Date().getHours();
+  return localHour < hourlyTimes.length ? localHour : 0;
+}
 
 export function getWeatherCondition(code: number, lang: 'en' | 'hi' = 'en') {
   const map: Record<number, { en: string; hi: string; icon: string }> = {
@@ -137,9 +151,9 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
     const airQualityUrl = `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${lat}&longitude=${lng}&current=european_aqi,us_aqi,pm10,pm2_5,carbon_monoxide,nitrogen_dioxide,dust&timezone=auto`;
 
     const [mainRes, multiModelRes, aqiRes] = await Promise.all([
-      fetch(mainForecastUrl, { next: { revalidate: 300 } }),
-      fetch(multiModelUrl, { next: { revalidate: 300 } }).catch(() => null),
-      fetch(airQualityUrl, { next: { revalidate: 300 } }).catch(() => null),
+      fetchWithTimeout(mainForecastUrl, {}, OPEN_METEO_TIMEOUT_MS),
+      fetchWithTimeout(multiModelUrl, {}, OPEN_METEO_TIMEOUT_MS).catch(() => null),
+      fetchWithTimeout(airQualityUrl, {}, OPEN_METEO_TIMEOUT_MS).catch(() => null),
     ]);
 
     if (!mainRes.ok) throw new Error('Failed to fetch from Open-Meteo');
@@ -150,24 +164,27 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
     const curr = data.current;
     const cond = getWeatherCondition(curr.weather_code);
 
-    const hourlyTimes = data.hourly?.time || [];
-    const currentHourIndex = new Date().getHours();
-    const hourIdx = currentHourIndex < hourlyTimes.length ? currentHourIndex : 0;
+    const hourlyTimes: string[] = data.hourly?.time || [];
+    const hourIdx = resolveCurrentHourIndex(hourlyTimes, curr.time);
 
     let tempDelta = 0.2;
     let precipitationConsensus = true;
 
     if (multiModelData?.hourly?.temperature_2m_ecmwf_ifs025 && multiModelData?.hourly?.temperature_2m_gfs_seamless) {
-      const ecmwfTemp = multiModelData.hourly.temperature_2m_ecmwf_ifs025[hourIdx] ?? curr.temperature_2m;
-      const gfsTemp = multiModelData.hourly.temperature_2m_gfs_seamless[hourIdx] ?? curr.temperature_2m;
+      const mmTimes: string[] = multiModelData.hourly?.time || [];
+      const mmIdx = hourlyTimes[hourIdx]
+        ? Math.max(0, mmTimes.indexOf(hourlyTimes[hourIdx]))
+        : hourIdx;
+      const ecmwfTemp = multiModelData.hourly.temperature_2m_ecmwf_ifs025[mmIdx] ?? curr.temperature_2m;
+      const gfsTemp = multiModelData.hourly.temperature_2m_gfs_seamless[mmIdx] ?? curr.temperature_2m;
       tempDelta = Number(Math.abs(ecmwfTemp - gfsTemp).toFixed(1));
 
-      const ecmwfPrecip = multiModelData.hourly.precipitation_probability_ecmwf_ifs025?.[hourIdx] ?? 0;
-      const gfsPrecip = multiModelData.hourly.precipitation_probability_gfs_seamless?.[hourIdx] ?? 0;
+      const ecmwfPrecip = multiModelData.hourly.precipitation_probability_ecmwf_ifs025?.[mmIdx] ?? 0;
+      const gfsPrecip = multiModelData.hourly.precipitation_probability_gfs_seamless?.[mmIdx] ?? 0;
       precipitationConsensus = Math.abs(ecmwfPrecip - gfsPrecip) <= 25;
     }
 
-    const calculatedScore = Math.max(85, Math.min(99.4, 99.5 - (tempDelta * 4) - (precipitationConsensus ? 0 : 5)));
+    const calculatedScore = Math.max(40, Math.min(99.4, 99.5 - (tempDelta * 4) - (precipitationConsensus ? 0 : 5)));
     const consensusScore = Number(calculatedScore.toFixed(1));
 
     const consensus: ConsensusInfo = {
@@ -212,7 +229,7 @@ export async function fetchWeatherData(lat: number, lng: number): Promise<{
 
     const hourly: WeatherHourly[] = [];
     
-    for (let i = currentHourIndex; i < currentHourIndex + 24 && i < hourlyTimes.length; i++) {
+    for (let i = hourIdx; i < hourIdx + 24 && i < hourlyTimes.length; i++) {
       const timeStr = hourlyTimes[i];
       const hourDate = new Date(timeStr);
       const hCond = getWeatherCondition(data.hourly.weather_code[i]);
@@ -317,11 +334,10 @@ export function getFallbackWeatherData(): {
     evapotranspiration: 4.2,
     vaporPressureDeficit: 1.14,
     dewPoint: calculateDewPoint(31, 58),
-    updatedAt: `${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST (Offline Cached Baseline)`,
+    updatedAt: `${new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })} IST (Offline Baseline Estimate)`,
   };
 
   const now = new Date();
-  const currentHour = now.getHours();
 
   const hourly: WeatherHourly[] = [];
   for (let i = 0; i < 24; i++) {
