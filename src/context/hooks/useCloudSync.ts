@@ -73,6 +73,7 @@ export function useCloudSync({
   const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
   const [syncError, setSyncError] = useState<string | null>(null);
   const latestPlotsRef = useRef<FarmPlot[]>(farmPlots);
+  const lastHydratedUserIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     latestPlotsRef.current = farmPlots;
@@ -187,8 +188,10 @@ export function useCloudSync({
         setUser(sessionUser);
         setAuthLoading(false);
         if (sessionUser) {
+          lastHydratedUserIdRef.current = sessionUser.id;
           hydrateFromSupabase(sessionUser);
         } else {
+          lastHydratedUserIdRef.current = null;
           setSyncStatus('local-only');
         }
       })
@@ -198,13 +201,18 @@ export function useCloudSync({
         setSyncStatus('local-only');
       });
 
-    const { data: authSub } = client.auth.onAuthStateChange((_event, session) => {
+    const { data: authSub } = client.auth.onAuthStateChange((event, session) => {
       if (!mounted) return;
+      if (event === 'INITIAL_SESSION') return;
       const nextUser = session?.user ?? null;
       setUser(nextUser);
       if (nextUser) {
-        hydrateFromSupabase(nextUser);
+        if (lastHydratedUserIdRef.current !== nextUser.id || event === 'SIGNED_IN') {
+          lastHydratedUserIdRef.current = nextUser.id;
+          hydrateFromSupabase(nextUser);
+        }
       } else {
+        lastHydratedUserIdRef.current = null;
         setSyncStatus('local-only');
         setLastSyncedAt(null);
       }

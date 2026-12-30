@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useApp } from '@/context/AppContext';
 import { CropIssueCategory, CropPestDiagnosis } from '@/types';
 import { compressImageFile } from '@/lib/imageUtils';
@@ -55,6 +55,12 @@ export default function CropPestDiagnosisCard() {
   const [diagnosis, setDiagnosis] = useState<CropPestDiagnosis | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSpeakingDiag, setIsSpeakingDiag] = useState(false);
+
+  useEffect(() => {
+    if (!isPlayingAudio && isSpeakingDiag) {
+      setIsSpeakingDiag(false);
+    }
+  }, [isPlayingAudio, isSpeakingDiag]);
 
   const nextSafeSprayWindow = useMemo(() => {
     const days = buildSevenDayFarmCalendar(weather, soilConfig);

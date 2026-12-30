@@ -320,12 +320,24 @@ export async function syncRemoteFarmPlots(
       isPrimary: plots.some((x) => x.isPrimary) ? p.isPrimary : idx === 0,
     }));
 
+    // Remember the previous primary plot so we can restore it if the upsert fails
+    const { data: prevPrimary } = await client
+      .from('farm_profiles')
+      .select('id')
+      .eq('user_id', userId)
+      .eq('is_primary', true)
+      .maybeSingle();
+
     // Clear existing primary flag first so changing primary never collides with partial unique index
-    await client
+    const { error: clearPrimaryErr } = await client
       .from('farm_profiles')
       .update({ is_primary: false })
       .eq('user_id', userId)
       .eq('is_primary', true);
+
+    if (clearPrimaryErr) {
+      return { ok: false, error: clearPrimaryErr.message };
+    }
 
     const rows = normalized.map((p) => ({
       id: p.id,
@@ -342,6 +354,13 @@ export async function syncRemoteFarmPlots(
       .upsert(rows, { onConflict: 'id' });
 
     if (upsertErr) {
+      if (prevPrimary?.id) {
+        await client
+          .from('farm_profiles')
+          .update({ is_primary: true })
+          .eq('id', prevPrimary.id)
+          .eq('user_id', userId);
+      }
       return { ok: false, error: upsertErr.message };
     }
 

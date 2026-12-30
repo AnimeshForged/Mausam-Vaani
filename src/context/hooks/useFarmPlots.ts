@@ -40,7 +40,7 @@ export function useFarmPlots({
   ]);
   const [activePlotId, setActivePlotId] = useState<string>(defaultPlotIdRef.current);
 
-  // Keep active plot's soilConfig & location synchronized and persist plots locally
+  // Keep active plot's soilConfig & location synchronized
   useEffect(() => {
     if (!hasHydrated.current) return;
     setFarmPlots((prev) => {
@@ -57,10 +57,15 @@ export function useFarmPlots({
         location,
         updatedAt: new Date().toISOString(),
       };
-      saveLocalFarmPlots(next, activePlotId, userId);
       return next;
     });
-  }, [hasHydrated, soilConfig, location, activePlotId, userId]);
+  }, [hasHydrated, soilConfig, location, activePlotId]);
+
+  // Persist farm plots outside state updaters (StrictMode-safe)
+  useEffect(() => {
+    if (!hasHydrated.current) return;
+    saveLocalFarmPlots(farmPlots, activePlotId, userId);
+  }, [hasHydrated, farmPlots, activePlotId, userId]);
 
   const switchActivePlot = useCallback(
     (plotId: string) => {
@@ -121,15 +126,13 @@ export function useFarmPlots({
     (plotId: string, name: string) => {
       const trimmed = name.trim();
       if (!trimmed) return;
-      setFarmPlots((prev) => {
-        const next = prev.map((p) =>
+      setFarmPlots((prev) =>
+        prev.map((p) =>
           p.id === plotId ? { ...p, name: trimmed, updatedAt: new Date().toISOString() } : p
-        );
-        saveLocalFarmPlots(next, activePlotId, userId);
-        return next;
-      });
+        )
+      );
     },
-    [activePlotId, userId]
+    []
   );
 
   const deleteFarmPlot = useCallback(
@@ -158,17 +161,15 @@ export function useFarmPlots({
 
   const setPrimaryPlot = useCallback(
     (plotId: string) => {
-      setFarmPlots((prev) => {
-        const next = prev.map((p) => ({
+      setFarmPlots((prev) =>
+        prev.map((p) => ({
           ...p,
           isPrimary: p.id === plotId,
           updatedAt: p.id === plotId ? new Date().toISOString() : p.updatedAt,
-        }));
-        saveLocalFarmPlots(next, activePlotId, userId);
-        return next;
-      });
+        }))
+      );
     },
-    [activePlotId, userId]
+    []
   );
 
   const activePlot = farmPlots.find((p) => p.id === activePlotId) || farmPlots[0];
