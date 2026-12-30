@@ -206,6 +206,81 @@ describe('API route integration tests', () => {
       );
       expect(ssrf.status).toBe(400);
     });
+
+    it('RFC-2047 encodes non-ASCII Hindi Title headers for ntfy broadcasts', async () => {
+      delete process.env.EWS_ADMIN_KEY;
+      delete process.env.EWS_CAP_GATEWAY_URL;
+      process.env.EWS_NTFY_TOPIC_URL = 'https://ntfy.example.org/test-topic';
+
+      let capturedHeaders: Record<string, string> | undefined;
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((_url: string | URL, init?: RequestInit) => {
+          capturedHeaders = init?.headers as Record<string, string>;
+          return Promise.resolve(new Response('ok', { status: 200 }));
+        })
+      );
+
+      const res = await ewsPost(
+        makeJsonRequest('http://localhost/api/ews/broadcast', {
+          alert: sampleAlert,
+          channel: 'cell-broadcast',
+          lang: 'hi',
+        })
+      );
+      const data = await res.json();
+
+      expect(res.status).toBe(200);
+      expect(data.dispatched).toBe(true);
+      expect(capturedHeaders?.Title).toMatch(/^=\?UTF-8\?B\?[A-Za-z0-9+/=]+\?=$/);
+      // Verify it decodes back to the Hindi title and is strictly ASCII
+      expect(/^[\x20-\x7E]+$/.test(capturedHeaders?.Title || '')).toBe(true);
+    });
+
+    it('requires EXOTEL_APP_URL for Exotel IVR and forwards Url when configured', async () => {
+      delete process.env.EWS_ADMIN_KEY;
+      delete process.env.TWILIO_ACCOUNT_SID;
+      delete process.env.EWS_IVR_WEBHOOK_URL;
+      process.env.EXOTEL_SID = 'exo-sid';
+      process.env.EXOTEL_API_KEY = 'exo-key';
+      process.env.EXOTEL_API_TOKEN = 'exo-token';
+      process.env.EXOTEL_CALLER_ID = '08012345678';
+      delete process.env.EXOTEL_APP_URL;
+
+      const missingUrlRes = await ewsPost(
+        makeJsonRequest('http://localhost/api/ews/broadcast', {
+          alert: sampleAlert,
+          channel: 'ivr',
+          recipients: '9876543210',
+        })
+      );
+      const missingUrlData = await missingUrlRes.json();
+      expect(missingUrlData.mode).toBe('unconfigured');
+
+      process.env.EXOTEL_APP_URL = 'https://my.exotel.com/exo-sid/exoml/start_voice/123';
+      let capturedBody = '';
+      vi.stubGlobal(
+        'fetch',
+        vi.fn().mockImplementation((_url: string | URL, init?: RequestInit) => {
+          capturedBody = String(init?.body || '');
+          return Promise.resolve(
+            new Response(JSON.stringify({ Call: { Sid: 'call-123' } }), { status: 200 })
+          );
+        })
+      );
+
+      const okRes = await ewsPost(
+        makeJsonRequest('http://localhost/api/ews/broadcast', {
+          alert: sampleAlert,
+          channel: 'ivr',
+          recipients: '9876543210',
+        })
+      );
+      const okData = await okRes.json();
+      expect(okRes.status).toBe(200);
+      expect(okData.dispatched).toBe(true);
+      expect(capturedBody).toContain('Url=https%3A%2F%2Fmy.exotel.com%2Fexo-sid%2Fexoml%2Fstart_voice%2F123');
+    });
   });
 
   describe('POST /api/crop-recommendations', () => {

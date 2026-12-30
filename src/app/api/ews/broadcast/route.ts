@@ -3,6 +3,16 @@ import { NextRequest, NextResponse } from 'next/server';
 import { EwsGatewayCapabilities, GovernmentAlert, LocationInfo } from '@/types';
 import { buildCap12Xml, escapeXml } from '@/lib/capBuilder';
 import { checkRateLimit, rateLimitResponse } from '@/lib/rateLimit';
+import { fetchWithTimeout } from '@/lib/fetchWithTimeout';
+
+const GATEWAY_TIMEOUT_MS = 10_000;
+
+function encodeHttpHeaderValue(value: string): string {
+  const clean = String(value || '').replace(/[\r\n]+/g, ' ').trim();
+  if (!clean) return 'Mausam Vaani Alert';
+  if (/^[\x20-\x7E]+$/.test(clean)) return clean;
+  return `=?UTF-8?B?${Buffer.from(clean, 'utf8').toString('base64')}?=`;
+}
 
 type BroadcastChannel = 'cell-broadcast' | 'sms' | 'ivr' | 'whatsapp';
 
@@ -38,7 +48,8 @@ function getGatewayCapabilities(): EwsGatewayCapabilities {
     process.env.EXOTEL_SID &&
       process.env.EXOTEL_API_KEY &&
       process.env.EXOTEL_API_TOKEN &&
-      process.env.EXOTEL_CALLER_ID
+      process.env.EXOTEL_CALLER_ID &&
+      process.env.EXOTEL_APP_URL
   );
   const hasIvrWebhook = Boolean(process.env.EWS_IVR_WEBHOOK_URL);
 
@@ -88,7 +99,7 @@ function getGatewayCapabilities(): EwsGatewayCapabilities {
       configured: Boolean(ivrProvider),
       provider: ivrProvider,
       envVarsRequired: [
-        'TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER (or EXOTEL_SID + EXOTEL_API_KEY + EXOTEL_API_TOKEN + EXOTEL_CALLER_ID or EWS_IVR_WEBHOOK_URL)',
+        'TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN + TWILIO_FROM_NUMBER (or EXOTEL_SID + EXOTEL_API_KEY + EXOTEL_API_TOKEN + EXOTEL_CALLER_ID + EXOTEL_APP_URL or EWS_IVR_WEBHOOK_URL)',
       ],
     },
     cellBroadcast: {
@@ -369,19 +380,23 @@ export async function POST(req: NextRequest) {
         const token = process.env.WHATSAPP_CLOUD_ACCESS_TOKEN;
         const results = await Promise.all(
           recipients.map(async (to) => {
-            const res = await fetch(`https://graph.facebook.com/v20.0/${phoneId}/messages`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Bearer ${token}`,
-                'Content-Type': 'application/json',
+            const res = await fetchWithTimeout(
+              `https://graph.facebook.com/v20.0/${phoneId}/messages`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Bearer ${token}`,
+                  'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                  messaging_product: 'whatsapp',
+                  to: to.replace(/^\+/, ''),
+                  type: 'text',
+                  text: { preview_url: false, body: whatsappText },
+                }),
               },
-              body: JSON.stringify({
-                messaging_product: 'whatsapp',
-                to: to.replace(/^\+/, ''),
-                type: 'text',
-                text: { preview_url: false, body: whatsappText },
-              }),
-            });
+              GATEWAY_TIMEOUT_MS
+            );
             const json = await res.json().catch(() => ({}));
             return {
               ok: res.ok,
@@ -441,14 +456,18 @@ export async function POST(req: NextRequest) {
               From: fromRaw,
               Body: whatsappText,
             });
-            const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Basic ${auth}`,
-                'Content-Type': 'application/x-www-form-urlencoded',
+            const res = await fetchWithTimeout(
+              `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Basic ${auth}`,
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: form.toString(),
               },
-              body: form.toString(),
-            });
+              GATEWAY_TIMEOUT_MS
+            );
             const json = await res.json().catch(() => ({}));
             return { ok: res.ok, status: res.status, sid: json?.sid, error: json?.message };
           })
@@ -490,21 +509,25 @@ export async function POST(req: NextRequest) {
       if (process.env.EWS_WEBHOOK_TOKEN && !customUrl) {
         webhookHeaders.Authorization = `Bearer ${process.env.EWS_WEBHOOK_TOKEN}`;
       }
-      const res = await fetch(targetUrl, {
-        method: 'POST',
-        headers: webhookHeaders,
-        redirect: customUrl ? 'error' : 'follow',
-        body: JSON.stringify({
-          channel: 'whatsapp',
-          alertId: alert.id,
-          severity: alert.severity,
-          language: lang,
-          recipients,
-          tehsils,
-          message: whatsappText,
-          sentAt: new Date().toISOString(),
-        }),
-      });
+      const res = await fetchWithTimeout(
+        targetUrl,
+        {
+          method: 'POST',
+          headers: webhookHeaders,
+          redirect: customUrl ? 'error' : 'follow',
+          body: JSON.stringify({
+            channel: 'whatsapp',
+            alertId: alert.id,
+            severity: alert.severity,
+            language: lang,
+            recipients,
+            tehsils,
+            message: whatsappText,
+            sentAt: new Date().toISOString(),
+          }),
+        },
+        GATEWAY_TIMEOUT_MS
+      );
       if (!res.ok) {
         return NextResponse.json(
           {
@@ -594,20 +617,24 @@ export async function POST(req: NextRequest) {
     try {
       // MSG91 Flow / SMS
       if (process.env.MSG91_AUTH_KEY && !customUrl) {
-        const res = await fetch('https://control.msg91.com/api/v5/flow/', {
-          method: 'POST',
-          headers: {
-            authkey: process.env.MSG91_AUTH_KEY,
-            'Content-Type': 'application/json',
+        const res = await fetchWithTimeout(
+          'https://control.msg91.com/api/v5/flow/',
+          {
+            method: 'POST',
+            headers: {
+              authkey: process.env.MSG91_AUTH_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              template_id: process.env.MSG91_TEMPLATE_ID || undefined,
+              sender: process.env.MSG91_SENDER_ID || 'MAUSAM',
+              short_url: '0',
+              mobiles: recipients.map((n) => n.replace(/^\+/, '')).join(','),
+              message: smsText,
+            }),
           },
-          body: JSON.stringify({
-            template_id: process.env.MSG91_TEMPLATE_ID || undefined,
-            sender: process.env.MSG91_SENDER_ID || 'MAUSAM',
-            short_url: '0',
-            mobiles: recipients.map((n) => n.replace(/^\+/, '')).join(','),
-            message: smsText,
-          }),
-        });
+          GATEWAY_TIMEOUT_MS
+        );
         const data = await res.json().catch(() => ({}));
         if (!res.ok) {
           return NextResponse.json(
@@ -653,14 +680,18 @@ export async function POST(req: NextRequest) {
               From: process.env.TWILIO_FROM_NUMBER!,
               Body: smsText,
             });
-            const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Basic ${auth}`,
-                'Content-Type': 'application/x-www-form-urlencoded',
+            const res = await fetchWithTimeout(
+              `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Basic ${auth}`,
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: form.toString(),
               },
-              body: form.toString(),
-            });
+              GATEWAY_TIMEOUT_MS
+            );
             const json = await res.json().catch(() => ({}));
             return { ok: res.ok, status: res.status, sid: json?.sid, error: json?.message };
           })
@@ -696,19 +727,23 @@ export async function POST(req: NextRequest) {
 
       // Fast2SMS India
       if (process.env.FAST2SMS_API_KEY && !customUrl) {
-        const res = await fetch('https://www.fast2sms.com/dev/bulkV2', {
-          method: 'POST',
-          headers: {
-            authorization: process.env.FAST2SMS_API_KEY,
-            'Content-Type': 'application/json',
+        const res = await fetchWithTimeout(
+          'https://www.fast2sms.com/dev/bulkV2',
+          {
+            method: 'POST',
+            headers: {
+              authorization: process.env.FAST2SMS_API_KEY,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              route: 'q',
+              message: smsText,
+              language: lang === 'hi' ? 'unicode' : 'english',
+              numbers: recipients.map((n) => n.replace(/^\+91/, '')).join(','),
+            }),
           },
-          body: JSON.stringify({
-            route: 'q',
-            message: smsText,
-            language: lang === 'hi' ? 'unicode' : 'english',
-            numbers: recipients.map((n) => n.replace(/^\+91/, '')).join(','),
-          }),
-        });
+          GATEWAY_TIMEOUT_MS
+        );
         const data = await res.json().catch(() => ({}));
         if (!res.ok || data?.return === false) {
           return NextResponse.json(
@@ -744,21 +779,25 @@ export async function POST(req: NextRequest) {
       if (process.env.EWS_WEBHOOK_TOKEN && !customUrl) {
         webhookHeaders.Authorization = `Bearer ${process.env.EWS_WEBHOOK_TOKEN}`;
       }
-      const res = await fetch(targetUrl, {
-        method: 'POST',
-        headers: webhookHeaders,
-        redirect: customUrl ? 'error' : 'follow',
-        body: JSON.stringify({
-          channel: 'sms',
-          alertId: alert.id,
-          severity: alert.severity,
-          language: lang,
-          recipients,
-          tehsils,
-          message: smsText,
-          sentAt: new Date().toISOString(),
-        }),
-      });
+      const res = await fetchWithTimeout(
+        targetUrl,
+        {
+          method: 'POST',
+          headers: webhookHeaders,
+          redirect: customUrl ? 'error' : 'follow',
+          body: JSON.stringify({
+            channel: 'sms',
+            alertId: alert.id,
+            severity: alert.severity,
+            language: lang,
+            recipients,
+            tehsils,
+            message: smsText,
+            sentAt: new Date().toISOString(),
+          }),
+        },
+        GATEWAY_TIMEOUT_MS
+      );
       if (!res.ok) {
         return NextResponse.json(
           {
@@ -861,14 +900,18 @@ export async function POST(req: NextRequest) {
               From: process.env.TWILIO_FROM_NUMBER!,
               Twiml: twiml,
             });
-            const res = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Basic ${auth}`,
-                'Content-Type': 'application/x-www-form-urlencoded',
+            const res = await fetchWithTimeout(
+              `https://api.twilio.com/2010-04-01/Accounts/${sid}/Calls.json`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Basic ${auth}`,
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: form.toString(),
               },
-              body: form.toString(),
-            });
+              GATEWAY_TIMEOUT_MS
+            );
             const json = await res.json().catch(() => ({}));
             return { ok: res.ok, status: res.status, sid: json?.sid, error: json?.message };
           })
@@ -907,6 +950,7 @@ export async function POST(req: NextRequest) {
         process.env.EXOTEL_API_KEY &&
         process.env.EXOTEL_API_TOKEN &&
         process.env.EXOTEL_CALLER_ID &&
+        process.env.EXOTEL_APP_URL &&
         !customUrl
       ) {
         const sid = process.env.EXOTEL_SID;
@@ -916,16 +960,21 @@ export async function POST(req: NextRequest) {
             const form = new URLSearchParams({
               From: to,
               CallerId: process.env.EXOTEL_CALLER_ID!,
+              Url: process.env.EXOTEL_APP_URL!,
               CallType: 'trans',
             });
-            const res = await fetch(`https://api.exotel.com/v1/Accounts/${sid}/Calls/connect.json`, {
-              method: 'POST',
-              headers: {
-                Authorization: `Basic ${auth}`,
-                'Content-Type': 'application/x-www-form-urlencoded',
+            const res = await fetchWithTimeout(
+              `https://api.exotel.com/v1/Accounts/${sid}/Calls/connect.json`,
+              {
+                method: 'POST',
+                headers: {
+                  Authorization: `Basic ${auth}`,
+                  'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: form.toString(),
               },
-              body: form.toString(),
-            });
+              GATEWAY_TIMEOUT_MS
+            );
             const json = await res.json().catch(() => ({}));
             return { ok: res.ok, status: res.status, sid: json?.Call?.Sid, error: json?.RestException?.Message };
           })
@@ -960,22 +1009,26 @@ export async function POST(req: NextRequest) {
       }
 
       const targetUrl = customUrl || process.env.EWS_IVR_WEBHOOK_URL!;
-      const res = await fetch(targetUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        redirect: customUrl ? 'error' : 'follow',
-        body: JSON.stringify({
-          channel: 'ivr',
-          alertId: alert.id,
-          severity: alert.severity,
-          language: voiceLang,
-          recipients,
-          tehsils,
-          speechText: ivrText,
-          twiml,
-          sentAt: new Date().toISOString(),
-        }),
-      });
+      const res = await fetchWithTimeout(
+        targetUrl,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          redirect: customUrl ? 'error' : 'follow',
+          body: JSON.stringify({
+            channel: 'ivr',
+            alertId: alert.id,
+            severity: alert.severity,
+            language: voiceLang,
+            recipients,
+            tehsils,
+            speechText: ivrText,
+            twiml,
+            sentAt: new Date().toISOString(),
+          }),
+        },
+        GATEWAY_TIMEOUT_MS
+      );
       if (!res.ok) {
         return NextResponse.json(
           {
@@ -1034,15 +1087,19 @@ export async function POST(req: NextRequest) {
 
   try {
     if (process.env.EWS_NTFY_TOPIC_URL && !customUrl && !process.env.EWS_CAP_GATEWAY_URL) {
-      const res = await fetch(process.env.EWS_NTFY_TOPIC_URL, {
-        method: 'POST',
-        headers: {
-          Title: lang === 'hi' ? alert.titleHi : alert.titleEn,
-          Priority: alert.severity === 'red' ? 'urgent' : alert.severity === 'orange' ? 'high' : 'default',
-          Tags: 'warning,rotating_light',
+      const res = await fetchWithTimeout(
+        process.env.EWS_NTFY_TOPIC_URL,
+        {
+          method: 'POST',
+          headers: {
+            Title: encodeHttpHeaderValue(lang === 'hi' ? alert.titleHi : alert.titleEn),
+            Priority: alert.severity === 'red' ? 'urgent' : alert.severity === 'orange' ? 'high' : 'default',
+            Tags: 'warning,rotating_light',
+          },
+          body: `${lang === 'hi' ? alert.hindiSummary : alert.englishSummary}\nTehsils: ${tehsils.join(', ')}`,
         },
-        body: `${lang === 'hi' ? alert.hindiSummary : alert.englishSummary}\nTehsils: ${tehsils.join(', ')}`,
-      });
+        GATEWAY_TIMEOUT_MS
+      );
       if (!res.ok) {
         return NextResponse.json(
           {
@@ -1078,12 +1135,16 @@ export async function POST(req: NextRequest) {
       headers.Authorization = `Bearer ${process.env.EWS_CAP_AUTH_TOKEN}`;
     }
 
-    const res = await fetch(targetUrl, {
-      method: 'POST',
-      headers,
-      redirect: customUrl ? 'error' : 'follow',
-      body: capXml,
-    });
+    const res = await fetchWithTimeout(
+      targetUrl,
+      {
+        method: 'POST',
+        headers,
+        redirect: customUrl ? 'error' : 'follow',
+        body: capXml,
+      },
+      GATEWAY_TIMEOUT_MS
+    );
     if (!res.ok) {
       return NextResponse.json(
         {
