@@ -38,6 +38,7 @@ export default function InteractiveRadarMap() {
   const [radarFrames, setRadarFrames] = useState<RadarFrame[]>([]);
   const [currentFrameIndex, setCurrentFrameIndex] = useState<number>(0);
   const [radarHost, setRadarHost] = useState<string>('https://tilecache.rainviewer.com');
+  const [radarUnavailable, setRadarUnavailable] = useState<boolean>(false);
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [radarOpacity, setRadarOpacity] = useState<number>(0.75);
 
@@ -74,17 +75,18 @@ export default function InteractiveRadarMap() {
         if (allFrames.length > 0) {
           setRadarFrames(allFrames);
           setCurrentFrameIndex(past.length > 0 ? past.length - 1 : 0);
+          setRadarUnavailable(false);
+        } else {
+          setRadarFrames([]);
+          setRadarUnavailable(true);
+          setIsPlaying(false);
         }
       } catch (e) {
-        console.warn('Live radar feed fallback:', e);
-        const now = Math.floor(Date.now() / 1000);
-        const fallback = [-40, -30, -20, -10, 0].map(mins => ({
-          time: now + mins * 60,
-          path: `/v2/radar/${now + mins * 60}`,
-        }));
+        console.warn('Live radar feed unavailable:', e);
         if (isMounted) {
-          setRadarFrames(fallback);
-          setCurrentFrameIndex(fallback.length - 1);
+          setRadarFrames([]);
+          setRadarUnavailable(true);
+          setIsPlaying(false);
         }
       }
     }
@@ -107,13 +109,6 @@ export default function InteractiveRadarMap() {
       const L = leafletModule.default || leafletModule;
       leafletRef.current = L;
 
-      delete (L.Icon.Default.prototype as any)._getIconUrl;
-      L.Icon.Default.mergeOptions({
-        iconRetinaUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png',
-        iconUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png',
-        shadowUrl: 'https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png',
-      });
-
       if (mapInstanceRef.current) {
         mapInstanceRef.current.remove();
       }
@@ -126,6 +121,7 @@ export default function InteractiveRadarMap() {
         scrollWheelZoom: false,
       });
 
+      L.control.attribution({ position: 'bottomright', prefix: false }).addTo(map);
       L.control.zoom({ position: 'topright' }).addTo(map);
 
       ringsLayerRef.current = L.layerGroup().addTo(map);
@@ -175,6 +171,7 @@ export default function InteractiveRadarMap() {
       maxZoom: 19,
       subdomains: ['a', 'b', 'c'],
       className: 'radar-dark-tiles',
+      attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
     };
 
     if (mapTheme === 'satellite') {
@@ -183,6 +180,7 @@ export default function InteractiveRadarMap() {
         maxZoom: 18,
         subdomains: [],
         className: '',
+        attribution: 'Tiles &copy; Esri',
       };
     } else if (mapTheme === 'terrain') {
       baseTileUrl = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}';
@@ -190,6 +188,7 @@ export default function InteractiveRadarMap() {
         maxZoom: 18,
         subdomains: [],
         className: '',
+        attribution: 'Tiles &copy; Esri',
       };
     } else if (mapTheme === 'osm') {
       baseTileUrl = 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
@@ -197,6 +196,7 @@ export default function InteractiveRadarMap() {
         maxZoom: 19,
         subdomains: ['a', 'b', 'c'],
         className: '',
+        attribution: '&copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap</a>',
       };
     }
 
@@ -341,6 +341,7 @@ export default function InteractiveRadarMap() {
       opacity: radarOpacity,
       zIndex: 10,
       maxZoom: 18,
+      attribution: 'Radar &copy; <a href="https://www.rainviewer.com/" target="_blank" rel="noopener noreferrer">RainViewer</a>',
     }).addTo(map);
 
     radarLayerRef.current = radarLayer;
@@ -484,17 +485,25 @@ export default function InteractiveRadarMap() {
       <div className="absolute top-3 left-3 right-3 z-20 flex flex-wrap items-center justify-between gap-2 pointer-events-none">
         <div className="flex items-center gap-2 bg-surface-container-lowest/90 backdrop-blur-md px-3 py-1.5 rounded-2xl shadow-md border border-outline-variant/30 pointer-events-auto">
           <span className="relative flex h-2.5 w-2.5">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-            <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
+            {!radarUnavailable && (
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+            )}
+            <span className={`relative inline-flex rounded-full h-2.5 w-2.5 ${radarUnavailable ? 'bg-amber-500' : 'bg-primary'}`}></span>
           </span>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
               <span className="font-label-sm text-xs font-bold text-on-surface">
                 {language === 'hi' ? 'लाइव डॉपलर रडार' : 'Live Doppler Radar'}
               </span>
-              <span className="px-1.5 py-0.2 rounded bg-primary/15 text-primary text-[0.65rem] font-bold">
-                {currentFrameTimeStr} IST
-              </span>
+              {radarUnavailable ? (
+                <span className="px-1.5 py-0.2 rounded bg-amber-500/20 text-amber-800 text-[0.65rem] font-bold">
+                  {language === 'hi' ? 'रडार उपलब्ध नहीं' : 'Feed unavailable'}
+                </span>
+              ) : (
+                <span className="px-1.5 py-0.2 rounded bg-primary/15 text-primary text-[0.65rem] font-bold">
+                  {currentFrameTimeStr} IST
+                </span>
+              )}
             </div>
             <div className="flex items-center gap-1.5">
               <span className="text-[0.68rem] text-on-surface-variant font-medium">
